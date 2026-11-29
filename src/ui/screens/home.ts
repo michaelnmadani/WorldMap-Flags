@@ -1,0 +1,98 @@
+import { phrase } from '../../audio/lines';
+import { narrator } from '../../audio/voice';
+import { sfx } from '../../audio/sfx';
+import { MODERN } from '../../core/entities';
+import { STICKERS } from '../../core/achievements';
+import { store, type Mode } from '../../core/store';
+import { app, type Screen } from '../app';
+import { avatarBadge, iconButton } from '../components';
+import { h, onTap } from '../dom';
+import { Mascot } from '../mascot';
+
+export const MODES: { mode: Mode; icon: string; title: string; sub: string; color: string }[] = [
+  { mode: 'map', icon: '🌍', title: 'Map Quiz', sub: 'Which country is glowing?', color: '#33c6b8' },
+  { mode: 'flag', icon: '🚩', title: 'Flag Quiz', sub: 'Whose flag is this?', color: '#ff5d8f' },
+  { mode: 'finder', icon: '🔍', title: 'Flag Finder', sub: 'Tap the right flag!', color: '#ffb703' },
+  { mode: 'mix', icon: '🎲', title: 'Mix It Up', sub: 'A bit of everything!', color: '#a06cd5' },
+];
+
+export function homeScreen(params: { greet?: boolean }): Screen {
+  const player = store.player;
+  if (!player) {
+    queueMicrotask(() => app.go('players', {}, { replace: true }));
+    return { el: h('div') };
+  }
+  const mascot = new Mascot('md');
+  const stamps = Object.keys(player.stats.stamps).filter((c) => !c.startsWith('H-')).length;
+  const stickerCount = Object.keys(player.stickers).length;
+
+  const soundBtn = iconButton(store.settings.sfx || store.settings.music ? '🔊' : '🔇', 'Sound on or off', () => {
+    const on = !(store.settings.sfx || store.settings.music);
+    store.updateSettings({ sfx: on, music: on });
+    soundBtn.querySelector('.btn-icon')!.textContent = on ? '🔊' : '🔇';
+  });
+
+  const who = h('button', { class: 'player-chip', type: 'button', 'aria-label': 'Change player' }, avatarBadge(player.avatar, player.color, 'sm'), h('span', null, player.name));
+  onTap(who, () => {
+    sfx.back();
+    app.go('players');
+  });
+
+  const tiles = h('div', { class: 'mode-grid' });
+  for (const m of MODES) {
+    const t = h(
+      'button',
+      { class: 'mode-tile', type: 'button', style: { '--tile': m.color } as Partial<CSSStyleDeclaration> },
+      h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, m.icon),
+      h('span', { class: 'mode-title' }, m.title),
+      h('span', { class: 'mode-sub' }, m.sub),
+    );
+    onTap(t, () => {
+      sfx.pop();
+      app.go('setup', { mode: m.mode });
+    });
+    tiles.appendChild(t);
+  }
+
+  const small = (icon: string, label: string, badge: string, go: () => void) => {
+    const b = h('button', { class: 'mini-tile', type: 'button' }, h('span', { class: 'mini-icon', 'aria-hidden': 'true' }, icon), h('span', { class: 'mini-label' }, label), badge ? h('span', { class: 'mini-badge' }, badge) : null);
+    onTap(b, () => {
+      sfx.tap();
+      go();
+    });
+    return b;
+  };
+
+  const el = h(
+    'div',
+    null,
+    h('div', { class: 'sky' }, h('div', { class: 'cloud c1' }), h('div', { class: 'cloud c3' })),
+    h('header', { class: 'topbar' }, who, h('div', { class: 'spacer' }), soundBtn, iconButton('⚙️', 'Settings', () => app.go('settings'))),
+    h(
+      'div',
+      { class: 'home-hero' },
+      mascot.el,
+      h('div', { class: 'home-hello' }, h('h1', { class: 'title' }, `Hi, ${player.name}!`), h('p', { class: 'subtitle' }, 'Where shall we fly today?')),
+    ),
+    tiles,
+    h(
+      'div',
+      { class: 'mini-grid' },
+      small('🗺️', 'Explore', '', () => app.go('explore')),
+      small('🛂', 'Passport', `${stamps}/${MODERN.length}`, () => app.go('passport')),
+      small('🏆', 'Scores', '', () => app.go('scores')),
+      small('⭐', 'Stickers', `${stickerCount}/${STICKERS.length}`, () => app.go('stickers')),
+    ),
+  );
+
+  return {
+    el,
+    captions: 'bottom',
+    enter() {
+      if (params.greet) {
+        mascot.setMood('cheer', 1500);
+        void narrator.say(phrase(player.stats.games > 0 ? 'hello' : 'choose'));
+      }
+    },
+  };
+}

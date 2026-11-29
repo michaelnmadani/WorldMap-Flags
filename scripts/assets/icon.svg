@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2aa4ff"/>
+      <stop offset="1" stop-color="#9fdcff"/>
+    </linearGradient>
+    <radialGradient id="sea" cx="38%" cy="32%" r="75%">
+      <stop offset="0" stop-color="#6fd0ff"/>
+      <stop offset=".7" stop-color="#2a86e0"/>
+      <stop offset="1" stop-color="#1a5bb8"/>
+    </radialGradient>
+    <radialGradient id="shade" cx="35%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#fff" stop-opacity=".35"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#001040" stop-opacity=".3"/>
+    </radialGradient>
+    <clipPath id="globe"><circle cx="470" cy="600" r="330"/></clipPath>
+    <clipPath id="env"><path d="M760 120c-92 0-148 70-148 150 0 64 46 106 86 134 22 16 28 34 28 34h68s6-18 28-34c40-28 86-70 86-134 0-80-56-150-148-150Z"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <g fill="#fff" opacity=".8">
+    <ellipse cx="200" cy="210" rx="120" ry="40"/><ellipse cx="250" cy="180" rx="70" ry="50"/>
+    <ellipse cx="860" cy="760" rx="110" ry="36"/><ellipse cx="820" cy="735" rx="60" ry="44"/>
+  </g>
+  <circle cx="470" cy="600" r="352" fill="#bfe8ff" opacity=".7"/>
+  <circle cx="470" cy="600" r="330" fill="url(#sea)"/>
+  <g clip-path="url(#globe)" fill="#8ed081" stroke="#fff" stroke-width="10" stroke-linejoin="round">
+    <path d="M250 380c40-50 120-70 170-50 40 16 30 60 70 70 50 12 60 60 30 90-30 30-80 10-110 40-26 26-10 70-50 90-40 20-90-10-110-50-20-40-40-70-20-110 6-12 10-50 20-80Z" fill="#f6d55c"/>
+    <path d="M520 300c60-20 150 0 190 50 30 38 10 80 40 110 40 40 90 40 90 100 0 60-60 70-90 110-34 44-10 100-60 120-50 20-80-40-130-40-40 0-60 40-100 20-40-20-20-80-10-120 12-46 60-50 70-100 10-50-60-60-60-110 0-30 30-30 60-40Z"/>
+    <path d="M300 760c30-20 90-20 120 10 24 24 10 60 40 80 30 20 30 60 0 80-60 40-160 0-190-50-20-36 0-100 30-120Z" fill="#f4a261"/>
+  </g>
+  <circle cx="470" cy="600" r="330" fill="url(#shade)"/>
+  <g stroke="#8a5a36" stroke-width="10" stroke-linecap="round">
+    <path d="M730 452 742 520M790 452 778 520"/>
+  </g>
+  <rect x="722" y="512" width="76" height="56" rx="14" fill="#d08a45"/>
+  <rect x="714" y="506" width="92" height="16" rx="8" fill="#a8612a"/>
+  <g clip-path="url(#env)">
+    <rect x="600" y="100" width="330" height="360" fill="#ff5d8f"/>
+    <path d="M760 120c-60 0-92 64-92 150 0 70 32 128 58 168h20c-26-44-44-98-44-168 0-86 20-150 58-150Z" fill="#33c6b8"/>
+    <path d="M760 120c60 0 92 64 92 150 0 70-32 128-58 168h-20c26-44 44-98 44-168 0-86-20-150-58-150Z" fill="#33c6b8"/>
+    <path d="M760 120c-34 0-56 64-56 150 0 66 26 122 42 168h28c16-46 42-102 42-168 0-86-22-150-56-150Z" fill="#ffd23f"/>
+    <rect x="600" y="404" width="330" height="60" fill="#7b3fe4"/>
+  </g>
+  <ellipse cx="730" cy="270" rx="18" ry="22" fill="#fff"/><ellipse cx="792" cy="270" rx="18" ry="22" fill="#fff"/>
+  <circle cx="733" cy="276" r="11" fill="#2b2140"/><circle cx="795" cy="276" r="11" fill="#2b2140"/>
+  <circle cx="737" cy="271" r="4" fill="#fff"/><circle cx="799" cy="271" r="4" fill="#fff"/>
+  <path d="M734 310q27 30 54 0q-27 12-54 0Z" fill="#7a1f3d"/>
+  <ellipse cx="708" cy="304" rx="16" ry="10" fill="#ff8fb0" opacity=".8"/><ellipse cx="814" cy="304" rx="16" ry="10" fill="#ff8fb0" opacity=".8"/>
+</svg>

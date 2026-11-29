@@ -1,0 +1,224 @@
+import { phrase } from '../../audio/lines';
+import { narrator, englishVoices } from '../../audio/voice';
+import { store, type NarratorMode } from '../../core/store';
+import { app, type Screen } from '../app';
+import { avatarBadge, button, confirmSheet, iconButton, parentGate, segmented, sheet, slider, toast, toggle } from '../components';
+import { h } from '../dom';
+import { playerSheet } from './players';
+
+export function settingsScreen(): Screen {
+  const s = store.settings;
+  const set = (patch: Partial<typeof s>) => store.updateSettings(patch);
+
+  // ---- narrator
+  const voiceSelect = h('select', { class: 'select', 'aria-label': 'iPhone voice' }) as HTMLSelectElement;
+  const fillVoices = () => {
+    const voices = englishVoices();
+    voiceSelect.replaceChildren(
+      h('option', { value: '' }, 'Best female voice (automatic)'),
+      ...voices.map((v) => h('option', { value: v.voiceURI }, `${v.name} (${v.lang})`)),
+    );
+    voiceSelect.value = store.settings.deviceVoice;
+  };
+  fillVoices();
+  if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', fillVoices);
+  voiceSelect.addEventListener('change', () => set({ deviceVoice: voiceSelect.value }));
+  const deviceRow = h('div', { class: `row ${s.narrator === 'device' ? '' : 'hidden'}` }, h('span', { class: 'row-label' }, 'Voice'), voiceSelect);
+
+  const narratorSeg = segmented<NarratorMode>(
+    [
+      { value: 'poppy', label: 'Poppy', icon: '🎈' },
+      { value: 'device', label: 'Phone voice', icon: '📱' },
+      { value: 'off', label: 'Off', icon: '🤫' },
+    ],
+    s.narrator,
+    (v) => {
+      set({ narrator: v });
+      deviceRow.classList.toggle('hidden', v !== 'device');
+      if (v !== 'off') void narrator.say(phrase('testVoice'));
+    },
+    { name: 'Narrator' },
+  );
+
+  const rateSeg = segmented<number>(
+    [
+      { value: 0.88, label: 'Slow', icon: '🐢' },
+      { value: 1, label: 'Normal', icon: '🙂' },
+      { value: 1.12, label: 'Fast', icon: '🐇' },
+    ],
+    s.voiceRate,
+    (v) => {
+      set({ voiceRate: v });
+      void narrator.say(phrase('testVoice'));
+    },
+    { name: 'Speaking speed' },
+  );
+
+  const autoSeg = segmented<0 | 3 | 5>(
+    [
+      { value: 0, label: 'Tap Next' },
+      { value: 3, label: '3 sec' },
+      { value: 5, label: '5 sec' },
+    ],
+    s.autoNext,
+    (v) => set({ autoNext: v }),
+    { name: 'Next question' },
+  );
+
+  const section = (title: string, ...rows: (HTMLElement | null)[]) =>
+    h('section', { class: 'settings-section' }, h('h2', null, title), h('div', { class: 'card' }, ...rows));
+
+  // ---- offline voices
+  const offlineStatus = h('span', { class: 'row-sub' }, '');
+  const offlineRow = h(
+    'div',
+    { class: 'row' },
+    h('span', { class: 'row-text' }, h('span', { class: 'row-label' }, 'Save Poppy\'s voice for offline'), offlineStatus),
+    button('Download', () => downloadVoices(offlineStatus), { class: 'btn-small' }),
+  );
+  if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) {
+    offlineStatus.textContent = 'Available after installing the app';
+  } else {
+    queryVoices(offlineStatus);
+  }
+
+  const grownups = h(
+    'div',
+    { class: 'card grownups-locked' },
+    button('Open grown-up settings', () => parentGate(() => openGrownups()), { class: 'btn-ghost', icon: '🔒' }),
+  );
+
+  const el = h(
+    'div',
+    null,
+    h('header', { class: 'topbar' }, iconButton('⬅️', 'Back', () => app.back()), h('h1', { class: 'topbar-title' }, '⚙️ Settings'), h('div', { class: 'spacer' })),
+    h(
+      'div',
+      { class: 'scroll settings' },
+      section(
+        '🔊 Sounds',
+        toggle('Sound effects', s.sfx, (v) => set({ sfx: v })),
+        slider('Effects volume', s.sfxVolume, (v) => set({ sfxVolume: v })),
+        toggle('Music', s.music, (v) => set({ music: v })),
+        slider('Music volume', s.musicVolume, (v) => set({ musicVolume: v })),
+        h('p', { class: 'note' }, '🔕 No sound on iPhone? Check the silent switch or Action button on the side of the phone.'),
+      ),
+      section(
+        '🎈 Narrator',
+        h('div', { class: 'row column' }, h('span', { class: 'row-label' }, 'Who talks?'), narratorSeg),
+        deviceRow,
+        h('div', { class: 'row column' }, h('span', { class: 'row-label' }, 'Speaking speed'), rateSeg),
+        toggle('Read fun facts out loud', s.readFacts, (v) => set({ readFacts: v })),
+        toggle('Show what Poppy says', s.captions, (v) => set({ captions: v }), 'Speech bubbles for reading along'),
+        button('Test the voice', () => void narrator.say(phrase('testVoice')), { class: 'btn-small btn-ghost', icon: '▶️' }),
+      ),
+      section(
+        '🎮 Game',
+        h('div', { class: 'row column' }, h('span', { class: 'row-label' }, 'After each answer'), autoSeg),
+        toggle('Show fun facts', s.showFacts, (v) => set({ showFacts: v })),
+        toggle('Hints and 50:50', s.lifelines, (v) => set({ lifelines: v }), 'Helpers you can use once or twice per game'),
+      ),
+      section(
+        '✨ Display',
+        toggle('Calm motion', s.reduceMotion, (v) => set({ reduceMotion: v }), 'Less spinning, shaking and confetti'),
+        toggle('Bigger text', s.bigText, (v) => set({ bigText: v })),
+      ),
+      section('📶 Offline', offlineRow),
+      h('section', { class: 'settings-section' }, h('h2', null, '👨‍👩‍👧 Grown-ups'), grownups),
+      h(
+        'section',
+        { class: 'settings-section about' },
+        h('h2', null, 'ℹ️ About'),
+        h(
+          'div',
+          { class: 'card' },
+          h('p', null, h('b', null, 'Globe Hopper'), ' is a maps and flags quiz for curious kids.'),
+          h('p', null, 'To install on iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”.'),
+          h(
+            'p',
+            { class: 'credits' },
+            'Map data: Natural Earth (public domain) via world-atlas. Flags: flag-icons (MIT). Poppy’s voice: Kokoro text-to-speech (Apache 2.0). Fonts: Fredoka and Nunito (OFL).',
+          ),
+        ),
+      ),
+    ),
+  );
+  return { el, captions: 'bottom' };
+}
+
+function serviceWorkerMessage(msg: object, onMessage: (data: { type: string; done: number; total: number }) => void): boolean {
+  const ctl = navigator.serviceWorker?.controller;
+  if (!ctl) return false;
+  const ch = new MessageChannel();
+  ch.port1.onmessage = (e) => onMessage(e.data);
+  ctl.postMessage(msg, [ch.port2]);
+  return true;
+}
+
+function queryVoices(status: HTMLElement): void {
+  serviceWorkerMessage({ type: 'voice-status' }, (d) => {
+    status.textContent = d.done >= d.total ? '✅ Saved on this device' : `${d.done} of ${d.total} clips saved`;
+  });
+}
+
+function downloadVoices(status: HTMLElement): void {
+  const ok = serviceWorkerMessage({ type: 'cache-voices' }, (d) => {
+    if (d.type === 'voice-done') status.textContent = '✅ Saved on this device';
+    else status.textContent = `Downloading… ${Math.round((d.done / Math.max(1, d.total)) * 100)}%`;
+  });
+  if (!ok) toast('Install the app first (Share → Add to Home Screen).');
+}
+
+function openGrownups(): void {
+  let close = () => {};
+  const players = h('div', { class: 'manage-list' });
+  const render = () => {
+    players.replaceChildren(
+      ...store.data.players.map((p) =>
+        h(
+          'div',
+          { class: 'manage-row' },
+          avatarBadge(p.avatar, p.color, 'sm'),
+          h('span', { class: 'manage-name' }, p.name),
+          button('Edit', () => playerSheet(p, render), { class: 'btn-small btn-ghost' }),
+          button('Reset', () =>
+            confirmSheet(`Reset ${p.name}?`, 'This clears their stamps, stickers, stats and scores.', 'Reset', () => {
+              store.resetPlayerProgress(p.id);
+              toast('Progress reset');
+              render();
+            }), { class: 'btn-small btn-ghost' }),
+          button('Delete', () =>
+            confirmSheet(`Delete ${p.name}?`, 'This removes the player and all of their scores.', 'Delete', () => {
+              store.deletePlayer(p.id);
+              toast('Player deleted');
+              render();
+            }), { class: 'btn-small btn-danger' }),
+        ),
+      ),
+    );
+    if (!store.data.players.length) players.appendChild(h('p', { class: 'note' }, 'No players yet.'));
+  };
+  render();
+  const body = h(
+    'div',
+    { class: 'grownups' },
+    h('h3', null, 'Players'),
+    players,
+    h('h3', null, 'Scores'),
+    button('Clear all high scores', () =>
+      confirmSheet('Clear high scores?', 'Every high score table will be emptied.', 'Clear', () => {
+        store.resetScores();
+        toast('High scores cleared');
+      }), { class: 'btn-ghost' }),
+    h('h3', null, 'Everything'),
+    button('Reset the whole app', () =>
+      confirmSheet('Reset everything?', 'All players, scores and settings will be deleted.', 'Reset all', () => {
+        store.resetAll();
+        close();
+        app.clearHistory();
+        app.go('splash', {}, { replace: true });
+      }), { class: 'btn-danger' }),
+    h('p', { class: 'note' }, 'Everything is saved only on this device. Nothing is sent to the internet.'),
+  );
+  close = sheet(body, { title: '👨‍👩‍👧 Grown-up settings' });
+}

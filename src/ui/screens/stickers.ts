@@ -1,0 +1,59 @@
+import { phrase } from '../../audio/lines';
+import { narrator } from '../../audio/voice';
+import { sfx } from '../../audio/sfx';
+import { STICKERS } from '../../core/achievements';
+import { store } from '../../core/store';
+import { app, type Screen } from '../app';
+import { iconButton, toast } from '../components';
+import { h, onTap } from '../dom';
+
+export function stickersScreen(): Screen {
+  const player = store.player;
+  if (!player) {
+    queueMicrotask(() => app.go('players', {}, { replace: true }));
+    return { el: h('div') };
+  }
+  const got = STICKERS.filter((s) => player.stickers[s.id]).length;
+  const grid = h('div', { class: 'sticker-grid' });
+  for (const s of STICKERS) {
+    const when = player.stickers[s.id];
+    const tile = h(
+      'button',
+      { class: `sticker ${when ? 'earned' : 'locked'}`, type: 'button', style: { '--st': s.color } as Partial<CSSStyleDeclaration> },
+      h('span', { class: 'sticker-emoji', 'aria-hidden': 'true' }, when ? s.emoji : '❔'),
+      h('span', { class: 'sticker-name' }, s.name),
+      h('span', { class: 'sticker-desc' }, s.desc),
+    );
+    onTap(tile, () => {
+      if (when) {
+        sfx.sticker();
+        tile.classList.remove('wiggle');
+        void tile.offsetWidth;
+        tile.classList.add('wiggle');
+        toast(`${s.emoji} ${s.name}: earned ${new Date(when).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`);
+      } else {
+        sfx.tap();
+        toast(`🔒 ${s.desc} to earn this sticker!`);
+      }
+    });
+    grid.appendChild(tile);
+  }
+  const el = h(
+    'div',
+    null,
+    h('header', { class: 'topbar' }, iconButton('⬅️', 'Back', () => app.back()), h('h1', { class: 'topbar-title' }, '⭐ Sticker Book'), h('div', { class: 'spacer' })),
+    h(
+      'div',
+      { class: 'scroll stickers' },
+      h('div', { class: 'sticker-count' }, `${got} of ${STICKERS.length} stickers collected`),
+      grid,
+    ),
+  );
+  return {
+    el,
+    captions: 'bottom',
+    enter() {
+      void narrator.say(phrase('stickers'));
+    },
+  };
+}

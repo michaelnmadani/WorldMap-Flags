@@ -1,0 +1,131 @@
+# 🎈 Globe Hopper: Maps & Flags Adventure
+
+A world geography quiz game for kids (made with a 10-year-old in mind) that runs on iPhone as an
+installable app. Poppy the hot-air balloon flies you around a 3D globe, cheers when you're right,
+and reads out a fun fact about every country.
+
+## What's in the game
+
+| | |
+|---|---|
+| 🌍 **Map Quiz** | A country glows on a spinning 3D globe. Which one is it? (Drag to spin, pinch to zoom.) |
+| 🚩 **Flag Quiz** | Whose flag is this? |
+| 🔍 **Flag Finder** | "Find the flag of Brazil!" Pick the right flag from four. |
+| 🎲 **Mix It Up** | All three question types mixed together. |
+| 🗺️ **Explore** | Spin the globe and tap any country (or ocean) to hear its name, capital and a fun fact. |
+
+**3 difficulty levels**
+
+- 🐣 **Easy**: about 45 famous countries, 3 answer choices, and the wrong answers come from far away.
+- 🦊 **Medium**: about 120 countries, 4 choices drawn from the same continent.
+- 🦅 **Hard**: all 197 countries. The wrong answers are tricky: neighbouring countries, and look-alike flags such as Chad and Romania, Ireland and Ivory Coast, or Australia and New Zealand.
+
+**Today or long ago.** Today's 197 countries are the default. Switch on **Long ago** (or **Both**) for
+30 historical countries and flags, among them the Soviet Union, Yugoslavia, East and West Germany,
+Czechoslovakia, the Ottoman Empire, Austria-Hungary, the Kingdom of Hawaii, the Republic of Texas,
+Persia, Zaire and the 13-star US flag. Their shapes are drawn on the globe from historical borders.
+
+**Other options**
+
+- **Regions**: play the whole world, or just Africa, the Americas, Asia, Europe or Oceania.
+- **Game length**: 10, 20 or 30 questions, or ❤️❤️❤️ **Survival** (keep going until you've made 3 mistakes).
+- **Timer**: Off, 20 s, 12 s or a 7 s lightning round. Faster answers score bonus points.
+- **Helpers**: one ✂️ 50:50 and two 💡 hints per game.
+- **Scoring**: points, streak bonuses 🔥, difficulty multipliers and 1–3 stars per game.
+
+**Players, scores and rewards**
+
+- Several players on one device, each with an animal buddy and a colour. Progress is kept per player.
+- **High scores** for every game type, level and length.
+- 🛂 **Passport**: you collect a stamp for each country you get right.
+- ⭐ **Sticker book**: 23 achievements, such as Hot Streak, Perfect Trip, Globe Trotter, Time Traveler and Tiny Places.
+- Countries a player keeps getting wrong come up more often, so they learn them.
+
+**Sound and voice**
+
+- Poppy's female voice was recorded ahead of time (about 1,300 lines), so it sounds the same on every device and works offline.
+- In Settings you can switch to the phone's own voice, or turn the narrator off.
+- Speech bubbles show what Poppy says, so kids can read along.
+- Cartoon sound effects and cheerful background music are generated in code (no audio files), with confetti, fireworks, shakes and a stamp animation.
+
+**Settings**: sound/music volumes, narrator voice and speed, read facts aloud, captions, auto-next,
+calm motion, bigger text, offline voice download, and a **grown-ups area** (press and hold) to edit,
+reset or delete players and clear scores.
+
+## Put it on an iPhone
+
+Globe Hopper is a *Progressive Web App*. Installing it needs no App Store, Mac or developer account.
+
+1. Host it (see below) and open the link in **Safari** on the iPhone.
+2. Tap **Share** → **Add to Home Screen** → **Add**.
+3. Launch it from the new 🎈 icon. It runs full-screen like a normal app and works offline after the first launch.
+   To have Poppy's voice offline everywhere, open ⚙️ Settings → **Save Poppy's voice for offline**.
+
+> No sound? Check the silent switch (or Action button) on the side of the iPhone.
+
+### Hosting it for free with GitHub Pages
+
+1. On GitHub, open the repository → **Settings → Pages** → under *Build and deployment* choose **GitHub Actions**.
+2. Push to `main`, or run the **Deploy to GitHub Pages** workflow from the *Actions* tab.
+3. The site appears at `https://<your-user>.github.io/<repo-name>/`.
+
+Any static host works too: `npm run build` produces a self-contained `dist/` folder.
+
+## Developing
+
+```bash
+npm install
+npm run dev        # http://localhost:5173 (also on your Wi-Fi network, for testing on a phone)
+npm test           # quiz-logic and data checks (Vitest)
+npm run build      # production build in dist/ (includes the offline service worker)
+npm run test:e2e   # plays through the game in an emulated iPhone (Playwright)
+```
+
+### Project layout
+
+```
+src/
+  main.ts               app start-up
+  core/                 quiz engine, scoring, players/high scores (localStorage), stickers
+  data/                 countries.ts (197 countries + facts), historical.ts, look-alike flags
+  audio/                sound effects, music, Poppy's voice lines and player
+  ui/                   globe (d3-geo on canvas), screens, effects, Poppy the mascot
+  sw-template.js        offline service worker
+public/
+  data/                 world map (TopoJSON), country metadata, historical shapes
+  flags/                flag SVGs (today's from flag-icons, historical ones hand-drawn)
+  voice/                Poppy's pre-recorded clips (mp3) + manifest
+scripts/                data / icon / voice generators
+tests/                  unit (Vitest) and end-to-end (Playwright) tests
+```
+
+### Changing the content
+
+- **Countries and facts** live in `src/data/countries.ts` and `src/data/historical.ts`.
+  Run `npx tsx scripts/check-countries.ts` to validate.
+- **Map data**: `npm run data` rebuilds `public/data/world.json`, `meta.json` and the flags.
+  `npx tsx scripts/build-historical.ts` rebuilds the historical shapes.
+- **Poppy's voice**: after editing any text, run `npm run voice:lines`, then
+  `scripts/generate-voice.py` (instructions are at the top of that file). It uses the
+  [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) text-to-speech model with the `af_bella`
+  voice, and only re-records lines whose text changed. Any line without a recording falls back to the
+  phone's own female voice.
+
+### Want it in the App Store?
+
+The game is plain HTML/JS, so it can be wrapped as a native iOS app with
+[Capacitor](https://capacitorjs.com/) on a Mac with Xcode:
+
+```bash
+npm install @capacitor/core @capacitor/cli @capacitor/ios
+npx cap init "Globe Hopper" com.example.globehopper --web-dir dist
+npm run build && npx cap add ios && npx cap open ios
+```
+
+## Credits
+
+- Map data: [Natural Earth](https://www.naturalearthdata.com/) (public domain), via [world-atlas](https://github.com/topojson/world-atlas) and [us-atlas](https://github.com/topojson/us-atlas).
+- Flags of today's countries: [flag-icons](https://github.com/lipis/flag-icons) (MIT). Historical flags drawn for this project.
+- Poppy's voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) text-to-speech (Apache 2.0).
+- Fonts: Fredoka and Nunito (SIL Open Font License), via Fontsource.
+- Globe rendering: [d3-geo](https://github.com/d3/d3-geo) and [topojson-client](https://github.com/topojson/topojson-client).

@@ -1,0 +1,516 @@
+// Interactive 3D-looking globe drawn on a canvas with d3-geo (orthographic projection).
+import { geoContains, geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath, type GeoProjection } from 'd3-geo';
+import type { WorldData, Shape, GeoMeta } from './world';
+import { store } from '../core/store';
+
+export type Palette = 'quiz' | 'explore';
+
+const PALETTES: Record<Palette, string[]> = {
+  explore: ['#8ed081', '#f6d55c', '#f4a261', '#b5e48c', '#f7a8b8', '#c3aed6'],
+  quiz: ['#cfe9c4', '#f1e6b5', '#f1d4bb', '#e1efca', '#f1d2d9', '#e0d5ea'],
+};
+const ANTARCTICA = '010';
+
+export interface GlobeOptions {
+  palette?: Palette;
+  interactive?: boolean;
+  autoRotate?: boolean;
+  /** Called when the player taps the globe (not after a drag). */
+  onTap?: (lonLat: [number, number] | null, screen: [number, number]) => void;
+}
+
+interface Highlight {
+  shape: Shape | null;
+  meta: GeoMeta | null;
+  color: string;
+  pulse: boolean;
+  marker: boolean;
+}
+
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+export class Globe {
+  readonly el: HTMLDivElement;
+  private canvas: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D;
+  private world: WorldData;
+  private projection: GeoProjection;
+  private opts: Required<Omit<GlobeOptions, 'onTap'>> & Pick<GlobeOptions, 'onTap'>;
+  private w = 300;
+  private h = 300;
+  private dpr = 1;
+  private radius = 140;
+  rotation: [number, number, number] = [-10, -25, 0];
+  zoom = 1;
+  private highlight: Highlight | null = null;
+  private outlines: Shape[] = [];
+  private raf = 0;
+  private dirty = true;
+  private running = false;
+  private flight: { start: number; dur: number; from: [number, number]; to: [number, number]; z0: number; z1: number; resolve: () => void; far: number } | null = null;
+  private pointers = new Map<number, { x: number; y: number }>();
+  private drag: { x: number; y: number; t: number; moved: number; rot: [number, number, number]; zoom: number; dist: number } | null = null;
+  private velocity: [number, number] = [0, 0];
+  private lastMove = 0;
+  private idleSince = 0;
+  private ro: ResizeObserver;
+  private destroyed = false;
+  private flash: { color: string; until: number } | null = null;
+  private graticule = geoGraticule10();
+
+  constructor(world: WorldData, opts: GlobeOptions = {}) {
+    this.world = world;
+    this.opts = {
+      palette: opts.palette ?? 'explore',
+      interactive: opts.interactive ?? true,
+      autoRotate: opts.autoRotate ?? false,
+      onTap: opts.onTap,
+    };
+    this.el = document.createElement('div');
+    this.el.className = 'globe';
+    this.canvas = document.createElement('canvas');
+    this.canvas.setAttribute('role', 'img');
+    this.canvas.setAttribute('aria-label', 'Globe');
+    this.el.appendChild(this.canvas);
+    this.ctx = this.canvas.getContext('2d')!;
+    this.projection = geoOrthographic().clipAngle(90).precision(0.4);
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(this.el);
+    if (this.opts.interactive) this.bindPointers();
+    this.start();
+  }
+
+  setPalette(p: Palette): void {
+    this.opts.palette = p;
+    this.dirty = true;
+  }
+
+  setAutoRotate(on: boolean): void {
+    this.opts.autoRotate = on;
+    this.idleSince = performance.now();
+  }
+
+  private resize(): void {
+    const rect = this.el.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return;
+    this.w = rect.width;
+    this.h = rect.height;
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    this.canvas.width = Math.round(this.w * this.dpr);
+    this.canvas.height = Math.round(this.h * this.dpr);
+    this.canvas.style.width = `${this.w}px`;
+    this.canvas.style.height = `${this.h}px`;
+    this.radius = Math.min(this.w, this.h) / 2 - 10;
+    this.dirty = true;
+  }
+
+  /** Highlight one shape (or clear with null). */
+  setHighlight(shape: Shape | null, meta: GeoMeta | null, opts: { color?: string; pulse?: boolean } = {}): void {
+    if (!shape && !meta) {
+      this.highlight = null;
+    } else {
+      const projectedTiny = meta ? meta.r < 0.035 : false;
+      this.highlight = {
+        shape,
+        meta,
+        color: opts.color ?? '#ff3b6b',
+        pulse: opts.pulse ?? true,
+        marker: !shape || projectedTiny,
+      };
+    }
+    this.dirty = true;
+  }
+
+  setHighlightColor(color: string): void {
+    if (this.highlight) this.highlight.color = color;
+    this.dirty = true;
+  }
+
+  /** Dashed outlines (used to show historical shapes in Explore). */
+  setOutlines(shapes: Shape[]): void {
+    this.outlines = shapes;
+    this.dirty = true;
+  }
+
+  flashColor(color: string, ms = 600): void {
+    this.flash = { color, until: performance.now() + ms };
+  }
+
+  /** Zoom level that frames a country of angular radius r nicely. */
+  static zoomFor(r: number, level: 'close' | 'normal' | 'wide' = 'normal'): number {
+    const frame = level === 'close' ? 0.5 : level === 'wide' ? 0.22 : 0.36;
+    const z = frame / Math.sin(Math.max(r, 0.012));
+    return Math.max(1, Math.min(level === 'wide' ? 3 : 6, z));
+  }
+
+  /** Animate (like a balloon flight) to look at a point. */
+  flyTo(point: [number, number], zoom: number, ms = 1400): Promise<void> {
+    const from: [number, number] = [-this.rotation[0], -this.rotation[1]];
+    const far = Math.min(1, geoDistance(from, point) / Math.PI);
+    if (store.settings.reduceMotion) ms = Math.min(ms, 250);
+    this.flight?.resolve();
+    return new Promise((resolve) => {
+      this.flight = { start: performance.now(), dur: ms, from, to: point, z0: this.zoom, z1: zoom, resolve, far };
+      this.velocity = [0, 0];
+      this.dirty = true;
+    });
+  }
+
+  jumpTo(point: [number, number], zoom: number): void {
+    this.rotation = [-point[0], -point[1], 0];
+    this.zoom = zoom;
+    this.dirty = true;
+  }
+
+  /** Lon/lat under a screen point (or null when it's off the globe). */
+  invert(x: number, y: number): [number, number] | null {
+    this.configure();
+    const p = this.projection.invert?.([x, y]);
+    if (!p || Number.isNaN(p[0])) return null;
+    const center: [number, number] = [-this.rotation[0], -this.rotation[1]];
+    if (geoDistance(p as [number, number], center) > Math.PI / 2) return null;
+    return p as [number, number];
+  }
+
+  /** Screen position of a lon/lat, or null if on the far side. */
+  project(p: [number, number]): [number, number] | null {
+    this.configure();
+    const center: [number, number] = [-this.rotation[0], -this.rotation[1]];
+    if (geoDistance(p, center) > Math.PI / 2 - 0.02) return null;
+    const s = this.projection(p);
+    return s ? [s[0], s[1]] : null;
+  }
+
+  /** Find the country under a lon/lat; tiny countries can be hit via their markers. */
+  hitTest(lonLat: [number, number] | null, screen: [number, number], candidates?: Shape[]): Shape | null {
+    const list = candidates ?? this.world.countries;
+    // Small countries first via screen distance to their centre point.
+    let bestSmall: Shape | null = null;
+    let bestD = 22;
+    for (const f of list) {
+      const id = String(f.id);
+      const m = this.world.meta[id] ?? this.world.historicalMeta[id];
+      if (!m || m.r > 0.03) continue;
+      const s = this.project(m.p);
+      if (!s) continue;
+      const d = Math.hypot(s[0] - screen[0], s[1] - screen[1]);
+      if (d < bestD) {
+        bestD = d;
+        bestSmall = f;
+      }
+    }
+    if (bestSmall) return bestSmall;
+    if (!lonLat) return null;
+    let found: Shape | null = null;
+    let foundArea = Infinity;
+    for (const f of list) {
+      if (geoContains(f, lonLat)) {
+        const m = this.world.meta[String(f.id)] ?? this.world.historicalMeta[String(f.id)];
+        const a = m?.a ?? 0;
+        if (a < foundArea) {
+          found = f;
+          foundArea = a;
+        }
+      }
+    }
+    return found;
+  }
+
+  private bindPointers(): void {
+    const c = this.canvas;
+    c.style.touchAction = 'none';
+    c.addEventListener('pointerdown', (e) => {
+      c.setPointerCapture(e.pointerId);
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      this.flight?.resolve();
+      this.flight = null;
+      this.velocity = [0, 0];
+      this.drag = {
+        x: e.clientX,
+        y: e.clientY,
+        t: performance.now(),
+        moved: 0,
+        rot: [...this.rotation] as [number, number, number],
+        zoom: this.zoom,
+        dist: this.pinchDistance(),
+      };
+    });
+    c.addEventListener('pointermove', (e) => {
+      if (!this.pointers.has(e.pointerId) || !this.drag) return;
+      const prev = this.pointers.get(e.pointerId)!;
+      this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (this.pointers.size >= 2) {
+        const d = this.pinchDistance();
+        if (this.drag.dist === 0) {
+          this.drag.dist = d;
+          this.drag.zoom = this.zoom;
+        }
+        this.zoom = Math.max(0.8, Math.min(8, this.drag.zoom * (d / Math.max(1, this.drag.dist))));
+        this.drag.moved += 100;
+        this.dirty = true;
+        return;
+      }
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      this.drag.moved += Math.abs(dx) + Math.abs(dy);
+      const k = (180 / Math.PI) / (this.radius * this.zoom);
+      this.rotation[0] += dx * k;
+      this.rotation[1] = Math.max(-85, Math.min(85, this.rotation[1] - dy * k));
+      const now = performance.now();
+      const dt = Math.max(1, now - this.lastMove);
+      this.velocity = [(dx * k) / dt, (-dy * k) / dt];
+      this.lastMove = now;
+      this.idleSince = now;
+      this.dirty = true;
+    });
+    const end = (e: PointerEvent) => {
+      if (!this.pointers.has(e.pointerId)) return;
+      this.pointers.delete(e.pointerId);
+      if (this.pointers.size > 0) {
+        if (this.drag) this.drag.dist = 0;
+        return;
+      }
+      const d = this.drag;
+      this.drag = null;
+      this.idleSince = performance.now();
+      if (d && d.moved < 10 && performance.now() - d.t < 500 && this.opts.onTap) {
+        const rect = this.canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        this.velocity = [0, 0];
+        this.opts.onTap(this.invert(x, y), [x, y]);
+      } else if (performance.now() - this.lastMove > 80) {
+        this.velocity = [0, 0];
+      }
+    };
+    c.addEventListener('pointerup', end);
+    c.addEventListener('pointercancel', end);
+    c.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        this.zoom = Math.max(0.8, Math.min(8, this.zoom * Math.exp(-e.deltaY * 0.0015)));
+        this.dirty = true;
+      },
+      { passive: false },
+    );
+  }
+
+  private pinchDistance(): number {
+    const pts = [...this.pointers.values()];
+    if (pts.length < 2) return 0;
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+
+  zoomBy(f: number): void {
+    const z = Math.max(0.8, Math.min(8, this.zoom * f));
+    void this.flyTo([-this.rotation[0], -this.rotation[1]], z, 350);
+  }
+
+  private start(): void {
+    this.running = true;
+    const loop = (t: number) => {
+      if (!this.running) return;
+      this.tick(t);
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+
+  private tick(t: number): void {
+    // Flight animation
+    if (this.flight) {
+      const f = this.flight;
+      const k = Math.min(1, (t - f.start) / f.dur);
+      const e = easeInOut(k);
+      const c = geoInterpolate(f.from, f.to)(e);
+      const dip = 1 - 0.45 * f.far * Math.sin(Math.PI * k);
+      this.rotation = [-c[0], -c[1], 0];
+      this.zoom = (f.z0 + (f.z1 - f.z0) * e) * dip;
+      this.dirty = true;
+      if (k >= 1) {
+        this.flight = null;
+        f.resolve();
+      }
+    } else if (!this.drag && (Math.abs(this.velocity[0]) > 0.0005 || Math.abs(this.velocity[1]) > 0.0005)) {
+      // Inertia after a flick
+      this.rotation[0] += this.velocity[0] * 16;
+      this.rotation[1] = Math.max(-85, Math.min(85, this.rotation[1] + this.velocity[1] * 16));
+      this.velocity = [this.velocity[0] * 0.93, this.velocity[1] * 0.93];
+      this.dirty = true;
+    } else if (this.opts.autoRotate && !this.drag && t - this.idleSince > 1500 && !store.settings.reduceMotion) {
+      this.rotation[0] += 0.12;
+      this.dirty = true;
+    }
+    const pulsing = !!this.highlight?.pulse || (this.flash && this.flash.until > t);
+    if (this.dirty || pulsing) {
+      this.render(t);
+      this.dirty = false;
+    }
+  }
+
+  private configure(): void {
+    this.projection
+      .scale(this.radius * this.zoom)
+      .translate([this.w / 2, this.h / 2])
+      .rotate(this.rotation);
+  }
+
+  private render(t: number): void {
+    const ctx = this.ctx;
+    const { w, h, dpr } = this;
+    this.configure();
+    const r = this.radius * this.zoom;
+    const cx = w / 2;
+    const cy = h / 2;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const path = geoPath(this.projection, ctx);
+
+    // Atmosphere glow
+    const glow = ctx.createRadialGradient(cx, cy, r * 0.95, cx, cy, r * 1.12);
+    glow.addColorStop(0, 'rgba(140, 210, 255, 0.55)');
+    glow.addColorStop(1, 'rgba(140, 210, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 1.12, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ocean
+    const ocean = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
+    ocean.addColorStop(0, '#5cc2ff');
+    ocean.addColorStop(0.7, '#2a86e0');
+    ocean.addColorStop(1, '#1a5bb8');
+    ctx.fillStyle = ocean;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Graticule
+    ctx.beginPath();
+    path(this.graticule);
+    ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+
+    // Land, grouped by colour
+    const palette = PALETTES[this.opts.palette];
+    const groups: Shape[][] = palette.map(() => []);
+    const ant: Shape[] = [];
+    for (const f of this.world.countries) {
+      const id = String(f.id);
+      if (id === ANTARCTICA) {
+        ant.push(f);
+        continue;
+      }
+      const m = this.world.meta[id];
+      groups[(m?.c ?? 0) % palette.length].push(f);
+    }
+    groups.forEach((list, i) => {
+      ctx.beginPath();
+      for (const f of list) path(f);
+      ctx.fillStyle = palette[i];
+      ctx.fill();
+    });
+    if (ant.length) {
+      ctx.beginPath();
+      for (const f of ant) path(f);
+      ctx.fillStyle = '#f2f7ff';
+      ctx.fill();
+    }
+
+    // Borders
+    ctx.beginPath();
+    path(this.world.borders);
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+    ctx.lineWidth = Math.min(1.4, 0.55 + this.zoom * 0.12);
+    ctx.stroke();
+
+    // Historical outlines (Explore → long ago)
+    if (this.outlines.length) {
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      for (const f of this.outlines) path(f);
+      ctx.strokeStyle = 'rgba(120, 60, 0, 0.75)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Highlight
+    const hl = this.highlight;
+    if (hl) {
+      const pulse = hl.pulse && !store.settings.reduceMotion ? 0.5 + 0.5 * Math.sin(t / 260) : 1;
+      if (hl.shape) {
+        ctx.save();
+        ctx.beginPath();
+        path(hl.shape);
+        ctx.fillStyle = hl.color;
+        ctx.globalAlpha = 0.82 + 0.18 * pulse;
+        ctx.shadowColor = hl.color;
+        ctx.shadowBlur = 8 + 10 * pulse;
+        ctx.fill();
+        ctx.restore();
+        ctx.beginPath();
+        path(hl.shape);
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      if (hl.marker && hl.meta) {
+        const s = this.project(hl.meta.p);
+        if (s) {
+          const base = 14;
+          const rr = base + 6 * pulse;
+          ctx.beginPath();
+          ctx.arc(s[0], s[1], rr, 0, Math.PI * 2);
+          ctx.strokeStyle = hl.color;
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(s[0], s[1], rr + 5, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(s[0], s[1], 4, 0, Math.PI * 2);
+          ctx.fillStyle = hl.color;
+          ctx.fill();
+        }
+      }
+    }
+
+    // Flash (right/wrong feedback)
+    if (this.flash && this.flash.until > t) {
+      const a = Math.max(0, (this.flash.until - t) / 600);
+      ctx.save();
+      ctx.globalAlpha = 0.35 * a;
+      ctx.fillStyle = this.flash.color;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3D shading
+    const shade = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.05, cx, cy, r);
+    shade.addColorStop(0, 'rgba(255,255,255,0.28)');
+    shade.addColorStop(0.45, 'rgba(255,255,255,0)');
+    shade.addColorStop(1, 'rgba(0,10,50,0.32)');
+    ctx.fillStyle = shade;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.running = false;
+    cancelAnimationFrame(this.raf);
+    this.ro.disconnect();
+    this.flight?.resolve();
+    this.el.remove();
+  }
+}

@@ -1,0 +1,322 @@
+// Persistent game state: players, settings and high scores (saved in localStorage).
+
+export type Mode = 'map' | 'flag' | 'finder' | 'mix';
+export type Level = 'easy' | 'medium' | 'hard';
+export type Era = 'today' | 'history' | 'both';
+export type Length = 10 | 20 | 30 | 'survival';
+export type TimerSetting = 0 | 20 | 12 | 7;
+export type Region = 'world' | 'Africa' | 'Asia' | 'Europe' | 'Americas' | 'Oceania';
+export type NarratorMode = 'poppy' | 'device' | 'off';
+
+export interface GamePrefs {
+  mode: Mode;
+  level: Level;
+  era: Era;
+  length: Length;
+  timer: TimerSetting;
+  region: Region;
+}
+
+export interface EntityStat {
+  /** times asked */
+  s: number;
+  /** times answered correctly */
+  c: number;
+  /** current correct-in-a-row for this entity */
+  r: number;
+  /** last asked (epoch ms) */
+  t: number;
+}
+
+export interface PlayerStats {
+  games: number;
+  answered: number;
+  correct: number;
+  bestStreak: number;
+  totalScore: number;
+  mapCorrect: number;
+  flagCorrect: number;
+  finderCorrect: number;
+  perEntity: Record<string, EntityStat>;
+  /** passport stamps: entity code -> first correct time */
+  stamps: Record<string, number>;
+  explored: string[];
+  continentsCorrect: string[];
+  daysPlayed: string[];
+  bestSurvival: number;
+}
+
+export interface Player {
+  id: string;
+  name: string;
+  avatar: string;
+  color: string;
+  created: number;
+  prefs: GamePrefs;
+  stats: PlayerStats;
+  /** achievement id -> unlock time */
+  stickers: Record<string, number>;
+}
+
+export interface Settings {
+  sfx: boolean;
+  sfxVolume: number;
+  music: boolean;
+  musicVolume: number;
+  narrator: NarratorMode;
+  deviceVoice: string;
+  voiceRate: number;
+  readFacts: boolean;
+  captions: boolean;
+  autoNext: 0 | 3 | 5;
+  showFacts: boolean;
+  lifelines: boolean;
+  reduceMotion: boolean;
+  bigText: boolean;
+}
+
+export interface ScoreEntry {
+  playerId: string;
+  name: string;
+  avatar: string;
+  color: string;
+  mode: Mode;
+  level: Level;
+  era: Era;
+  length: Length;
+  timer: TimerSetting;
+  region: Region;
+  score: number;
+  correct: number;
+  total: number;
+  stars: number;
+  date: number;
+}
+
+export interface SaveData {
+  version: 1;
+  players: Player[];
+  activePlayerId: string | null;
+  settings: Settings;
+  scores: ScoreEntry[];
+}
+
+const KEY = 'globe-hopper.save.v1';
+
+const prefersReducedMotion = () =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export function defaultSettings(): Settings {
+  return {
+    sfx: true,
+    sfxVolume: 0.8,
+    music: true,
+    musicVolume: 0.35,
+    narrator: 'poppy',
+    deviceVoice: '',
+    voiceRate: 1,
+    readFacts: true,
+    captions: true,
+    autoNext: 0,
+    showFacts: true,
+    lifelines: true,
+    reduceMotion: prefersReducedMotion(),
+    bigText: false,
+  };
+}
+
+export function defaultPrefs(): GamePrefs {
+  return { mode: 'map', level: 'easy', era: 'today', length: 10, timer: 0, region: 'world' };
+}
+
+export function emptyStats(): PlayerStats {
+  return {
+    games: 0,
+    answered: 0,
+    correct: 0,
+    bestStreak: 0,
+    totalScore: 0,
+    mapCorrect: 0,
+    flagCorrect: 0,
+    finderCorrect: 0,
+    perEntity: {},
+    stamps: {},
+    explored: [],
+    continentsCorrect: [],
+    daysPlayed: [],
+    bestSurvival: 0,
+  };
+}
+
+function freshSave(): SaveData {
+  return { version: 1, players: [], activePlayerId: null, settings: defaultSettings(), scores: [] };
+}
+
+function memoryStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
+  const m = new Map<string, string>();
+  return {
+    getItem: (k) => m.get(k) ?? null,
+    setItem: (k, v) => void m.set(k, v),
+    removeItem: (k) => void m.delete(k),
+  };
+}
+
+function pickStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
+  try {
+    const s = window.localStorage;
+    const probe = '__gh_probe__';
+    s.setItem(probe, '1');
+    s.removeItem(probe);
+    return s;
+  } catch {
+    return memoryStorage();
+  }
+}
+
+class Store {
+  data: SaveData;
+  private storage = pickStorage();
+  private listeners = new Set<() => void>();
+
+  constructor() {
+    this.data = this.load();
+  }
+
+  private load(): SaveData {
+    try {
+      const raw = this.storage.getItem(KEY);
+      if (!raw) return freshSave();
+      const parsed = JSON.parse(raw) as Partial<SaveData>;
+      const base = freshSave();
+      return {
+        version: 1,
+        players: (parsed.players ?? []).map((p) => ({
+          ...p,
+          prefs: { ...defaultPrefs(), ...(p.prefs ?? {}) },
+          stats: { ...emptyStats(), ...(p.stats ?? {}) },
+          stickers: p.stickers ?? {},
+        })),
+        activePlayerId: parsed.activePlayerId ?? null,
+        settings: { ...base.settings, ...(parsed.settings ?? {}) },
+        scores: parsed.scores ?? [],
+      };
+    } catch {
+      return freshSave();
+    }
+  }
+
+  save(): void {
+    try {
+      this.storage.setItem(KEY, JSON.stringify(this.data));
+    } catch {
+      /* storage full or unavailable: keep playing in memory */
+    }
+    this.listeners.forEach((l) => l());
+  }
+
+  subscribe(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  get settings(): Settings {
+    return this.data.settings;
+  }
+
+  updateSettings(patch: Partial<Settings>): void {
+    Object.assign(this.data.settings, patch);
+    this.save();
+  }
+
+  get player(): Player | null {
+    return this.data.players.find((p) => p.id === this.data.activePlayerId) ?? null;
+  }
+
+  setActive(id: string | null): void {
+    this.data.activePlayerId = id;
+    this.save();
+  }
+
+  addPlayer(name: string, avatar: string, color: string): Player {
+    const p: Player = {
+      id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36),
+      name: name.trim().slice(0, 14) || 'Explorer',
+      avatar,
+      color,
+      created: Date.now(),
+      prefs: defaultPrefs(),
+      stats: emptyStats(),
+      stickers: {},
+    };
+    this.data.players.push(p);
+    this.data.activePlayerId = p.id;
+    this.save();
+    return p;
+  }
+
+  updatePlayer(id: string, patch: Partial<Pick<Player, 'name' | 'avatar' | 'color'>>): void {
+    const p = this.data.players.find((x) => x.id === id);
+    if (!p) return;
+    Object.assign(p, patch);
+    for (const s of this.data.scores) {
+      if (s.playerId === id) {
+        s.name = p.name;
+        s.avatar = p.avatar;
+        s.color = p.color;
+      }
+    }
+    this.save();
+  }
+
+  deletePlayer(id: string): void {
+    this.data.players = this.data.players.filter((p) => p.id !== id);
+    this.data.scores = this.data.scores.filter((s) => s.playerId !== id);
+    if (this.data.activePlayerId === id) this.data.activePlayerId = null;
+    this.save();
+  }
+
+  resetPlayerProgress(id: string): void {
+    const p = this.data.players.find((x) => x.id === id);
+    if (!p) return;
+    p.stats = emptyStats();
+    p.stickers = {};
+    this.data.scores = this.data.scores.filter((s) => s.playerId !== id);
+    this.save();
+  }
+
+  resetScores(): void {
+    this.data.scores = [];
+    this.save();
+  }
+
+  resetAll(): void {
+    this.data = freshSave();
+    this.save();
+  }
+
+  addScore(entry: ScoreEntry): void {
+    this.data.scores.push(entry);
+    // Keep the table from growing forever: best 25 per board.
+    const boards = new Map<string, ScoreEntry[]>();
+    for (const s of this.data.scores) {
+      const k = boardKey(s);
+      if (!boards.has(k)) boards.set(k, []);
+      boards.get(k)!.push(s);
+    }
+    this.data.scores = [...boards.values()].flatMap((list) =>
+      list.sort((a, b) => b.score - a.score || a.date - b.date).slice(0, 25),
+    );
+    this.save();
+  }
+}
+
+export function boardKey(s: Pick<ScoreEntry, 'mode' | 'level' | 'length'>): string {
+  return `${s.mode}|${s.level}|${s.length}`;
+}
+
+export function boardScores(scores: ScoreEntry[], key: Pick<ScoreEntry, 'mode' | 'level' | 'length'>): ScoreEntry[] {
+  const k = boardKey(key);
+  return scores.filter((s) => boardKey(s) === k).sort((a, b) => b.score - a.score || a.date - b.date);
+}
+
+export const store = new Store();

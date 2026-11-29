@@ -1,0 +1,175 @@
+// Everything Poppy (the narrator) can say. Each line has a clip id (an mp3 in public/voice/)
+// plus the text used for captions and as a fallback for the device's own voice.
+import type { Entity } from '../core/entities';
+import { withThe } from '../core/entities';
+import { TERRITORIES, territoryClipId } from '../data/territories';
+
+export interface Say {
+  /** clip id, e.g. 'p_correct_3' or 'c_fr' */
+  id: string;
+  /** what should be spoken (may contain pronunciation respellings) */
+  text: string;
+  /** what is shown in the caption bubble */
+  caption: string;
+}
+
+export const PHRASES = {
+  welcome: ["Hi there! I'm Poppy, your hot air balloon guide. Let's explore the world!"],
+  who: ["Who's exploring today?", "Who's ready for an adventure?"],
+  newPlayer: ['A new explorer! Type your name and pick a buddy.'],
+  hello: [
+    'Welcome back, explorer!',
+    "Hooray, you're back! Where shall we fly today?",
+    'Hello again! Ready for take off?',
+  ],
+  choose: ['Pick a game!', 'What shall we play today?'],
+  setup: ['Choose your adventure!'],
+  go: ['Ready, set, fly!', 'Up, up and away!', 'Here we go!', "Let's take off!"],
+  qMap: ['Which country is this?', 'Where in the world are we?', 'Which country is glowing?', 'Do you know this country?'],
+  qFlag: ['Whose flag is this?', 'Which country waves this flag?', 'Do you know this flag?'],
+  qMapOld: ['This place is from long ago. What was it called?', 'Time travel! Which old country is this?'],
+  qFlagOld: ['This flag is from history. Whose was it?', 'An old flag! Who used it?'],
+  correct: [
+    'Awesome!',
+    'You got it!',
+    'Fantastic!',
+    'Brilliant!',
+    'Woohoo!',
+    'Nailed it!',
+    'Super!',
+    'Way to go!',
+    'Amazing!',
+    'Spot on!',
+    'Balloon-tastic!',
+    'Yes! Great job!',
+    "You're a star!",
+    'Excellent!',
+    'Perfect!',
+  ],
+  streak3: ['Three in a row!'],
+  streak5: ["Five in a row! You're on fire!"],
+  streak10: ["Ten in a row! You're unstoppable!"],
+  streak15: ['Fifteen in a row! Incredible!'],
+  streak20: ["Twenty in a row! You're a geography legend!"],
+  wrong: ['Oops!', 'Not quite!', 'Good try!', 'Uh oh!', 'Hmm, not that one!'],
+  timeUp: ["Time's up!", 'Oh no, the clock ran out!'],
+  lastLife: ['Careful! This is your last heart!'],
+  lastQuestion: ['Last question!', 'Final question! Make it count!'],
+  halfway: ['Halfway there! Keep going!'],
+  fifty: ['Poof! Some wrong answers disappeared!'],
+  hint: ["Here's a clue!", 'Let me give you a hint!'],
+  end: ['What a trip!', 'Great game!', 'Well done, explorer!'],
+  stars3: ["Three stars! You're a geography superstar!"],
+  stars2: ['Two stars! Really great flying!'],
+  stars1: ["One star! Keep practicing and you'll soar even higher!"],
+  stars0: ["Every great explorer starts somewhere. Let's try again!"],
+  perfect: ['A perfect game! You got every single one!'],
+  highScore: ['A new high score! Hooray!'],
+  personalBest: ["That's your best score ever!"],
+  sticker: ['You earned a new sticker!'],
+  stamps: ['You got new stamps for your passport!'],
+  explore: ['Spin the globe and tap any country to learn about it!'],
+  exploreOld: ['These are countries from long ago. Tap one to find out more!'],
+  passport: ['This is your passport! Every country you get right earns a stamp.'],
+  trophies: ['Here are the high scores!'],
+  stickers: ["Here's your sticker book!"],
+  survival: ['Survival mode! You have three hearts. How far can you fly?'],
+  outOfHearts: ['Out of hearts!'],
+  testVoice: ["Hi! I'm Poppy! This is how I sound."],
+  random: ["Let's fly somewhere new!"],
+  oceanPacific: ["That's the Pacific Ocean, the biggest ocean on Earth!"],
+  oceanAtlantic: ["That's the Atlantic Ocean!"],
+  oceanIndian: ["That's the Indian Ocean!"],
+  oceanArctic: ["That's the Arctic Ocean, the coldest ocean of all!"],
+  oceanSouthern: ["That's the Southern Ocean, all around Antarctica!"],
+  seaMediterranean: ["That's the Mediterranean Sea!"],
+  seaCaribbean: ["That's the Caribbean Sea!"],
+  territory: ['This place belongs to another country.'],
+  tapShape: ['Tap inside one of the dotted shapes, or pick a name below!'],
+  bye: ['See you next time, explorer!'],
+} as const satisfies Record<string, readonly string[]>;
+
+export type PhraseKey = keyof typeof PHRASES;
+
+export const MAX_GOT = 60;
+
+export function phrase(key: PhraseKey, index?: number): Say {
+  const list = PHRASES[key];
+  const i = index ?? Math.floor(Math.random() * list.length);
+  const text = list[i % list.length];
+  return { id: `p_${key.toLowerCase()}_${i % list.length}`, text, caption: text };
+}
+
+function numberWord(n: number): string {
+  const ones = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  const tens = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty'];
+  if (n < 20) return ones[n];
+  return tens[Math.floor(n / 10)] + (n % 10 ? '-' + ones[n % 10] : '');
+}
+
+export function gotRight(n: number): Say {
+  const k = Math.max(0, Math.min(MAX_GOT, Math.round(n)));
+  if (n > MAX_GOT) {
+    const text = 'You got so many right!';
+    return { id: 'p_got_many', text, caption: text };
+  }
+  const text = k === 0 ? "Let's try again!" : `You got ${numberWord(k)} right!`;
+  return { id: `p_got_${k}`, text, caption: k === 0 ? text : `You got ${k} right!` };
+}
+
+const clipKey = (code: string) => code.toLowerCase();
+
+function cap(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** Lines that are specific to one country / historical entity. */
+export function entityLines(e: Entity) {
+  const k = clipKey(e.code);
+  const spoken = withThe(e.say);
+  const shown = withThe(e.name);
+  const was = e.historical ? 'was' : 'is';
+  return {
+    correct: { id: `c_${k}`, text: `That's ${spoken}!`, caption: `That's ${shown}!` },
+    answer: { id: `a_${k}`, text: `The answer is ${spoken}.`, caption: `The answer is ${shown}.` },
+    find: { id: `q_${k}`, text: `Find the flag of ${spoken}!`, caption: `Find the flag of ${shown}!` },
+    fact: { id: `f_${k}`, text: e.fact, caption: e.fact },
+    intro: {
+      id: `x_${k}`,
+      text: `${cap(spoken)}! The capital ${was} ${e.capitalSay}.`,
+      caption: `${cap(shown)}! The capital ${was} ${e.capital}.`,
+    },
+  } satisfies Record<string, Say>;
+}
+
+export function territoryLine(key: string): Say | null {
+  const t = TERRITORIES[key];
+  if (!t) return null;
+  return { id: territoryClipId(key), text: t.note, caption: t.note };
+}
+
+/** Every clip the voice generator should produce. */
+export function allLines(entities: Entity[]): { id: string; text: string }[] {
+  const out: { id: string; text: string }[] = [];
+  for (const key of Object.keys(TERRITORIES)) {
+    const t = territoryLine(key)!;
+    out.push({ id: t.id, text: t.text });
+  }
+  for (const key of Object.keys(PHRASES) as PhraseKey[]) {
+    PHRASES[key].forEach((_, i) => {
+      const s = phrase(key, i);
+      out.push({ id: s.id, text: s.text });
+    });
+  }
+  for (let n = 0; n <= MAX_GOT; n++) {
+    const s = gotRight(n);
+    out.push({ id: s.id, text: s.text });
+  }
+  const many = gotRight(MAX_GOT + 1);
+  out.push({ id: many.id, text: many.text });
+  for (const e of entities) {
+    const l = entityLines(e);
+    for (const s of Object.values(l)) out.push({ id: s.id, text: s.text });
+  }
+  return out;
+}

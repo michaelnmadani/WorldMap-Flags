@@ -1,0 +1,65 @@
+import { defineConfig, type Plugin } from 'vite';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+function walk(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) out.push(...walk(p));
+    else out.push(p);
+  }
+  return out;
+}
+
+/**
+ * Writes dist/sw.js from src/sw-template.js after the build, injecting
+ * the list of files to precache and a content hash used as cache version.
+ * Voice clips other than the short phrases are cached lazily in the background.
+ */
+function serviceWorker(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'globe-hopper-service-worker',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    closeBundle() {
+      const files = walk(outDir)
+        .map((f) => relative(outDir, f).split('\\').join('/'))
+        .filter((f) => f !== 'sw.js' && !f.endsWith('.map') && !f.endsWith('.woff'))
+        .sort();
+      const isLazy = (f: string) => f.startsWith('voice/') && !/^voice\/(p_|manifest)/.test(f);
+      const core = ['./', ...files.filter((f) => !isLazy(f))];
+      const lazy = files.filter(isLazy);
+      const hash = createHash('sha1');
+      for (const f of files) {
+        hash.update(f);
+        hash.update(readFileSync(join(outDir, f)));
+      }
+      const version = hash.digest('hex').slice(0, 12);
+      const template = readFileSync('src/sw-template.js', 'utf8');
+      const sw = template
+        .replace('__VERSION__', version)
+        .replace('__CORE__', JSON.stringify(core))
+        .replace('__LAZY__', JSON.stringify(lazy));
+      writeFileSync(join(outDir, 'sw.js'), sw);
+      console.log(`[sw] version ${version}: ${core.length} core files, ${lazy.length} lazy voice clips`);
+    },
+  };
+}
+
+export default defineConfig({
+  base: './',
+  plugins: [serviceWorker()],
+  build: {
+    target: 'es2020',
+    assetsInlineLimit: 0,
+    chunkSizeWarningLimit: 1500,
+  },
+  server: {
+    host: true,
+  },
+});
