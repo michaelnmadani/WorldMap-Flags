@@ -42,7 +42,7 @@ self.addEventListener('fetch', (event) => {
   const isVoice = url.pathname.includes('/voice/') && !url.pathname.endsWith('manifest.json');
   event.respondWith(
     (async () => {
-      const cached = await caches.match(req, { ignoreSearch: true });
+      const cached = await caches.match(req, { ignoreSearch: true, ignoreVary: true });
       if (cached) return cached;
       try {
         const res = await fetch(req);
@@ -53,7 +53,7 @@ self.addEventListener('fetch', (event) => {
         return res;
       } catch (err) {
         if (req.mode === 'navigate') {
-          const shell = await caches.match('./', { ignoreSearch: true });
+          const shell = await caches.match('./', { ignoreSearch: true, ignoreVary: true });
           if (shell) return shell;
         }
         throw err;

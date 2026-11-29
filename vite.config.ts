@@ -34,13 +34,14 @@ function serviceWorker(): Plugin {
       const isLazy = (f: string) => f.startsWith('voice/') && !/^voice\/(p_|manifest)/.test(f);
       const core = ['./', ...files.filter((f) => !isLazy(f))];
       const lazy = files.filter(isLazy);
+      const template = readFileSync('src/sw-template.js', 'utf8');
       const hash = createHash('sha1');
+      hash.update(template);
       for (const f of files) {
         hash.update(f);
         hash.update(readFileSync(join(outDir, f)));
       }
       const version = hash.digest('hex').slice(0, 12);
-      const template = readFileSync('src/sw-template.js', 'utf8');
       const sw = template
         .replace('__VERSION__', version)
         .replace('__CORE__', JSON.stringify(core))

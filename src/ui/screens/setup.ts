@@ -109,7 +109,7 @@ export function setupScreen(params: { mode: Mode }): Screen {
 
   return {
     el,
-    captions: 'bottom',
+    captions: 'top',
     enter() {
       void narrator.say(phrase('setup'));
     },

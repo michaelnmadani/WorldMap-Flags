@@ -86,11 +86,11 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     });
     // If they cancel, resume.
     const observer = new MutationObserver(() => {
-      if (!document.querySelector('.sheet-backdrop') && !destroyed) {
-        observer.disconnect();
-        locked = wasLocked;
-        resumeTimer();
-      }
+      if (document.querySelector('.sheet-backdrop')) return;
+      observer.disconnect();
+      if (destroyed) return;
+      locked = wasLocked;
+      resumeTimer();
     });
     observer.observe(document.getElementById('app')!, { childList: true });
   }, 'quit-btn');
@@ -370,6 +370,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       if (engine.survival) {
         sfx.heart();
         replay(livesEl, 'shake');
+        livesEl.children[engine.lives]?.classList.add('break');
       }
       say.push(res.timedOut ? phrase('timeUp') : pendingOops ?? phrase('wrong'), lines.answer);
       if (engine.survival && engine.lives === 1) say.push(phrase('lastLife'));

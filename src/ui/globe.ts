@@ -129,6 +129,7 @@ export class Globe {
   /** Dashed outlines (used to show historical shapes in Explore). */
   setOutlines(shapes: Shape[]): void {
     this.outlines = shapes;
+    this.outlinesVersion++;
     this.dirty = true;
   }
 
@@ -221,6 +222,8 @@ export class Globe {
     c.style.touchAction = 'none';
     c.addEventListener('pointerdown', (e) => {
       c.setPointerCapture(e.pointerId);
+      // Once someone grabs the globe it stays where they put it.
+      this.opts.autoRotate = false;
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.flight?.resolve();
       this.flight = null;
@@ -356,17 +359,13 @@ export class Globe {
       .rotate(this.rotation);
   }
 
-  private render(t: number): void {
-    const ctx = this.ctx;
-    const { w, h, dpr } = this;
-    this.configure();
-    const r = this.radius * this.zoom;
-    const cx = w / 2;
-    const cy = h / 2;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    const path = geoPath(this.projection, ctx);
+  /** Static layer (ocean, land, borders): only redrawn when the view changes. */
+  private base: HTMLCanvasElement | null = null;
+  private baseKey = '';
+  private outlinesVersion = 0;
 
+  private renderBase(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
+    const path = geoPath(this.projection, ctx);
     // Atmosphere glow
     const glow = ctx.createRadialGradient(cx, cy, r * 0.95, cx, cy, r * 1.12);
     glow.addColorStop(0, 'rgba(140, 210, 255, 0.55)');
@@ -437,6 +436,34 @@ export class Globe {
       ctx.stroke();
       ctx.restore();
     }
+  }
+
+  private render(t: number): void {
+    const ctx = this.ctx;
+    const { w, h, dpr } = this;
+    this.configure();
+    const r = this.radius * this.zoom;
+    const cx = w / 2;
+    const cy = h / 2;
+
+    // Reuse the static layer while the globe is not moving (e.g. during a question).
+    const key = `${this.rotation.map((v) => v.toFixed(3)).join(',')}|${this.zoom.toFixed(4)}|${w}x${h}@${dpr}|${this.opts.palette}|${this.outlinesVersion}`;
+    if (!this.base) this.base = document.createElement('canvas');
+    const base = this.base;
+    if (key !== this.baseKey || base.width !== this.canvas.width || base.height !== this.canvas.height) {
+      base.width = this.canvas.width;
+      base.height = this.canvas.height;
+      const bctx = base.getContext('2d')!;
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bctx.clearRect(0, 0, w, h);
+      this.renderBase(bctx, cx, cy, r);
+      this.baseKey = key;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.drawImage(base, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const path = geoPath(this.projection, ctx);
 
     // Highlight
     const hl = this.highlight;
@@ -461,8 +488,7 @@ export class Globe {
       if (hl.marker && hl.meta) {
         const s = this.project(hl.meta.p);
         if (s) {
-          const base = 14;
-          const rr = base + 6 * pulse;
+          const rr = 14 + 6 * pulse;
           ctx.beginPath();
           ctx.arc(s[0], s[1], rr, 0, Math.PI * 2);
           ctx.strokeStyle = hl.color;
@@ -511,6 +537,8 @@ export class Globe {
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
     this.flight?.resolve();
+    if (this.base) this.base.width = this.base.height = 0;
+    this.base = null;
     this.el.remove();
   }
 }
