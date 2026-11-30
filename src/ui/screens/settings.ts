@@ -1,3 +1,4 @@
+import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator, englishVoices } from '../../audio/voice';
 import { store, type NarratorMode } from '../../core/store';
@@ -91,7 +92,7 @@ export function settingsScreen(): Screen {
   const el = h(
     'div',
     null,
-    h('header', { class: 'topbar' }, iconButton('⬅️', 'Back', () => app.back()), h('h1', { class: 'topbar-title' }, '⚙️ Settings'), h('div', { class: 'spacer' })),
+    h('header', { class: 'topbar' }, iconButton(ICONS.back, 'Back', () => app.back()), h('h1', { class: 'topbar-title' }, '⚙️ Settings'), h('div', { class: 'spacer' })),
     h(
       'div',
       { class: 'scroll settings' },

@@ -1,3 +1,4 @@
+import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator } from '../../audio/voice';
 import { sfx } from '../../audio/sfx';
@@ -6,13 +7,13 @@ import { STICKERS } from '../../core/achievements';
 import { store, type Mode } from '../../core/store';
 import { app, type Screen } from '../app';
 import { avatarBadge, iconButton } from '../components';
-import { h, onTap } from '../dom';
+import { formatNumber, h, onTap } from '../dom';
 import { Mascot } from '../mascot';
 
 export const MODES: { mode: Mode; icon: string; title: string; sub: string; color: string }[] = [
   { mode: 'map', icon: '🌍', title: 'Map Quiz', sub: 'Which country is glowing?', color: '#33c6b8' },
   { mode: 'flag', icon: '🚩', title: 'Flag Quiz', sub: 'Whose flag is this?', color: '#ff5d8f' },
-  { mode: 'finder', icon: '🔍', title: 'Flag Finder', sub: 'Tap the right flag!', color: '#ffb703' },
+  { mode: 'finder', icon: '🔍', title: 'Flag Finder', sub: 'Tap the right flag!', color: '#e8590c' },
   { mode: 'mix', icon: '🎲', title: 'Mix It Up', sub: 'A bit of everything!', color: '#a06cd5' },
 ];
 
@@ -26,10 +27,10 @@ export function homeScreen(params: { greet?: boolean }): Screen {
   const stamps = Object.keys(player.stats.stamps).filter((c) => !c.startsWith('H-')).length;
   const stickerCount = Object.keys(player.stickers).length;
 
-  const soundBtn = iconButton(store.settings.sfx || store.settings.music ? '🔊' : '🔇', 'Sound on or off', () => {
+  const soundBtn = iconButton(store.settings.sfx || store.settings.music ? ICONS.speaker : ICONS.mute, 'Sound on or off', () => {
     const on = !(store.settings.sfx || store.settings.music);
     store.updateSettings({ sfx: on, music: on });
-    soundBtn.querySelector('.btn-icon')!.textContent = on ? '🔊' : '🔇';
+    soundBtn.querySelector('.btn-icon')!.innerHTML = on ? ICONS.speaker : ICONS.mute;
   });
 
   const who = h('button', { class: 'player-chip', type: 'button', 'aria-label': 'Change player' }, avatarBadge(player.avatar, player.color, 'sm'), h('span', null, player.name));
@@ -40,12 +41,14 @@ export function homeScreen(params: { greet?: boolean }): Screen {
 
   const tiles = h('div', { class: 'mode-grid' });
   for (const m of MODES) {
+    const best = Math.max(0, ...store.data.scores.filter((x) => x.playerId === player.id && x.mode === m.mode).map((x) => x.score));
     const t = h(
       'button',
       { class: 'mode-tile', type: 'button', style: { '--tile': m.color } as Partial<CSSStyleDeclaration> },
       h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, m.icon),
       h('span', { class: 'mode-title' }, m.title),
       h('span', { class: 'mode-sub' }, m.sub),
+      best > 0 ? h('span', { class: 'mode-best' }, `⭐ Best ${formatNumber(best)}`) : null,
     );
     onTap(t, () => {
       sfx.pop();
@@ -67,7 +70,7 @@ export function homeScreen(params: { greet?: boolean }): Screen {
     'div',
     null,
     h('div', { class: 'sky' }, h('div', { class: 'cloud c1' }), h('div', { class: 'cloud c3' })),
-    h('header', { class: 'topbar' }, who, h('div', { class: 'spacer' }), soundBtn, iconButton('⚙️', 'Settings', () => app.go('settings'))),
+    h('header', { class: 'topbar' }, who, h('div', { class: 'spacer' }), soundBtn, iconButton(ICONS.gear, 'Settings', () => app.go('settings'))),
     h(
       'div',
       { class: 'home-hero' },

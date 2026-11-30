@@ -18,7 +18,7 @@ export function resultsScreen(params: {
   prefs: GamePrefs;
 }): Screen {
   const { summary, records, prefs } = params;
-  const mascot = new Mascot('lg');
+  const mascot = new Mascot('md');
   const title =
     summary.correct === summary.total && summary.total >= 10 && !summary.survival
       ? 'Perfect game!'
@@ -83,14 +83,14 @@ export function resultsScreen(params: {
       banners,
       chips,
       stickerRow,
-      h(
-        'div',
-        { class: 'row-buttons results-buttons' },
-        button('Play again', () => app.go('game', { prefs }, { replace: true }), { class: 'btn-primary', icon: '🔁', sound: 'pop' }),
-        button('Home', () => app.go('home', {}, { replace: true }), { class: 'btn-secondary', icon: '🏠' }),
-      ),
       button('High scores', () => app.go('scores', { prefs }), { class: 'btn-ghost', icon: '🏆' }),
       review,
+    ),
+    h(
+      'div',
+      { class: 'row-buttons results-footer' },
+      button('Play again', () => app.go('game', { prefs }, { replace: true }), { class: 'btn-primary', icon: '🔁', sound: 'pop' }),
+      button('Home', () => app.go('home', {}, { replace: true }), { class: 'btn-secondary', icon: '🏠' }),
     ),
   );
 
@@ -109,7 +109,8 @@ export function resultsScreen(params: {
         if (summary.isTopScore) voice.push(phrase('highScore'));
         else if (summary.isPersonalBest) voice.push(phrase('personalBest'));
         if (summary.newStickers.length) voice.push(phrase('sticker'));
-        void narrator.say(voice);
+        // Everything Poppy says here is already on screen, so no speech bubble.
+        void narrator.say(voice, { caption: '' });
 
         await wait(500);
         for (let i = 0; i < 3; i++) {
@@ -144,7 +145,7 @@ export function resultsScreen(params: {
           for (let i = 0; i < 4; i++) {
             setTimeout(() => confetti.firework(r.left + Math.random() * r.width, r.top - 40 + Math.random() * 120), i * 280);
           }
-        } else if (summary.rank > 0 && summary.rank <= 3) {
+        } else if (summary.hadScores && summary.rank > 0 && summary.rank <= 3) {
           banners.appendChild(h('div', { class: 'banner' }, `${['🥇', '🥈', '🥉'][summary.rank - 1]} #${summary.rank} on the high scores!`));
         }
         for (const id of summary.newStickers) {

@@ -1,7 +1,6 @@
 // App shell: switches between screens and shows Poppy's caption bubble.
 import { narrator } from '../audio/voice';
 import { h } from './dom';
-import { poppySvg } from './mascot';
 
 export interface Screen {
   el: HTMLElement;
@@ -42,9 +41,7 @@ class App {
     this.root = root;
     this.stage = h('div', { class: 'stage' });
     this.captionText = h('div', { class: 'caption-text' });
-    const face = h('div', { class: 'caption-face' });
-    face.appendChild(poppySvg());
-    this.captionEl = h('div', { class: 'caption', 'aria-live': 'polite' }, face, this.captionText);
+    this.captionEl = h('div', { class: 'caption', 'aria-live': 'polite' }, this.captionText);
     root.append(this.stage, this.captionEl);
     narrator.onCaption((text) => {
       if (text) {
@@ -53,7 +50,9 @@ class App {
       } else {
         this.captionEl.classList.remove('show');
       }
-      document.querySelectorAll('.poppy').forEach((p) => p.classList.toggle('talking', !!text));
+    });
+    narrator.onTalk((on) => {
+      document.querySelectorAll('.poppy').forEach((p) => p.classList.toggle('talking', on));
     });
   }
 

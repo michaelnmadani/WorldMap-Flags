@@ -1,3 +1,4 @@
+import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator } from '../../audio/voice';
 import { sfx } from '../../audio/sfx';
@@ -41,7 +42,7 @@ export function stickersScreen(): Screen {
   const el = h(
     'div',
     null,
-    h('header', { class: 'topbar' }, iconButton('⬅️', 'Back', () => app.back()), h('h1', { class: 'topbar-title' }, '⭐ Sticker Book'), h('div', { class: 'spacer' })),
+    h('header', { class: 'topbar' }, iconButton(ICONS.back, 'Back', () => app.back()), h('h1', { class: 'topbar-title' }, '⭐ Sticker Book'), h('div', { class: 'spacer' })),
     h(
       'div',
       { class: 'scroll stickers' },

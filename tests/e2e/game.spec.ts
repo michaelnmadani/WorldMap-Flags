@@ -35,7 +35,7 @@ test('create a player and finish a 10-question map quiz', async ({ page }) => {
   await newPlayer(page, 'Emma');
   await tap(page, 'text=Map Quiz');
   await tap(page, "text=Let's fly!");
-  await expect(page.locator('.globe canvas')).toBeVisible();
+  await expect(page.locator('.globe-slot canvas')).toBeVisible();
   await playQuestions(page, 10);
   await expect(page.locator('.screen-results')).toBeVisible();
   await expect(page.locator('.result-chips')).toContainText('of 10 right');
@@ -50,6 +50,7 @@ test('flag quiz with a timer, history mode and lifelines', async ({ page }) => {
   await newPlayer(page, 'Leo');
   await tap(page, 'text=Flag Quiz');
   await tap(page, '.seg-btn:has-text("Medium")');
+  await tap(page, '.more-btn');
   await tap(page, '.seg-btn:has-text("Both")');
   await tap(page, '.seg-btn:has-text("20s")');
   await tap(page, "text=Let's fly!");
@@ -67,6 +68,7 @@ test('flag quiz with a timer, history mode and lifelines', async ({ page }) => {
 test('the timer runs out and counts as a miss', async ({ page }) => {
   await newPlayer(page, 'Zoe');
   await tap(page, 'text=Flag Finder');
+  await tap(page, '.more-btn');
   await tap(page, '.seg-btn:has-text("7s")');
   await tap(page, "text=Let's fly!");
   await page.waitForSelector('.choice:not([disabled])');

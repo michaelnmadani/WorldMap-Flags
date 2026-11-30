@@ -1,3 +1,4 @@
+import { ICONS } from '../icons';
 import { entityLines, phrase, type Say } from '../../audio/lines';
 import { music } from '../../audio/music';
 import { sfx } from '../../audio/sfx';
@@ -34,6 +35,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   let locked = true;
   let destroyed = false;
   let globe: Globe | null = null;
+  let mini: Globe | null = null;
   let current: Question | null = null;
   let readyAt = 0;
   let pausedAt = 0;
@@ -63,11 +65,12 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const finderAka = h('div', { class: 'finder-aka' });
   const finderStage = h('div', { class: 'finder-stage hidden' }, h('div', { class: 'finder-label' }, 'Find the flag of'), finderName, finderAka);
   const loadingEl = h('div', { class: 'loading' }, h('div', { class: 'spinner' }), 'Loading the map…');
-  const stage = h('div', { class: 'game-stage' }, globeSlot, flagStage, finderStage, loadingEl);
+  const miniSlot = h('div', { class: 'mini-globe hidden', 'aria-hidden': 'true' });
+  const stage = h('div', { class: 'game-stage' }, globeSlot, flagStage, finderStage, loadingEl, miniSlot);
 
   const promptText = h('span', { class: 'prompt-text' });
   const hintText = h('div', { class: 'hint-text hidden' });
-  const replayBtn = iconButton('🔊', 'Hear the question again', () => speakPrompt(true), 'replay-btn');
+  const replayBtn = iconButton(ICONS.speaker, 'Hear the question again', () => speakPrompt(true), 'replay-btn');
   const prompt = h('div', { class: 'game-prompt' }, h('div', { class: 'game-mascot' }, mascot.el), promptText, replayBtn);
 
   const fiftyBtn = button('50:50', () => useFifty(), { class: 'lifeline', icon: '✂️', sound: 'none' });
@@ -77,7 +80,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const choices = h('div', { class: 'choices' });
   const feedback = h('div', { class: 'feedback', role: 'dialog', 'aria-live': 'assertive' });
 
-  const quit = iconButton('✖️', 'Quit game', () => {
+  const quit = iconButton(ICONS.close, 'Quit game', () => {
     const wasLocked = locked;
     locked = true;
     pauseTimer();
@@ -226,6 +229,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     globeSlot.classList.toggle('hidden', kind !== 'map');
     flagStage.classList.toggle('hidden', kind !== 'flag');
     finderStage.classList.toggle('hidden', kind !== 'finder');
+    if (kind !== 'map') miniSlot.classList.add('hidden');
   };
 
   const renderChoices = (q: Question) => {
@@ -297,9 +301,15 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       const { shape, meta } = world ? shapeOf(world, q.answer) : { shape: null, meta: null };
       if (globe && meta) {
         globe.setHighlight(shape, meta, { color: '#ff3b6b' });
-        const level = prefs.level === 'hard' ? 'wide' : prefs.level === 'easy' ? 'normal' : 'normal';
+        const zoom = Globe.zoomFor(meta.r, prefs.level === 'hard' ? 'wide' : 'normal');
+        // When zoomed in close, a little locator globe shows where on Earth we are.
+        if (mini) {
+          mini.setHighlight(null, meta, { color: '#ff3b6b' });
+          mini.jumpTo(meta.p, 1);
+          miniSlot.classList.toggle('hidden', zoom < 1.8);
+        }
         sfx.whoosh();
-        await Promise.race([globe.flyTo(meta.p, Globe.zoomFor(meta.r, level), 1300), wait(1600)]);
+        await Promise.race([globe.flyTo(meta.p, zoom, 1300), wait(1600)]);
       }
     } else if (q.kind === 'flag') {
       showStage('flag');
@@ -359,6 +369,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       animateScore(engine.score);
       mascot.setMood('cheer');
       globe?.setHighlightColor('#22c55e');
+      mini?.setHighlightColor('#22c55e');
       say.push(pendingPraise ?? phrase('correct'), lines.correct);
     } else {
       if (res.timedOut) sfx.timeUp();
@@ -367,6 +378,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       shake(stage);
       mascot.setMood('oops');
       globe?.setHighlightColor('#22c55e');
+      mini?.setHighlightColor('#22c55e');
       if (engine.survival) {
         sfx.heart();
         replay(livesEl, 'shake');
@@ -400,34 +412,35 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       if (last) void endGame();
       else void nextQuestion();
     }, { class: 'btn-primary btn-next', icon: last ? '🏁' : '➡️', sound: 'tap' });
-    const details: (string | Node)[] = [];
-    if (a.historical) {
-      details.push(h('div', { class: 'fb-line' }, `📅 ${a.years}  ·  🏛️ Capital: ${a.capital}`));
-      if (a.today) details.push(h('div', { class: 'fb-line' }, `🗺️ Today: ${a.today}`));
-    } else {
-      details.push(h('div', { class: 'fb-line' }, `🏛️ Capital: ${a.capital}  ·  ${continentEmoji(a.continent)} ${a.continent}`));
-    }
-    const pickedLine = !correct && picked ? h('div', { class: 'fb-picked' }, `You picked ${withThe(picked.name)}.`) : null;
+    const sub = a.historical ? `${a.years} · Capital: ${a.capital}` : `Capital: ${a.capital} · ${a.continent}`;
+    const face = new Mascot('sm');
+    face.setMood(correct ? 'cheer' : 'oops');
     feedback.className = `feedback ${correct ? 'good' : 'bad'}`;
     feedback.replaceChildren();
     append(feedback, [
       h(
         'div',
         { class: 'fb-head' },
-        h('span', { class: 'fb-icon', 'aria-hidden': 'true' }, correct ? '✅' : timedOut ? '⏰' : '❌'),
+        h('div', { class: 'fb-poppy' }, face.el),
         h('span', { class: 'fb-title' }, correct ? headline : timedOut ? "Time's up!" : headline),
-        correct ? h('span', { class: 'fb-points' }, `+${points}`) : null,
+        correct
+          ? h('span', { class: 'fb-points' }, `+${points}`)
+          : h('span', { class: 'fb-mark', 'aria-hidden': 'true' }, timedOut ? '⏰' : '✗'),
       ),
       h(
         'div',
         { class: 'fb-entity' },
         a.flag ? flagImg(a.flag, `Flag of ${a.name}`, 'fb-flag') : h('div', { class: 'fb-flag fb-noflag' }, '🏰'),
-        h('div', { class: 'fb-names' }, h('div', { class: 'fb-name' }, a.name), a.aka ? h('div', { class: 'fb-aka' }, `also called ${a.aka}`) : null),
+        h(
+          'div',
+          { class: 'fb-names' },
+          h('div', { class: 'fb-name' }, a.name, isNewStamp ? h('span', { class: 'fb-stamp' }, '🛂 New stamp!') : null),
+          h('div', { class: 'fb-sub' }, sub),
+          a.historical && a.today ? h('div', { class: 'fb-sub' }, `Today: ${a.today}`) : null,
+          !correct && picked ? h('div', { class: 'fb-picked' }, `You picked ${withThe(picked.name)}.`) : null,
+        ),
       ),
-      ...details,
-      pickedLine,
       store.settings.showFacts ? h('div', { class: 'fb-fact' }, h('span', { 'aria-hidden': 'true' }, '💡 '), a.fact) : null,
-      isNewStamp ? h('div', { class: 'fb-stamp' }, '🛂 New passport stamp!') : null,
       next,
     ]);
     requestAnimationFrame(() => feedback.classList.add('show'));
@@ -498,7 +511,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
 
   return {
     el,
-    captions: 'top',
+    captions: 'none',
     enter() {
       document.addEventListener('visibilitychange', onVisibility);
       document.addEventListener('keydown', onKey);
@@ -515,6 +528,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
           globe = new Globe(world, { palette: 'quiz', interactive: true });
           globe.jumpTo([0, 20], 1);
           globeSlot.appendChild(globe.el);
+          mini = new Globe(world, { palette: 'explore', interactive: false, mini: true });
+          miniSlot.appendChild(mini.el);
         }
         void nextQuestion();
       })();
@@ -527,7 +542,10 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       document.removeEventListener('keydown', onKey);
       narrator.stop();
       if (store.settings.music) music.setTrack('menu');
-      setTimeout(() => globe?.destroy(), 400);
+      setTimeout(() => {
+        globe?.destroy();
+        mini?.destroy();
+      }, 400);
     },
   };
 }

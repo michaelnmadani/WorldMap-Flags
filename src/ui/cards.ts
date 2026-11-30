@@ -1,3 +1,4 @@
+import { ICONS } from './icons';
 // Country / historical entity detail card (used by Passport and Explore).
 import { entityLines } from '../audio/lines';
 import { narrator } from '../audio/voice';
@@ -11,7 +12,7 @@ import { shapeOf, worldIfLoaded } from './world';
 export function entityInfo(e: Entity, opts: { stamped?: boolean; globe?: boolean } = {}): { el: HTMLElement; destroy: () => void } {
   let globe: Globe | null = null;
   const lines = entityLines(e);
-  const speak = iconButton('🔊', `Hear about ${e.name}`, () => void narrator.say([lines.intro, lines.fact]), 'speak-btn');
+  const speak = iconButton(ICONS.speaker, `Hear about ${e.name}`, () => void narrator.say([lines.intro, lines.fact]), 'speak-btn');
   const globeSlot = h('div', { class: 'info-globe' });
   const el = h(
     'div',

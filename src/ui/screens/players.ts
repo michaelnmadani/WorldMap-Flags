@@ -1,3 +1,4 @@
+import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator } from '../../audio/voice';
 import { sfx } from '../../audio/sfx';
@@ -114,7 +115,7 @@ export function playersScreen(params: { add?: boolean }): Screen {
         sfx.pop();
         choose(p);
       });
-      const edit = iconButton('✏️', `Edit ${p.name}`, () => playerSheet(p, render), 'player-edit');
+      const edit = iconButton(ICONS.edit, `Edit ${p.name}`, () => playerSheet(p, render), 'player-edit');
       edit.addEventListener('pointerdown', (e) => e.stopPropagation());
       edit.addEventListener('pointerup', (e) => e.stopPropagation());
       card.appendChild(edit);
@@ -138,7 +139,7 @@ export function playersScreen(params: { add?: boolean }): Screen {
       'header',
       { class: 'topbar' },
       h('div', { class: 'spacer' }),
-      iconButton('⚙️', 'Settings', () => app.go('settings')),
+      iconButton(ICONS.gear, 'Settings', () => app.go('settings')),
     ),
     h('div', { class: 'players-head' }, mascot.el, h('h1', { class: 'title' }, "Who's exploring today?")),
     list,

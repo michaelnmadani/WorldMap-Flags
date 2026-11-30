@@ -47,6 +47,8 @@ export interface GameSummary {
   rank: number;
   isTopScore: boolean;
   isPersonalBest: boolean;
+  /** this board already had scores before this game */
+  hadScores: boolean;
   previousBest: number;
 }
 
@@ -111,6 +113,7 @@ export function finishGame(player: Player, engine: QuizEngine, newStampCount: nu
     rank,
     isTopScore: rank === 1 && board.length > 0,
     isPersonalBest: engine.score > previousBest && mine.length > 0,
+    hadScores: board.length > 0,
     previousBest,
     newStamps: newStampCount,
   };

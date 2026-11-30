@@ -15,6 +15,8 @@ export interface GlobeOptions {
   palette?: Palette;
   interactive?: boolean;
   autoRotate?: boolean;
+  /** Tiny locator globe: thinner margins and a small marker. */
+  mini?: boolean;
   /** Called when the player taps the globe (not after a drag). */
   onTap?: (lonLat: [number, number] | null, screen: [number, number]) => void;
 }
@@ -64,6 +66,7 @@ export class Globe {
       palette: opts.palette ?? 'explore',
       interactive: opts.interactive ?? true,
       autoRotate: opts.autoRotate ?? false,
+      mini: opts.mini ?? false,
       onTap: opts.onTap,
     };
     this.el = document.createElement('div');
@@ -91,16 +94,18 @@ export class Globe {
   }
 
   private resize(): void {
-    const rect = this.el.getBoundingClientRect();
-    if (rect.width < 2 || rect.height < 2) return;
-    this.w = rect.width;
-    this.h = rect.height;
+    // Layout size (not affected by pop-in / slide animations that scale the element).
+    const width = this.el.clientWidth;
+    const height = this.el.clientHeight;
+    if (width < 2 || height < 2) return;
+    this.w = width;
+    this.h = height;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     this.canvas.width = Math.round(this.w * this.dpr);
     this.canvas.height = Math.round(this.h * this.dpr);
     this.canvas.style.width = `${this.w}px`;
     this.canvas.style.height = `${this.h}px`;
-    this.radius = Math.min(this.w, this.h) / 2 - 10;
+    this.radius = Math.min(this.w, this.h) / 2 - (this.opts.mini ? 3 : 10);
     this.dirty = true;
   }
 
@@ -488,19 +493,20 @@ export class Globe {
       if (hl.marker && hl.meta) {
         const s = this.project(hl.meta.p);
         if (s) {
-          const rr = 14 + 6 * pulse;
+          const mini = this.opts.mini;
+          const rr = mini ? 5 + 2 * pulse : 14 + 6 * pulse;
           ctx.beginPath();
           ctx.arc(s[0], s[1], rr, 0, Math.PI * 2);
           ctx.strokeStyle = hl.color;
-          ctx.lineWidth = 4;
+          ctx.lineWidth = mini ? 2.5 : 4;
           ctx.stroke();
           ctx.beginPath();
-          ctx.arc(s[0], s[1], rr + 5, 0, Math.PI * 2);
+          ctx.arc(s[0], s[1], rr + (mini ? 2.5 : 5), 0, Math.PI * 2);
           ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-          ctx.lineWidth = 2;
+          ctx.lineWidth = mini ? 1.2 : 2;
           ctx.stroke();
           ctx.beginPath();
-          ctx.arc(s[0], s[1], 4, 0, Math.PI * 2);
+          ctx.arc(s[0], s[1], mini ? 2.5 : 4, 0, Math.PI * 2);
           ctx.fillStyle = hl.color;
           ctx.fill();
         }

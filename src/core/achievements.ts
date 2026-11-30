@@ -53,7 +53,7 @@ export const TINY = ['VA', 'MC', 'SM', 'LI', 'AD', 'MT', 'NR', 'TV', 'PW', 'KN',
 const CONTINENTS = 6;
 
 /** Checks every sticker against the player's stats (and, optionally, the game just played). */
-export function newStickers(player: Player, game?: GameFacts): string[] {
+export function newStickers(player: Player, game?: GameFacts, only?: string[]): string[] {
   const s = player.stats;
   const has = (id: string) => !!player.stickers[id];
   const stamps = Object.keys(s.stamps);
@@ -84,6 +84,7 @@ export function newStickers(player: Player, game?: GameFacts): string[] {
   };
   const unlocked: string[] = [];
   for (const st of STICKERS) {
+    if (only && !only.includes(st.id)) continue;
     if (!has(st.id) && rules[st.id]) {
       player.stickers[st.id] = Date.now();
       unlocked.push(st.id);

@@ -85,6 +85,18 @@ class Narrator {
     return () => this.listeners.delete(fn);
   }
 
+  private talkListeners = new Set<(on: boolean) => void>();
+
+  /** Fires when Poppy starts / stops speaking (drives her mouth). */
+  onTalk(fn: (on: boolean) => void): () => void {
+    this.talkListeners.add(fn);
+    return () => this.talkListeners.delete(fn);
+  }
+
+  private talk(on: boolean): void {
+    this.talkListeners.forEach((l) => l(on));
+  }
+
   private caption(text: string | null): void {
     this.listeners.forEach((l) => l(text));
   }
@@ -143,6 +155,7 @@ class Narrator {
     if (this.speaking) {
       this.speaking = false;
       audio.duck(false);
+      this.talk(false);
     }
     this.caption(null);
   }
@@ -166,6 +179,7 @@ class Narrator {
     }
     this.speaking = true;
     audio.duck(true);
+    this.talk(true);
     try {
       for (const line of list) {
         if (token !== this.token) return;
@@ -186,6 +200,7 @@ class Narrator {
       if (token === this.token) {
         this.speaking = false;
         audio.duck(false);
+        this.talk(false);
         this.caption(null);
       }
     }

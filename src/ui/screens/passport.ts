@@ -1,3 +1,4 @@
+import { ICONS } from '../icons';
 import { entityLines, phrase } from '../../audio/lines';
 import { narrator } from '../../audio/voice';
 import { sfx } from '../../audio/sfx';
@@ -64,7 +65,7 @@ export function passportScreen(): Screen {
   const el = h(
     'div',
     null,
-    h('header', { class: 'topbar' }, iconButton('⬅️', 'Back', () => app.back()), h('h1', { class: 'topbar-title' }, `🛂 ${player.name}'s Passport`), h('div', { class: 'spacer' })),
+    h('header', { class: 'topbar' }, iconButton(ICONS.back, 'Back', () => app.back()), h('h1', { class: 'topbar-title' }, `🛂 ${player.name}'s Passport`), h('div', { class: 'spacer' })),
     h(
       'div',
       { class: 'scroll passport' },

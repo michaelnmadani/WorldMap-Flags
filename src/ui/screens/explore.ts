@@ -1,3 +1,4 @@
+import { ICONS } from '../icons';
 import { entityLines, phrase, territoryLine, type PhraseKey } from '../../audio/lines';
 import { TERRITORIES } from '../../data/territories';
 import { narrator } from '../../audio/voice';
@@ -46,7 +47,7 @@ export function exploreScreen(): Screen {
     if (!player) return;
     if (!player.stats.explored.includes(code)) {
       player.stats.explored.push(code);
-      const got = newStickers(player);
+      const got = newStickers(player, undefined, ['explorer']);
       store.save();
       for (const id of got) {
         const st = sticker(id);
@@ -69,7 +70,7 @@ export function exploreScreen(): Screen {
     }
     info?.destroy();
     info = entityInfo(e, { stamped: !!player?.stats.stamps[e.code] });
-    const close = iconButton('✖️', 'Close', () => {
+    const close = iconButton(ICONS.close, 'Close', () => {
       closeCard();
       globe?.setHighlight(null, null);
     }, 'card-close');
@@ -82,7 +83,7 @@ export function exploreScreen(): Screen {
   const showNote = (key: string) => {
     info?.destroy();
     info = null;
-    const close = iconButton('✖️', 'Close', () => {
+    const close = iconButton(ICONS.close, 'Close', () => {
       closeCard();
       globe?.setHighlight(null, null);
     }, 'card-close');
@@ -174,7 +175,7 @@ export function exploreScreen(): Screen {
     'div',
     { class: 'explore' },
     globeSlot,
-    h('header', { class: 'topbar floating' }, iconButton('⬅️', 'Back', () => app.back()), eraSeg, h('div', { class: 'spacer' })),
+    h('header', { class: 'topbar floating' }, iconButton(ICONS.back, 'Back', () => app.back()), eraSeg, h('div', { class: 'spacer' })),
     h(
       'div',
       { class: 'explore-tools' },
@@ -182,8 +183,8 @@ export function exploreScreen(): Screen {
         void narrator.say(phrase('random'));
         surprise();
       }, 'tool-btn'),
-      iconButton('➕', 'Zoom in', () => globe?.zoomBy(1.6), 'tool-btn'),
-      iconButton('➖', 'Zoom out', () => globe?.zoomBy(1 / 1.6), 'tool-btn'),
+      iconButton(ICONS.plus, 'Zoom in', () => globe?.zoomBy(1.6), 'tool-btn'),
+      iconButton(ICONS.minus, 'Zoom out', () => globe?.zoomBy(1 / 1.6), 'tool-btn'),
     ),
     chips,
     card,

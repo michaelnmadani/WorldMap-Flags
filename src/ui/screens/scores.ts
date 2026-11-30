@@ -1,3 +1,4 @@
+import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator } from '../../audio/voice';
 import { boardScores, store, type GamePrefs, type Length, type Level, type Mode } from '../../core/store';
@@ -90,7 +91,7 @@ export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
   const el = h(
     'div',
     null,
-    h('header', { class: 'topbar' }, iconButton('⬅️', 'Back', () => app.back()), h('h1', { class: 'topbar-title' }, '🏆 High Scores'), h('div', { class: 'spacer' })),
+    h('header', { class: 'topbar' }, iconButton(ICONS.back, 'Back', () => app.back()), h('h1', { class: 'topbar-title' }, '🏆 High Scores'), h('div', { class: 'spacer' })),
     h('div', { class: 'scroll scores' }, h('div', { class: 'filters' }, modeSeg, levelSeg, lengthSeg), list),
   );
   return {

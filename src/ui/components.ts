@@ -11,7 +11,11 @@ export function button(
   const b = h(
     'button',
     { class: `btn ${opts.class ?? ''}`, type: 'button', 'aria-label': opts.aria },
-    opts.icon ? h('span', { class: 'btn-icon', 'aria-hidden': 'true' }, opts.icon) : null,
+    opts.icon
+      ? opts.icon.startsWith('<svg')
+        ? h('span', { class: 'btn-icon', 'aria-hidden': 'true', html: opts.icon })
+        : h('span', { class: 'btn-icon', 'aria-hidden': 'true' }, opts.icon)
+      : null,
     h('span', { class: 'btn-label' }, ...children),
   );
   onTap(b, () => {
