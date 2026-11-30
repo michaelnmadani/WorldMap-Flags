@@ -2659,3 +2659,123 @@ html.reduce-motion *::after {
   background: none;
   box-shadow: 0 0 0 3px #fff, 0 4px 12px rgba(27, 42, 107, 0.4);
 }
+
+/* ================================================================ desktop website layout */
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):hover,
+  .mode-tile:hover,
+  .mini-tile:hover,
+  .player-card:hover,
+  .stamp-tile:hover,
+  .sticker:hover,
+  .seg-btn:hover,
+  .more-btn:hover {
+    filter: brightness(1.05);
+  }
+  .choice:not(:disabled):hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+  }
+  .mode-tile:hover {
+    transform: translateY(-3px);
+  }
+}
+@media (min-width: 900px) {
+  /* Menus and lists: a centred column instead of full width. */
+  .screen:not(.screen-game):not(.screen-explore):not(.screen-splash) {
+    padding-left: max(24px, calc(50vw - 500px));
+    padding-right: max(24px, calc(50vw - 500px));
+  }
+  .screen .scroll {
+    margin-left: -24px;
+    margin-right: -24px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  .mode-grid {
+    max-height: 460px;
+  }
+  .caption {
+    left: 50%;
+    right: auto;
+    width: min(600px, 90vw);
+    transform: translate(-50%, 14px) scale(0.96);
+  }
+  .caption.show {
+    transform: translate(-50%, 0);
+  }
+  .explore-card {
+    right: auto;
+    width: 480px;
+    left: 24px;
+    bottom: 24px;
+  }
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  /* Game: globe/flag on the left, question and answers on the right. */
+  .screen-game {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr);
+    grid-template-rows: auto auto auto 1fr auto auto auto auto 1fr;
+    column-gap: 40px;
+    row-gap: 12px;
+    padding-left: max(24px, calc(50vw - 660px));
+    padding-right: max(24px, calc(50vw - 660px));
+    padding-bottom: 24px;
+  }
+  .screen-game .game-top,
+  .screen-game .game-status,
+  .screen-game .timer-bar {
+    grid-column: 1 / -1;
+  }
+  .screen-game .game-stage {
+    grid-column: 1;
+    grid-row: 4 / 10;
+  }
+  .screen-game .game-prompt {
+    grid-column: 2;
+    grid-row: 5;
+    justify-content: flex-start;
+    font-size: 1.5rem;
+  }
+  .screen-game .hint-text {
+    grid-column: 2;
+    grid-row: 6;
+  }
+  .screen-game .lifelines {
+    grid-column: 2;
+    grid-row: 7;
+    justify-content: flex-start;
+  }
+  .screen-game .choices {
+    grid-column: 2;
+    grid-row: 8;
+  }
+  .screen-game .choices.names {
+    grid-template-columns: 1fr;
+  }
+  .screen-game .choice {
+    min-height: 68px;
+    font-size: 1.35rem;
+  }
+  .screen-game .choices.flags {
+    grid-template-columns: 1fr 1fr;
+  }
+  .screen-game .feedback {
+    left: auto;
+    right: max(24px, calc(50vw - 660px));
+    bottom: 24px;
+    width: min(480px, 40vw);
+    max-height: calc(100% - 120px);
+  }
+  .screen-game .finder-name {
+    font-size: 3rem;
+  }
+  .flag-card {
+    width: min(92%, 640px);
+  }
+}
+/* Keep the hidden answer card fully out of sight (its shadow used to peek in). */
+.feedback:not(.show) {
+  transform: translateY(calc(100% + 80px));
+}

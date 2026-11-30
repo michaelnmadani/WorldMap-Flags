@@ -15,7 +15,7 @@ export function splashScreen(): Screen {
   const globeSlot = h('div', { class: 'splash-globe' });
   let globe: Globe | null = null;
 
-  const play = button('Tap to Play!', () => {
+  const play = button(matchMedia('(pointer: fine)').matches ? 'Click to Play!' : 'Tap to Play!', () => {
     audio.unlock();
     narrator.unlockDeviceVoice();
     if (store.settings.music) music.start('menu');
