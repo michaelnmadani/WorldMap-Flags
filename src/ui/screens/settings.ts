@@ -74,7 +74,7 @@ export function settingsScreen(): Screen {
   const offlineRow = h(
     'div',
     { class: 'row' },
-    h('span', { class: 'row-text' }, h('span', { class: 'row-label' }, 'Save Poppy\'s voice for offline'), offlineStatus),
+    h('span', { class: 'row-text' }, h('span', { class: 'row-label' }, 'Save Poppy\'s voice for offline'), h('span', { class: 'row-sub' }, 'A big download, so use Wi-Fi'), offlineStatus),
     button('Download', () => downloadVoices(offlineStatus), { class: 'btn-small' }),
   );
   if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) {

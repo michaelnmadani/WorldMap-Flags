@@ -2785,3 +2785,41 @@ html.reduce-motion *::after {
   height: clamp(124px, 26vmin, 240px);
   box-shadow: 0 0 0 4px #fff, 0 6px 18px rgba(27, 42, 107, 0.4);
 }
+/* Much bigger pictures on the four game tiles. */
+.mode-icon {
+  font-size: clamp(3.6rem, 17vw, 6.2rem);
+  top: auto;
+  bottom: auto;
+  right: 50%;
+  top: 46%;
+  transform: translate(50%, -74%);
+  filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.22));
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.mode-tile:hover .mode-icon,
+.mode-tile.pressed .mode-icon {
+  transform: translate(50%, -74%) scale(1.08) rotate(-4deg);
+}
+.mode-best {
+  z-index: 1;
+}
+@media (max-height: 700px) {
+  .mode-icon {
+    font-size: clamp(3rem, 14vw, 4.6rem);
+  }
+}
+/* Fact rotation in country cards. */
+.fact-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fact-count {
+  font-weight: 800;
+  font-size: 0.8rem;
+  opacity: 0.65;
+}
+.another-fact {
+  margin: 0;
+}

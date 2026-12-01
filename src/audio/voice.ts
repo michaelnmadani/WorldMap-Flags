@@ -192,7 +192,8 @@ class Narrator {
             played = true;
           }
         }
-        if (!played) await this.speakDevice(line.text, token);
+        // Keep one voice: lines marked fallback:false stay quiet if Poppy has no recording yet.
+        if (!played && (mode === 'device' || line.fallback !== false)) await this.speakDevice(line.text, token);
         if (token !== this.token) return;
         await new Promise((r) => setTimeout(r, 90));
       }

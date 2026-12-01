@@ -9,6 +9,7 @@ import { audio, installAudioUnlock } from './audio/engine';
 import { music } from './audio/music';
 import { narrator } from './audio/voice';
 import { store } from './core/store';
+import { loadExtraFacts } from './core/facts';
 import { app } from './ui/app';
 import { loadWorld } from './ui/world';
 import { splashScreen } from './ui/screens/splash';
@@ -57,6 +58,7 @@ function boot(): void {
   store.subscribe(applySettings);
   applySettings();
   void narrator.init();
+  void loadExtraFacts();
   void loadWorld().catch((err) => console.error('map data failed to load', err));
 
   // Keep iOS from bouncing/zooming the whole page.

@@ -1,5 +1,6 @@
 import { ICONS } from '../icons';
-import { entityLines, phrase, type Say } from '../../audio/lines';
+import { entityLines, factLine, phrase, type Say } from '../../audio/lines';
+import { nextFact } from '../../core/facts';
 import { music } from '../../audio/music';
 import { sfx } from '../../audio/sfx';
 import { narrator } from '../../audio/voice';
@@ -45,6 +46,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   let autoTimer = 0;
   let pendingPraise: Say | null = null;
   let pendingOops: Say | null = null;
+  let pendingFact: Say | null = null;
   const mascot = new Mascot('sm');
 
   // ---------------------------------------------------------------- DOM
@@ -284,7 +286,9 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     const lines = entityLines(q.answer);
     pendingPraise = streakPhrase(engine.streak + 1) ?? phrase('correct');
     pendingOops = phrase('wrong');
-    narrator.preload([pendingPraise, pendingOops, lines.correct, lines.answer, lines.fact]);
+    const fact = nextFact(q.answer);
+    pendingFact = factLine(q.answer, fact.index, fact.text);
+    narrator.preload([pendingPraise, pendingOops, lines.correct, lines.answer, pendingFact]);
 
     const voice: Say[] = [];
     if (q.number === 1) voice.push(engine.survival ? phrase('survival') : phrase('go'));
@@ -389,7 +393,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       if (engine.survival && engine.lives === 0) say.push(phrase('outOfHearts'));
     }
     const s = store.settings;
-    if (s.showFacts && s.readFacts) say.push(lines.fact);
+    if (s.showFacts && s.readFacts && pendingFact) say.push(pendingFact);
     const headline = res.correct ? say[0].caption : res.timedOut ? "Time's up!" : say[0].caption;
     void narrator.say(say, { caption: '' });
     await wait(res.correct ? 650 : 900);
@@ -440,7 +444,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
           !correct && picked ? h('div', { class: 'fb-picked' }, `You picked ${withThe(picked.name)}.`) : null,
         ),
       ),
-      store.settings.showFacts ? h('div', { class: 'fb-fact' }, h('span', { 'aria-hidden': 'true' }, '💡 '), a.fact) : null,
+      store.settings.showFacts ? h('div', { class: 'fb-fact' }, h('span', { 'aria-hidden': 'true' }, '💡 '), pendingFact?.caption ?? a.fact) : null,
       next,
     ]);
     requestAnimationFrame(() => feedback.classList.add('show'));

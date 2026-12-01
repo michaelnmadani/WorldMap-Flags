@@ -1,9 +1,10 @@
 import { ICONS } from './icons';
 // Country / historical entity detail card (used by Passport and Explore).
-import { entityLines } from '../audio/lines';
+import { entityLines, factLine } from '../audio/lines';
+import { nextFact, factsFor } from '../core/facts';
 import { narrator } from '../audio/voice';
 import type { Entity } from '../core/entities';
-import { flagImg, iconButton } from './components';
+import { button, flagImg, iconButton } from './components';
 import { h } from './dom';
 import { Globe } from './globe';
 import { continentEmoji } from './screens/game';
@@ -12,7 +13,18 @@ import { shapeOf, worldIfLoaded } from './world';
 export function entityInfo(e: Entity, opts: { stamped?: boolean; globe?: boolean } = {}): { el: HTMLElement; destroy: () => void } {
   let globe: Globe | null = null;
   const lines = entityLines(e);
-  const speak = iconButton(ICONS.speaker, `Hear about ${e.name}`, () => void narrator.say([lines.intro, lines.fact]), 'speak-btn');
+  let fact = nextFact(e);
+  const factText = h('span', null, fact.text);
+  const factCount = h('span', { class: 'fact-count' });
+  const showCount = () => (factCount.textContent = `Fact ${fact.index + 1} of ${factsFor(e).length}`);
+  showCount();
+  const speak = iconButton(ICONS.speaker, `Hear about ${e.name}`, () => void narrator.say([lines.intro, factLine(e, fact.index, fact.text)]), 'speak-btn');
+  const another = button('Another fact', () => {
+    fact = nextFact(e);
+    factText.textContent = fact.text;
+    showCount();
+    void narrator.say(factLine(e, fact.index, fact.text));
+  }, { class: 'btn-small btn-ghost another-fact', icon: '🎲' });
   const globeSlot = h('div', { class: 'info-globe' });
   const el = h(
     'div',
@@ -38,7 +50,8 @@ export function entityInfo(e: Entity, opts: { stamped?: boolean; globe?: boolean
       h('div', { class: 'info-line' }, `${continentEmoji(e.continent)} ${e.continent}`),
       e.historical && e.today ? h('div', { class: 'info-line' }, `🗺️ Today: ${e.today}`) : null,
     ),
-    h('div', { class: 'info-fact' }, '💡 ', e.fact),
+    h('div', { class: 'info-fact' }, '💡 ', factText),
+    h('div', { class: 'fact-row' }, factCount, another),
     opts.globe && e.hasMap ? globeSlot : null,
   );
   if (opts.globe && e.hasMap) {

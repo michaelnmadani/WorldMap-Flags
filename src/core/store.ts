@@ -26,6 +26,8 @@ export interface EntityStat {
   r: number;
   /** last asked (epoch ms) */
   t: number;
+  /** index of the next fun fact to show */
+  f?: number;
 }
 
 export interface PlayerStats {

@@ -11,6 +11,8 @@ export interface Say {
   text: string;
   /** what is shown in the caption bubble */
   caption: string;
+  /** false: if Poppy has no recording, stay quiet instead of using the phone's voice */
+  fallback?: boolean;
 }
 
 export const PHRASES = {
@@ -148,8 +150,14 @@ export function territoryLine(key: string): Say | null {
   return { id: territoryClipId(key), text: t.note, caption: t.note };
 }
 
+/** Fact number `index` (0 = the original fact) for an entity. */
+export function factLine(e: Entity, index: number, text: string): Say {
+  const k = clipKey(e.code);
+  return { id: index === 0 ? `f_${k}` : `f_${k}_${index}`, text, caption: text, fallback: false };
+}
+
 /** Every clip the voice generator should produce. */
-export function allLines(entities: Entity[]): { id: string; text: string }[] {
+export function allLines(entities: Entity[], extraFacts: Record<string, string[]> = {}): { id: string; text: string }[] {
   const out: { id: string; text: string }[] = [];
   for (const key of Object.keys(TERRITORIES)) {
     const t = territoryLine(key)!;
@@ -170,6 +178,10 @@ export function allLines(entities: Entity[]): { id: string; text: string }[] {
   for (const e of entities) {
     const l = entityLines(e);
     for (const s of Object.values(l)) out.push({ id: s.id, text: s.text });
+    (extraFacts[e.code] ?? []).forEach((text, i) => {
+      const s = factLine(e, i + 1, text);
+      out.push({ id: s.id, text: s.text });
+    });
   }
   return out;
 }
