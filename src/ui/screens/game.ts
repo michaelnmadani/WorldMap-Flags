@@ -306,7 +306,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
         if (mini) {
           mini.setHighlight(null, meta, { color: '#ff3b6b' });
           mini.jumpTo(meta.p, 1);
-          miniSlot.classList.toggle('hidden', zoom < 1.8);
+          miniSlot.classList.toggle('hidden', zoom < 1.3);
         }
         sfx.whoosh();
         await Promise.race([globe.flyTo(meta.p, zoom, 1300), wait(1600)]);

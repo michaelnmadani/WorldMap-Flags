@@ -423,11 +423,20 @@ export class Globe {
       ctx.fill();
     }
 
-    // Borders
+    // Coastlines and borders: dark ink so every country edge is easy to see.
+    const mini = this.opts.mini;
+    const ink = this.opts.palette === 'quiz' ? '27, 42, 107' : '40, 40, 70';
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    path(this.world.coasts);
+    ctx.strokeStyle = `rgba(${ink}, 0.45)`;
+    ctx.lineWidth = mini ? 0.5 : Math.min(1.8, 0.8 + this.zoom * 0.15);
+    ctx.stroke();
     ctx.beginPath();
     path(this.world.borders);
-    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-    ctx.lineWidth = Math.min(1.4, 0.55 + this.zoom * 0.12);
+    ctx.strokeStyle = `rgba(${ink}, 0.8)`;
+    ctx.lineWidth = mini ? 0.6 : Math.min(2.6, 1.2 + this.zoom * 0.22);
     ctx.stroke();
 
     // Historical outlines (Explore → long ago)
@@ -494,11 +503,12 @@ export class Globe {
         const s = this.project(hl.meta.p);
         if (s) {
           const mini = this.opts.mini;
-          const rr = mini ? 5 + 2 * pulse : 14 + 6 * pulse;
+          const m = Math.max(5, this.radius * 0.08);
+          const rr = mini ? m + 2 * pulse : 14 + 6 * pulse;
           ctx.beginPath();
           ctx.arc(s[0], s[1], rr, 0, Math.PI * 2);
           ctx.strokeStyle = hl.color;
-          ctx.lineWidth = mini ? 2.5 : 4;
+          ctx.lineWidth = mini ? 3 : 4;
           ctx.stroke();
           ctx.beginPath();
           ctx.arc(s[0], s[1], rr + (mini ? 2.5 : 5), 0, Math.PI * 2);
@@ -506,7 +516,7 @@ export class Globe {
           ctx.lineWidth = mini ? 1.2 : 2;
           ctx.stroke();
           ctx.beginPath();
-          ctx.arc(s[0], s[1], mini ? 2.5 : 4, 0, Math.PI * 2);
+          ctx.arc(s[0], s[1], mini ? 3.5 : 4, 0, Math.PI * 2);
           ctx.fillStyle = hl.color;
           ctx.fill();
         }

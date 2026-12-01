@@ -18,6 +18,8 @@ export interface WorldData {
   countries: Shape[];
   byId: Map<string, Shape>;
   borders: MultiLineString;
+  /** Coastlines (edges that touch no other country). */
+  coasts: MultiLineString;
   meta: Record<string, GeoMeta>;
   historical: Map<string, Shape>;
   historicalMeta: Record<string, GeoMeta>;
@@ -73,7 +75,8 @@ export function loadWorld(): Promise<WorldData> {
         historical.set(id, f as Shape);
         historicalMeta[id] = metaFor(f as Shape);
       }
-      loaded = { countries, byId, borders, meta, historical, historicalMeta };
+      const coasts = mesh(topo, topo.objects.countries, (a: unknown, b: unknown) => a === b) as MultiLineString;
+      loaded = { countries, byId, borders, coasts, meta, historical, historicalMeta };
       return loaded;
     })();
   }

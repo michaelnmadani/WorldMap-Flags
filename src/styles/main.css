@@ -2779,3 +2779,9 @@ html.reduce-motion *::after {
 .feedback:not(.show) {
   transform: translateY(calc(100% + 80px));
 }
+/* Bigger "whole Earth" locator globe. */
+.mini-globe {
+  width: clamp(124px, 26vmin, 240px);
+  height: clamp(124px, 26vmin, 240px);
+  box-shadow: 0 0 0 4px #fff, 0 6px 18px rgba(27, 42, 107, 0.4);
+}
