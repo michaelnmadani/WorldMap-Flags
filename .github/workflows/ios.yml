@@ -1,0 +1,66 @@
+name: iPhone app build
+
+# Compiles the Capacitor iPhone app on a Mac runner, so every change is known to
+# build in Xcode. The result is an unsigned Simulator build: it proves the app
+# compiles and can be dragged onto an iOS Simulator, but it cannot go on a real
+# phone or to the App Store. That needs signing with an Apple Developer account
+# (see "iPhone app" in the README).
+
+on:
+  push:
+    branches: [main, claude/friendly-wright-ja7bj1]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'ios/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.ts'
+      - 'vite.config.ts'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Relative asset paths, so the game loads from inside the app bundle.
+      - run: npm run build
+      - run: npx cap sync ios
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Build for the iOS Simulator (unsigned)
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Package the app
+        run: |
+          cd build/ios/Build/Products/Debug-iphonesimulator
+          ditto -c -k --keepParent App.app "$GITHUB_WORKSPACE/GlobeHopper-simulator.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GlobeHopper-simulator
+          path: GlobeHopper-simulator.zip
+          retention-days: 14

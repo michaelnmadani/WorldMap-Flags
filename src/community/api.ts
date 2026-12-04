@@ -79,7 +79,7 @@ export async function signOut(): Promise<void> {
 
 /** Deletes the account and everything stored for it online. Players on this device are unlinked. */
 export async function deleteAccount(): Promise<void> {
-  await rpc('delete_my_account', {});
+  await rpc('gh_delete_my_account', {});
   await (await client()).auth.signOut().catch(() => {});
   for (const p of store.data.players) delete p.cloud;
   store.save();
@@ -88,7 +88,7 @@ export async function deleteAccount(): Promise<void> {
 // ---------------------------------------------------------------- explorers
 /** Link a player on this device to the community (or update their nickname and picture). */
 export async function linkPlayer(player: Player, nick: NickParts): Promise<void> {
-  const row = await rpc<{ id: string }>('save_explorer', {
+  const row = await rpc<{ id: string }>('gh_save_explorer', {
     p_local_id: player.id,
     p_adj: nick.adj,
     p_animal: nick.animal,
@@ -105,7 +105,7 @@ export async function linkPlayer(player: Player, nick: NickParts): Promise<void>
 export async function unlinkPlayer(player: Player): Promise<void> {
   if (!player.cloud) return;
   const c = await client();
-  const { error } = await c.from('explorers').delete().eq('id', player.cloud.explorerId);
+  const { error } = await c.from('gh_explorers').delete().eq('id', player.cloud.explorerId);
   if (error) throw error;
   delete player.cloud;
   store.save();
@@ -115,7 +115,7 @@ export async function unlinkPlayer(player: Player): Promise<void> {
 export async function backupPlayer(player: Player): Promise<void> {
   if (!player.cloud) return;
   const { cloud: _cloud, ...rest } = player;
-  await rpc('backup_explorer', { p_explorer: player.cloud.explorerId, p_save: rest });
+  await rpc('gh_backup_explorer', { p_explorer: player.cloud.explorerId, p_save: rest });
 }
 
 export interface CloudExplorer {
@@ -129,7 +129,7 @@ export interface CloudExplorer {
 /** The family's explorers stored online (used to restore progress on a new device). */
 export async function familyExplorers(): Promise<CloudExplorer[]> {
   const c = await client();
-  const { data, error } = await c.from('explorers').select('id, local_id, nickname, updated_at, save').order('updated_at', { ascending: false });
+  const { data, error } = await c.from('gh_explorers').select('id, local_id, nickname, updated_at, save').order('updated_at', { ascending: false });
   if (error) throw error;
   return (data ?? []) as CloudExplorer[];
 }
@@ -137,7 +137,7 @@ export async function familyExplorers(): Promise<CloudExplorer[]> {
 // ---------------------------------------------------------------- scores
 export async function submitScore(player: Player, e: ScoreEntry): Promise<void> {
   if (!player.cloud || e.score <= 0) return;
-  await rpc('submit_score', {
+  await rpc('gh_submit_score', {
     p_explorer: player.cloud.explorerId,
     p_mode: e.mode,
     p_level: e.level,
@@ -168,7 +168,7 @@ export function afterGame(player: Player, entry: ScoreEntry): Promise<boolean> {
 }
 
 export function leaderboard(board: { mode: Mode; level: Level; length: Length }, period: 'week' | 'all', clubId: string | null): Promise<BoardRow[]> {
-  return rpc<BoardRow[]>('leaderboard', {
+  return rpc<BoardRow[]>('gh_leaderboard', {
     p_mode: board.mode,
     p_level: board.level,
     p_length: String(board.length),
@@ -186,18 +186,18 @@ function setClub(player: Player, club: Club | null): void {
 }
 
 export async function createClub(player: Player, adj: number, animal: number): Promise<Club> {
-  const club = await rpc<Club>('create_club', { p_explorer: player.cloud!.explorerId, p_adj: adj, p_animal: animal });
+  const club = await rpc<Club>('gh_create_club', { p_explorer: player.cloud!.explorerId, p_adj: adj, p_animal: animal });
   setClub(player, club);
   return club;
 }
 
 export async function joinClub(player: Player, code: string): Promise<Club> {
-  const club = await rpc<Club>('join_club', { p_explorer: player.cloud!.explorerId, p_code: code });
+  const club = await rpc<Club>('gh_join_club', { p_explorer: player.cloud!.explorerId, p_code: code });
   setClub(player, club);
   return club;
 }
 
 export async function leaveClub(player: Player): Promise<void> {
-  await rpc('leave_club', { p_explorer: player.cloud!.explorerId });
+  await rpc('gh_leave_club', { p_explorer: player.cloud!.explorerId });
   setClub(player, null);
 }

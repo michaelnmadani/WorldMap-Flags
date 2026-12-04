@@ -156,6 +156,11 @@ In Xcode, pick your team under *Signing & Capabilities*, choose an iPhone and pr
 - The microphone and speech-recognition permission messages are in `ios/App/App/Info.plist`.
 - Phones are locked to portrait; iPads can rotate.
 
+Every push also compiles the app on a Mac in GitHub Actions (`.github/workflows/ios.yml`, "iPhone
+app build"). That build is unsigned and for the iOS Simulator only: it proves the project builds in
+Xcode, and the zipped app can be downloaded from the run and dragged onto a Simulator. A build for a
+real phone or the App Store has to be signed with your Apple Developer account.
+
 **Check on a real iPhone before submitting** (these can't be tested in a browser): the microphone
 starting while Poppy is talking, sound coming back after a phone call or Siri, the ring/silent
 switch, and the layout around the notch and home bar.
@@ -180,6 +185,12 @@ Built for children:
 - Other players see only a nickname, picture, colour and scores.
 - Every table has row level security; scores the game could not produce are refused.
 - "Delete account" removes the account and everything stored for it.
+
+The Supabase project can be shared with other small games. Everything of Globe Hopper's is named
+`gh_…` (tables `gh_explorers`, `gh_scores`, `gh_clubs` and the `gh_…` functions), so another game
+only has to pick its own prefix. What cannot be separated is the sign-in: one project has one list
+of accounts, so a grown-up's email is the same account in every game there, and "Delete account"
+removes that account for all of them.
 
 To switch it on:
 

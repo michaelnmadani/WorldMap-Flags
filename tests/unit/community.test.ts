@@ -55,7 +55,7 @@ describe('community database rules', () => {
 });
 
 describe('score limits', () => {
-  // The database rejects scores above these limits (submit_score in the migration).
+  // The database rejects scores above these limits (gh_submit_score in the migration).
   // If the scoring rules change, change the limits there too.
   it('match the most a question can be worth in the game', () => {
     for (const level of ['easy', 'medium', 'hard'] as const) {
