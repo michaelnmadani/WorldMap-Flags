@@ -9,12 +9,13 @@ import { afterGame } from '../../community/api';
 import { COLOUR_NAMES, matchVoice } from '../../core/voiceMatch';
 import { withThe, type Entity } from '../../core/entities';
 import { finishGame, recordAnswer } from '../../core/progress';
-import { QuizEngine, type Question } from '../../core/quiz';
+import { EARTH_KM, QuizEngine, roundDistance, type Question } from '../../core/quiz';
 import { spins, store, type GamePrefs, type Region } from '../../core/store';
 import { app, type Screen } from '../app';
 import { button, confirmSheet, flagImg, iconButton, toast } from '../components';
 import { append, formatNumber, h, onTap, replay, wait } from '../dom';
 import { balloons, centerOf, confetti, floatText, shake } from '../effects';
+import { geoInterpolate } from 'd3-geo';
 import { Globe } from '../globe';
 import { Mascot } from '../mascot';
 import { loadWorld, pointOf, shapeOf, worldIfLoaded, type WorldData } from '../world';
@@ -22,6 +23,9 @@ import { loadWorld, pointOf, shapeOf, worldIfLoaded, type WorldData } from '../w
 const CHOICE_COLORS = ['c0', 'c1', 'c2', 'c3'];
 /** Poppy's "Balloon-tastic!" praise line. */
 const BALLOON_TASTIC = 'p_correct_10';
+
+const KM_TO_MILES = 0.621371;
+const km = (n: number) => `${formatNumber(roundDistance(n))} km`;
 
 /** Where the globe is looking before the first question. */
 const START_VIEW: Record<Region, [number, number]> = {
@@ -42,7 +46,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const prefs = params.prefs;
   let world: WorldData | null = worldIfLoaded();
   const engine = new QuizEngine(prefs, {
-    geo: { point: (e) => pointOf(world, e) },
+    geo: { point: (e) => pointOf(world, e), radius: (e) => (world ? shapeOf(world, e).meta?.r : undefined) },
     stats: player.stats.perEntity,
     lifelines: store.settings.lifelines,
   });
@@ -91,7 +95,11 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const finderStage = h('div', { class: 'finder-stage hidden' }, h('div', { class: 'finder-label' }, 'Find the flag of'), finderName, finderAka);
   const loadingEl = h('div', { class: 'loading' }, h('div', { class: 'spinner' }), 'Loading the map…');
   const miniSlot = h('div', { class: 'mini-globe hidden', 'aria-hidden': 'true' });
-  const stage = h('div', { class: 'game-stage' }, globeSlot, flagStage, finderStage, loadingEl, miniSlot);
+  // Pin Drop: how far the mystery country is from the pin.
+  const pinKm = h('b', { class: 'pin-km' });
+  const pinMiles = h('span', { class: 'pin-miles' });
+  const pinChip = h('div', { class: 'pin-chip hidden' }, h('span', { 'aria-hidden': 'true' }, '📍'), pinKm, pinMiles);
+  const stage = h('div', { class: 'game-stage' }, globeSlot, flagStage, finderStage, loadingEl, miniSlot, pinChip);
 
   const promptText = h('span', { class: 'prompt-text' });
   const hintText = h('div', { class: 'hint-text hidden' });
@@ -237,12 +245,14 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const questionPhrase = (q: Question): Say => {
     if (q.kind === 'finder') return entityLines(q.answer).find;
     if (q.kind === 'map') return phrase(q.answer.historical ? 'qMapOld' : 'qMap');
+    if (q.kind === 'pin') return phrase('qPin');
     return phrase(q.answer.historical ? 'qFlagOld' : 'qFlag');
   };
 
   const promptLabel = (q: Question): string => {
     if (q.kind === 'finder') return `Tap the flag of ${withThe(q.answer.name)}!`;
     if (q.kind === 'map') return q.answer.historical ? 'Which old country is glowing?' : 'Which country is glowing?';
+    if (q.kind === 'pin' && q.pin) return `Which ${q.answer.historical ? 'old ' : ''}country is ${km(q.pin.km)} from the pin?`;
     return q.answer.historical ? 'Whose old flag is this?' : 'Whose flag is this?';
   };
 
@@ -340,10 +350,33 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     }
     if (voice.length) void narrator.say(voice);
 
-    if (q.kind === 'map') {
+    pinChip.classList.toggle('hidden', q.kind !== 'pin');
+    if (q.kind === 'pin' && q.pin) {
+      showStage('map');
+      pinKm.textContent = km(q.pin.km);
+      pinMiles.textContent = `${formatNumber(roundDistance(q.pin.km * KM_TO_MILES))} miles`;
+      if (globe) {
+        // The pin in the middle, with a ring that far away all round: one choice sits on it.
+        const arc = q.pin.km / EARTH_KM;
+        // Never so close that only empty sea is left around a pin near small islands.
+        const zoom = Math.max(1, Math.min(3, 0.62 / Math.sin(arc)));
+        globe.setHighlight(null, null);
+        globe.setPin(q.pin.point, { ringDeg: (arc * 180) / Math.PI });
+        if (mini) {
+          mini.setHighlight(null, null);
+          mini.setPin(q.pin.point);
+          mini.jumpTo(q.pin.point, 1);
+          miniSlot.classList.toggle('hidden', zoom < 1.3);
+        }
+        sfx.whoosh();
+        await Promise.race([globe.flyTo(q.pin.point, zoom, 1300, 0), wait(1600)]);
+      }
+    } else if (q.kind === 'map') {
       showStage('map');
       const { shape, meta } = world ? shapeOf(world, q.answer) : { shape: null, meta: null };
       if (globe && meta) {
+        globe.setPin(null);
+        mini?.setPin(null);
         globe.setHighlight(shape, meta, { color: '#ff3b6b' });
         const zoom = Globe.zoomFor(meta.r, prefs.level === 'hard' ? 'wide' : 'normal');
         // When zoomed in close, a little locator globe shows where on Earth we are.
@@ -412,6 +445,18 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     if (q.kind === 'map' && globe?.roll) {
       void globe.turnTo(0);
       globeSlot.dataset.roll = '0';
+    }
+    if (q.kind === 'pin' && q.pin && globe && world) {
+      // Show where it was: the country lights up, with a line from the pin to its middle.
+      const { shape, meta } = shapeOf(world, q.answer);
+      if (meta) {
+        globe.setHighlight(shape, meta, { color: '#22c55e', marker: true });
+        globe.setPin(q.pin.point, { ringDeg: (q.pin.km / EARTH_KM) * (180 / Math.PI), lineTo: meta.p });
+        // Both ends in the top half of the globe, clear of the answer card.
+        const half = q.pin.km / EARTH_KM / 2;
+        const zoom = Math.max(1, Math.min(5, 0.5 / Math.sin(half + meta.r)));
+        void globe.flyTo(geoInterpolate(q.pin.point, meta.p)(0.5), zoom, 900, 0);
+      }
     }
     const lines = entityLines(q.answer);
     const say: Say[] = [];

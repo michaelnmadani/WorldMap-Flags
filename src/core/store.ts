@@ -15,18 +15,22 @@ export interface GamePrefs {
   length: Length;
   timer: TimerSetting;
   region: Region;
-  /** Advanced mode. 'continent': every country of `region`, whatever the level. */
+  /**
+   * Advanced mode. 'continent': every country of `region`, whatever the level.
+   * 'pin': Pin Drop, where a pin lands somewhere and the distance to a mystery country is given.
+   */
   advanced?: Advanced;
   /** Hard level only: each map question is turned, so north is not at the top. */
   spin?: boolean;
 }
 
-export type Advanced = 'continent';
+export type Advanced = 'continent' | 'pin';
 /** The continents offered by the "One Continent" advanced mode. */
 export const CONTINENT_GAMES = ['Europe', 'Africa', 'Asia'] as const satisfies readonly Region[];
 
 /** True when this game turns its maps (only ever at the Hard level, and only with map questions). */
-export function spins(prefs: Pick<GamePrefs, 'level' | 'mode' | 'spin'>): boolean {
+export function spins(prefs: Pick<GamePrefs, 'level' | 'mode' | 'spin' | 'advanced'>): boolean {
+  if (prefs.advanced === 'pin') return false;
   return !!prefs.spin && prefs.level === 'hard' && (prefs.mode === 'map' || prefs.mode === 'mix');
 }
 
@@ -366,11 +370,14 @@ class Store {
   }
 }
 
-export function boardKey(s: Pick<ScoreEntry, 'mode' | 'level' | 'length'>): string {
-  return `${s.mode}|${s.level}|${s.length}`;
+export type BoardKey = Pick<ScoreEntry, 'mode' | 'level' | 'length' | 'advanced'>;
+
+/** Pin Drop is a game of its own, so it has its own scoreboards. */
+export function boardKey(s: BoardKey): string {
+  return `${s.advanced === 'pin' ? 'pin' : s.mode}|${s.level}|${s.length}`;
 }
 
-export function boardScores(scores: ScoreEntry[], key: Pick<ScoreEntry, 'mode' | 'level' | 'length'>): ScoreEntry[] {
+export function boardScores(scores: ScoreEntry[], key: BoardKey): ScoreEntry[] {
   const k = boardKey(key);
   return scores.filter((s) => boardKey(s) === k).sort((a, b) => b.score - a.score || a.date - b.date);
 }

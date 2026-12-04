@@ -11,13 +11,15 @@ const ERA_ICON = { today: '🌍', history: '🏰', both: '✨' } as const;
 export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
   const p = store.player;
   const start = params.prefs ?? p?.prefs;
-  let mode: Mode = start?.mode ?? 'map';
+  // Pin Drop has boards of its own, next to the four everyday games.
+  let mode: Mode | 'pin' = start?.advanced === 'pin' ? 'pin' : start?.mode ?? 'map';
   let level: Level = start?.level ?? 'easy';
   let length: Length = start?.length ?? 10;
   const list = h('div', { class: 'score-list' });
 
   const render = () => {
-    const rows = boardScores(store.data.scores, { mode, level, length }).slice(0, 10);
+    const board = mode === 'pin' ? { mode: 'map' as Mode, advanced: 'pin' as const, level, length } : { mode, level, length };
+    const rows = boardScores(store.data.scores, board).slice(0, 10);
     list.replaceChildren();
     if (!rows.length) {
       list.appendChild(h('div', { class: 'empty' }, h('div', { class: 'empty-icon' }, '🎈'), 'No scores here yet. Be the first!'));
@@ -46,12 +48,13 @@ export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
     });
   };
 
-  const modeSeg = segmented<Mode>(
+  const modeSeg = segmented<Mode | 'pin'>(
     [
       { value: 'map', label: 'Maps', icon: '🌍' },
       { value: 'flag', label: 'Flags', icon: '🚩' },
       { value: 'finder', label: 'Finder', icon: '🔍' },
       { value: 'mix', label: 'Mix', icon: '🎲' },
+      { value: 'pin', label: 'Pin', icon: '📍' },
     ],
     mode,
     (v) => {

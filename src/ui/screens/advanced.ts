@@ -41,6 +41,23 @@ export function advancedScreen(): Screen {
     continents.appendChild(tile);
   }
 
+  const pinBest = Math.max(0, ...store.data.scores.filter((s) => s.playerId === player.id && s.advanced === 'pin').map((s) => s.score));
+  const pinTile = h(
+    'button',
+    { class: 'mode-tile pin-tile', type: 'button', style: { '--tile': '#12b886' } as Partial<CSSStyleDeclaration> },
+    h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, '📍'),
+    h(
+      'span',
+      { class: 'pin-tile-text' },
+      h('span', { class: 'mode-title' }, 'Play Pin Drop'),
+      h('span', { class: 'mode-sub' }, pinBest > 0 ? `⭐ Best ${formatNumber(pinBest)}` : 'Which country is it?'),
+    ),
+  );
+  onTap(pinTile, () => {
+    sfx.pop();
+    app.go('setup', { mode: player.prefs.mode, pin: true });
+  });
+
   const el = h(
     'div',
     null,
@@ -60,6 +77,13 @@ export function advancedScreen(): Screen {
         h('h2', { class: 'advanced-h' }, h('span', { 'aria-hidden': 'true' }, '🧭'), ' One Continent'),
         h('p', { class: 'advanced-p' }, 'Every country on one continent, even the tiny ones. Where shall we go?'),
         continents,
+      ),
+      h(
+        'section',
+        { class: 'card advanced-card' },
+        h('h2', { class: 'advanced-h' }, h('span', { 'aria-hidden': 'true' }, '📍'), ' Pin Drop'),
+        h('p', { class: 'advanced-p' }, 'Poppy drops a pin somewhere in the world and tells you how far away the mystery country is.'),
+        pinTile,
       ),
       h(
         'section',

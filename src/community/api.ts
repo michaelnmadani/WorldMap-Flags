@@ -136,7 +136,8 @@ export async function familyExplorers(): Promise<CloudExplorer[]> {
 
 // ---------------------------------------------------------------- scores
 export async function submitScore(player: Player, e: ScoreEntry): Promise<void> {
-  if (!player.cloud || e.score <= 0) return;
+  // The world scoreboards have no Pin Drop board, and its scores must not land on the Map Quiz one.
+  if (!player.cloud || e.score <= 0 || e.advanced === 'pin') return;
   await rpc('gh_submit_score', {
     p_explorer: player.cloud.explorerId,
     p_mode: e.mode,

@@ -28,6 +28,8 @@ export const PHRASES = {
   setup: ['Choose your adventure!'],
   advanced: ['Advanced modes! These are for expert explorers.', 'Ready for a real challenge?'],
   continent: ['One whole continent! Can you name every country?', 'Every country on the continent, even the tiny ones!'],
+  pin: ["Pin Drop! I'll drop a pin, and tell you how far away the mystery country is."],
+  qPin: ['Which country is this far from the pin?', 'The pin has landed! Which country is on the ring?', 'How far is it? Find the country on the ring!'],
   spin: ['Hold on tight! The map is turning.', 'Twist and turn! North is not always at the top.'],
   go: ['Ready, set, fly!', 'Up, up and away!', 'Here we go!', "Let's take off!"],
   qMap: ['Which country is this?', 'Where in the world are we?', 'Which country is glowing?', 'Do you know this country?'],

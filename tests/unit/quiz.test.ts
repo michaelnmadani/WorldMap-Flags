@@ -1,20 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { ALL, BY_CODE, MODERN, HISTORY, conflicts, questionPool, supports } from '../../src/core/entities';
-import { QuizEngine, pointsFor, seededRng, starsFor } from '../../src/core/quiz';
-import { CONTINENT_GAMES, spins, type GamePrefs } from '../../src/core/store';
+import { PIN_MAX_LAT, PIN_RANGE, QuizEngine, destination, distanceKm, pointsFor, roundDistance, seededRng, starsFor } from '../../src/core/quiz';
+import { CONTINENT_GAMES, boardKey, spins, type GamePrefs } from '../../src/core/store';
 import { allLines, entityLines } from '../../src/audio/lines';
 import { COUNTRIES } from '../../src/data/countries';
 import { HISTORICAL } from '../../src/data/historical';
 import { existsSync, readFileSync } from 'node:fs';
 
 const root = new URL('../../', import.meta.url).pathname;
-const meta = JSON.parse(readFileSync(root + 'public/data/meta.json', 'utf8')) as Record<string, { p: [number, number] }>;
+const meta = JSON.parse(readFileSync(root + 'public/data/meta.json', 'utf8')) as Record<string, { p: [number, number]; r: number }>;
 const historicalGeo = JSON.parse(readFileSync(root + 'public/data/historical.json', 'utf8')) as {
   features: { id: string }[];
 };
 const geo = {
   point: (e: { geoId?: string; ll?: [number, number]; historical: boolean }) =>
     e.ll ?? (e.geoId && !e.historical ? meta[e.geoId]?.p : undefined),
+  radius: (e: { geoId?: string; historical: boolean }) => (e.geoId && !e.historical ? meta[e.geoId]?.r : undefined),
 };
 
 const prefs = (p: Partial<GamePrefs>): GamePrefs => ({
@@ -38,7 +39,7 @@ function playThrough(cfg: GamePrefs, seed: number, answerRight: (i: number) => b
     expect(q.choices).toContain(q.answer);
     expect(new Set(q.choices.map((c) => c.code)).size).toBe(q.choices.length);
     expect(q.choices.length).toBe(engine.choiceCount);
-    const kind = q.kind === 'map' ? 'map' : 'flag';
+    const kind = q.kind === 'map' || q.kind === 'pin' ? 'map' : 'flag';
     for (const c of q.choices) {
       expect(supports(c, kind)).toBe(true);
       if (c !== q.answer) expect(conflicts(q.answer, c, kind)).toBe(false);
@@ -147,6 +148,77 @@ describe('advanced modes', () => {
     expect(spins(prefs({ level: 'easy', mode: 'map', spin: true }))).toBe(false);
     expect(spins(prefs({ level: 'hard', mode: 'flag', spin: true }))).toBe(false);
     expect(spins(prefs({ level: 'hard', mode: 'finder', spin: true }))).toBe(false);
+  });
+});
+
+describe('Pin Drop', () => {
+  const levels = ['easy', 'medium', 'hard'] as const;
+
+  it('uses the same countries as an everyday game at each level', () => {
+    for (const level of levels) {
+      const engine = new QuizEngine(prefs({ advanced: 'pin', level, region: 'Europe', mode: 'flag' }), { geo: geo as never });
+      const everyday = questionPool({ era: 'today', level, region: 'world', kinds: ['map'] });
+      expect(engine.pool.map((e) => e.code).sort()).toEqual(everyday.map((e) => e.code).sort());
+    }
+    expect(questionPool({ era: 'today', level: 'hard', region: 'world', kinds: ['map'] }).length).toBe(MODERN.length);
+  });
+
+  it('drops a pin at the stated distance, and only the answer sits on the ring', () => {
+    for (const level of levels) {
+      const cfg = prefs({ advanced: 'pin', level, length: 30 });
+      for (const seed of [1, 2, 3, 4]) {
+        const engine = new QuizEngine(cfg, { geo: geo as never, rng: seededRng(seed) });
+        let q;
+        while ((q = engine.next())) {
+          expect(q.kind).toBe('pin');
+          const pin = q.pin!;
+          const [min, max] = PIN_RANGE[level];
+          expect(pin.km).toBeGreaterThanOrEqual(min - 1);
+          expect(pin.km).toBeLessThanOrEqual(max + 1);
+          expect(Math.abs(pin.point[1])).toBeLessThanOrEqual(PIN_MAX_LAT);
+          expect(Math.abs(pin.point[0])).toBeLessThanOrEqual(180);
+          expect(distanceKm(pin.point, geo.point(q.answer)!)).toBeCloseTo(pin.km, 3);
+          expect(q.choices.length).toBe(engine.choiceCount);
+          expect(new Set(q.choices.map((c) => c.code)).size).toBe(q.choices.length);
+          for (const c of q.choices) {
+            if (c === q.answer) continue;
+            expect(engine.pool).toContain(c);
+            // The ring misses every wrong answer, even allowing for how big the country is.
+            const size = (geo.radius(c) ?? 0) * 6371;
+            const miss = Math.abs(distanceKm(pin.point, geo.point(c)!) - pin.km) - size;
+            expect(miss).toBeGreaterThanOrEqual(level === 'hard' ? 450 : level === 'medium' ? 900 : 1500);
+          }
+          engine.answer(q.answer, 1000, 0);
+        }
+        expect(engine.records.length).toBe(30);
+        expect(engine.records.every((r) => r.kind === 'pin')).toBe(true);
+      }
+    }
+  });
+
+  it('works for long-ago countries and in survival', () => {
+    const { engine } = playThrough(prefs({ advanced: 'pin', era: 'history', level: 'hard', length: 'survival' }), 5, (i) => i < 6);
+    expect(engine.lives).toBe(0);
+    expect(engine.records.every((r) => r.kind === 'pin')).toBe(true);
+  });
+
+  it('never turns the map, and has scoreboards of its own', () => {
+    expect(spins(prefs({ advanced: 'pin', level: 'hard', mode: 'map', spin: true }))).toBe(false);
+    expect(boardKey(prefs({ advanced: 'pin' }))).not.toBe(boardKey(prefs({})));
+    expect(boardKey(prefs({ advanced: 'continent' }))).toBe(boardKey(prefs({})));
+  });
+
+  it('measures and rounds distances', () => {
+    // London to Paris is about 340 km; a quarter of the way round the world is about 10,000 km.
+    expect(distanceKm([-0.13, 51.5], [2.35, 48.86])).toBeGreaterThan(330);
+    expect(distanceKm([-0.13, 51.5], [2.35, 48.86])).toBeLessThan(350);
+    expect(distanceKm([0, 0], [90, 0])).toBeCloseTo(10007.5, 0);
+    const there = destination([10, 20], 73, 2500);
+    expect(distanceKm([10, 20], there)).toBeCloseTo(2500, 3);
+    expect(destination([179, 0], 90, 500)[0]).toBeLessThan(-170);
+    expect(roundDistance(437)).toBe(440);
+    expect(roundDistance(2437)).toBe(2450);
+    expect(roundDistance(5449)).toBe(5400);
   });
 });
 

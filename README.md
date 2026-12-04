@@ -40,6 +40,13 @@ Persia, Zaire and the 13-star US flag. Their shapes are drawn on the globe from 
   leaves out. Pick the kind of game (Map, Flag, Finder or Mix) on the same screen. This is different
   from the **Regions** option above, which narrows an ordinary game to one region but still only
   uses the countries that belong to the chosen level.
+- 📍 **Pin Drop**: a pin lands somewhere in the world and the game says how far away the mystery
+  country is, in km and miles ("Which country is 2,400 km from the pin?"). A dashed ring on the
+  globe shows that distance all round the pin, and exactly one of the answers sits on it. The
+  countries are the usual ones for the level (about 45 on Easy, 120 on Medium, all 197 on Hard), with
+  3 or 4 answers as usual; the harder the level, the closer the wrong answers are to the ring.
+  Distances are measured to the middle of the country, and the pin lands 400 to 6,000 km away so
+  the whole ring fits on the visible side of the globe. Pin Drop has its own high-score boards.
 - 🔄 **Rotate the map**: at the **Hard** level, any game with map questions has a "Rotate the map"
   switch. Each map then arrives turned a different way (never nearly upright), so north is not at
   the top. When the answer is shown, the map turns back the right way up.

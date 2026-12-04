@@ -3,7 +3,7 @@ import { FLAG_LOOKALIKES } from '../data/lookalikes';
 import { ALL, BY_CODE, conflicts, inEra, inRegion, questionPool, supports, tierWeight, type Entity } from './entities';
 import type { EntityStat, GamePrefs, Level } from './store';
 
-export type QKind = 'map' | 'flag' | 'finder';
+export type QKind = 'map' | 'flag' | 'finder' | 'pin';
 
 export interface Question {
   kind: QKind;
@@ -11,6 +11,8 @@ export interface Question {
   /** All options including the answer, already shuffled. */
   choices: Entity[];
   number: number;
+  /** Pin Drop: where the pin landed and how far it is from the middle of the answer. */
+  pin?: { point: [number, number]; km: number };
 }
 
 export interface AnswerResult {
@@ -33,6 +35,23 @@ export interface AnswerRecord {
 
 export interface GeoLookup {
   point(e: Entity): [number, number] | undefined;
+  /** Rough size of the place: the angle from its middle to its edge, in radians. */
+  radius?(e: Entity): number | undefined;
+}
+
+export const EARTH_KM = 6371;
+/**
+ * Pin Drop: how far from the mystery country the pin may land, in km. Never further than
+ * 6,000 km, so the whole distance ring fits on the side of the globe facing the player.
+ */
+export const PIN_RANGE: Record<Level, [number, number]> = { easy: [1000, 5000], medium: [700, 5500], hard: [400, 6000] };
+/** The pin stays out of the polar ice, where there is nothing to see on the globe. */
+export const PIN_MAX_LAT = 65;
+
+/** Distances as they are shown: 2,437 km reads as 2,450 km. */
+export function roundDistance(n: number): number {
+  const step = n < 1000 ? 10 : n < 3000 ? 50 : 100;
+  return Math.round(n / step) * step;
 }
 
 export const CHOICES: Record<Level, number> = { easy: 3, medium: 4, hard: 4 };
@@ -59,6 +78,24 @@ function distance(a: [number, number], b: [number, number]): number {
   const [l2, p2] = [b[0] * toRad, b[1] * toRad];
   const s = Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2;
   return 2 * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+
+/** Great-circle distance in km. */
+export function distanceKm(a: [number, number], b: [number, number]): number {
+  return distance(a, b) * EARTH_KM;
+}
+
+/** The point reached by travelling `km` from `from` on a compass bearing (degrees, 0 = north). */
+export function destination(from: [number, number], bearing: number, km: number): [number, number] {
+  const toRad = Math.PI / 180;
+  const d = km / EARTH_KM;
+  const b = bearing * toRad;
+  const l1 = from[0] * toRad;
+  const p1 = from[1] * toRad;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+  const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  const lon = ((((l2 / toRad + 180) % 360) + 360) % 360) - 180;
+  return [lon, p2 / toRad];
 }
 
 export function shuffle<T>(arr: T[], rng: () => number = Math.random): T[] {
@@ -144,8 +181,10 @@ export class QuizEngine {
     this.total = cfg.length === 'survival' ? MAX_SURVIVAL_QUESTIONS : cfg.length;
     this.lives = this.survival ? SURVIVAL_LIVES : Infinity;
     this.choiceCount = CHOICES[cfg.level];
-    const kinds: ('map' | 'flag')[] = cfg.mode === 'map' ? ['map'] : cfg.mode === 'mix' ? ['map', 'flag'] : ['flag'];
-    this.pool = questionPool({ era: cfg.era, level: cfg.level, region: cfg.region, kinds, all: cfg.advanced === 'continent' });
+    const pin = cfg.advanced === 'pin';
+    const kinds: ('map' | 'flag')[] = pin || cfg.mode === 'map' ? ['map'] : cfg.mode === 'mix' ? ['map', 'flag'] : ['flag'];
+    // Pin Drop: the same countries as an everyday game at this level, anywhere in the world.
+    this.pool = questionPool({ era: cfg.era, level: cfg.level, region: pin ? 'world' : cfg.region, kinds, all: cfg.advanced === 'continent' });
     const lifelines = opts.lifelines ?? true;
     this.fiftyLeft = lifelines ? (this.survival ? 2 : 1) : 0;
     this.hintLeft = lifelines ? (this.survival ? 3 : 2) : 0;
@@ -179,6 +218,7 @@ export class QuizEngine {
   }
 
   private kindFor(e: Entity): QKind {
+    if (this.cfg.advanced === 'pin') return 'pin';
     switch (this.cfg.mode) {
       case 'map':
         return 'map';
@@ -201,11 +241,17 @@ export class QuizEngine {
     let answer = this.bag.shift();
     if (!answer) return null;
     let kind = this.kindFor(answer);
+    // Pin Drop needs to know where the country is; without the map it becomes a plain question.
+    const here = kind === 'pin' && supports(answer, 'map') ? this.geo.point(answer) : undefined;
+    if (kind === 'pin' && !here) kind = supports(answer, 'map') ? 'map' : 'flag';
     // Safety net: never ask a kind the entity can't support.
-    if ((kind === 'map' && !supports(answer, 'map')) || (kind !== 'map' && !supports(answer, 'flag'))) {
+    if ((kind === 'map' && !supports(answer, 'map')) || ((kind === 'flag' || kind === 'finder') && !supports(answer, 'flag'))) {
       kind = supports(answer, 'map') ? 'map' : 'flag';
     }
-    const distractors = this.distractors(answer, kind, this.choiceCount - 1);
+    const pin = kind === 'pin' && here ? this.dropPin(here) : undefined;
+    const distractors = pin
+      ? this.pinDistractors(answer, pin, this.choiceCount - 1)
+      : this.distractors(answer, kind, this.choiceCount - 1);
     this.asked++;
     this.lastCode = answer.code;
     this.usedFifty = false;
@@ -215,8 +261,62 @@ export class QuizEngine {
       answer,
       choices: shuffle([answer, ...distractors], this.rng),
       number: this.asked,
+      ...(pin ? { pin } : {}),
     };
     return this.current;
+  }
+
+  /** Pin Drop: a pin in a random direction and at a random distance from the answer. */
+  private dropPin(target: [number, number]): { point: [number, number]; km: number } {
+    const [min, max] = PIN_RANGE[this.cfg.level];
+    let point = target;
+    for (let i = 0; i < 40; i++) {
+      point = destination(target, this.rng() * 360, min + this.rng() * (max - min));
+      if (Math.abs(point[1]) <= PIN_MAX_LAT) break;
+    }
+    return { point, km: distanceKm(point, target) };
+  }
+
+  /**
+   * Pin Drop: wrong answers are countries that are clearly NOT that far from the pin.
+   * A country only qualifies when the distance ring misses it altogether (its size is
+   * taken into account), so exactly one of the choices sits on the ring.
+   */
+  private pinDistractors(answer: Entity, pin: { point: [number, number]; km: number }, n: number): Entity[] {
+    const level = this.cfg.level;
+    const off = (e: Entity): number => {
+      const p = this.geo.point(e);
+      if (!p) return -1;
+      const size = (this.geo.radius?.(e) ?? 0) * EARTH_KM;
+      return Math.abs(distanceKm(pin.point, p) - pin.km) - size;
+    };
+    const eligible = (e: Entity) => !conflicts(answer, e, 'map') && supports(e, 'map');
+    let candidates = this.pool.filter(eligible);
+    if (candidates.length < n + 2) candidates = ALL.filter((e) => eligible(e) && inEra(e, this.cfg.era));
+    const ranked = candidates.map((e) => ({ e, off: off(e) })).sort((a, b) => a.off - b.off);
+
+    // How far off the ring a wrong answer must be: a lot on Easy, not much on Hard.
+    let margin = level === 'easy' ? Math.max(1500, pin.km * 0.45) : level === 'medium' ? Math.max(900, pin.km * 0.3) : Math.max(450, pin.km * 0.15);
+    let ok = ranked.filter((x) => x.off >= margin);
+    for (let i = 0; i < 6 && ok.length < n; i++) {
+      margin *= 0.6;
+      ok = ranked.filter((x) => x.off >= margin);
+    }
+    // Hard: the nearest misses. Medium: fairly near. Easy: anywhere.
+    const near = level === 'hard' ? ok.slice(0, n + 4) : level === 'medium' ? ok.slice(0, Math.max(n + 12, 20)) : ok;
+    const picked: Entity[] = [];
+    const take = (list: { e: Entity }[]) => {
+      for (const { e } of list) {
+        if (picked.length >= n) break;
+        if (picked.some((p) => p.code === e.code || conflicts(p, e, 'map'))) continue;
+        picked.push(e);
+      }
+    };
+    take(shuffle(near, this.rng));
+    take(shuffle(ok, this.rng));
+    // Last resort (tiny pools): the furthest from the ring that are left.
+    take([...ranked].reverse());
+    return picked;
   }
 
   /** Wrong options, chosen to match the difficulty level. */

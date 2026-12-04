@@ -253,3 +253,37 @@ test('hard level: "Rotate the map" turns each map, then shows the answer the rig
   await expect(page.locator('.seg-btn.on:has-text("Hard")')).toBeVisible();
   await expect(page.locator('.setup-toggle')).toBeHidden();
 });
+
+test('advanced modes: Pin Drop says how far the mystery country is from a pin', async ({ page }) => {
+  await newPlayer(page, 'Pip');
+  await tap(page, '.advanced-tile');
+  await tap(page, '.pin-tile');
+  await expect(page.locator('.topbar-title')).toContainText('Pin Drop');
+  // The usual number of countries for each level.
+  await expect(page.locator('.setup-note')).toContainText('45 countries');
+  await tap(page, '.seg-btn:has-text("Hard")');
+  await expect(page.locator('.setup-note')).toContainText('197 countries');
+  await expect(page.locator('.setup-toggle')).toBeHidden();
+  await tap(page, '.seg-btn:has-text("Easy")');
+  await tap(page, "text=Let's fly!");
+  await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
+  await expect(page.locator('.globe-slot canvas')).toBeVisible();
+  await expect(page.locator('.choice')).toHaveCount(3);
+  const shown = (await page.locator('.pin-km').textContent()) ?? '';
+  expect(shown).toMatch(/^[\d,]+ km$/);
+  const km = Number(shown.replace(/[^\d]/g, ''));
+  expect(km).toBeGreaterThanOrEqual(1000);
+  expect(km).toBeLessThanOrEqual(5000);
+  await expect(page.locator('.pin-miles')).toContainText('miles');
+  await expect(page.locator('.prompt-text')).toContainText(`Which country is ${shown} from the pin?`);
+  await playQuestions(page, 10);
+  await expect(page.locator('.screen-results')).toBeVisible();
+
+  // Pin Drop scores go on their own board, not the Map Quiz one.
+  await tap(page, 'text=High scores');
+  await expect(page.locator('.seg-btn.on:has-text("Pin")')).toBeVisible();
+  const rows = await page.locator('.score-row').count();
+  await tap(page, '.seg-btn:has-text("Maps")');
+  await expect(page.locator('.score-row')).toHaveCount(0);
+  expect(rows).toBeLessThanOrEqual(1);
+});

@@ -1,5 +1,5 @@
 // Interactive 3D-looking globe drawn on a canvas with d3-geo (orthographic projection).
-import { geoContains, geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath, type GeoProjection } from 'd3-geo';
+import { geoCircle, geoContains, geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath, type GeoProjection } from 'd3-geo';
 import type { WorldData, Shape, GeoMeta } from './world';
 import { store } from '../core/store';
 
@@ -29,6 +29,13 @@ interface Highlight {
   marker: boolean;
 }
 
+/** A map pin, with an optional distance ring around it and a line to another place. */
+interface Pin {
+  point: [number, number];
+  ring: ReturnType<ReturnType<typeof geoCircle>> | null;
+  line: { type: 'LineString'; coordinates: [number, number][] } | null;
+}
+
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 /** Keeps a turn within 0-360 degrees. */
@@ -55,6 +62,7 @@ export class Globe {
   rotation: [number, number, number] = [-10, -25, 0];
   zoom = 1;
   private highlight: Highlight | null = null;
+  private pin: Pin | null = null;
   private outlines: Shape[] = [];
   private raf = 0;
   private dirty = true;
@@ -120,7 +128,7 @@ export class Globe {
   }
 
   /** Highlight one shape (or clear with null). */
-  setHighlight(shape: Shape | null, meta: GeoMeta | null, opts: { color?: string; pulse?: boolean } = {}): void {
+  setHighlight(shape: Shape | null, meta: GeoMeta | null, opts: { color?: string; pulse?: boolean; marker?: boolean } = {}): void {
     if (!shape && !meta) {
       this.highlight = null;
     } else {
@@ -130,9 +138,24 @@ export class Globe {
         meta,
         color: opts.color ?? '#ff3b6b',
         pulse: opts.pulse ?? true,
-        marker: !shape || projectedTiny,
+        marker: opts.marker || !shape || projectedTiny,
       };
     }
+    this.dirty = true;
+  }
+
+  /**
+   * Stick a pin in the globe (null takes it out). `ringDeg` draws a circle that many
+   * degrees of arc around it; `lineTo` draws the shortest path from the pin to a place.
+   */
+  setPin(point: [number, number] | null, opts: { ringDeg?: number; lineTo?: [number, number] | null } = {}): void {
+    this.pin = point
+      ? {
+          point,
+          ring: opts.ringDeg ? geoCircle().center(point).radius(opts.ringDeg).precision(1)() : null,
+          line: opts.lineTo ? { type: 'LineString', coordinates: [point, opts.lineTo] } : null,
+        }
+      : null;
     this.dirty = true;
   }
 
@@ -553,6 +576,34 @@ export class Globe {
       }
     }
 
+    // Pin Drop: the distance ring and the line to the answer go under the pin itself.
+    const pin = this.pin;
+    if (pin && (pin.ring || pin.line)) {
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      const mini = this.opts.mini;
+      for (const [color, width, dash] of [
+        ['rgba(27, 42, 107, 0.85)', mini ? 3 : 6, null],
+        ['#ffd43b', mini ? 1.5 : 3, mini ? null : [10, 8]],
+      ] as const) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash ? [...dash] : []);
+        if (pin.ring) {
+          ctx.beginPath();
+          path(pin.ring);
+          ctx.stroke();
+        }
+        if (pin.line) {
+          ctx.beginPath();
+          path(pin.line);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
     // Flash (right/wrong feedback)
     if (this.flash && this.flash.until > t) {
       const a = Math.max(0, (this.flash.until - t) / 600);
@@ -574,6 +625,37 @@ export class Globe {
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
+
+    // The pin stands on top of everything, its tip on the exact spot.
+    const tip = pin ? this.project(pin.point) : null;
+    if (tip) {
+      const s = this.opts.mini ? 0.55 : 1;
+      const [x, y] = tip;
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(x, y, 7 * s, 3 * s, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 10, 50, 0.35)';
+      ctx.fill();
+      // Teardrop: a round head 26px above the tip.
+      const hy = y - 26 * s;
+      const hr = 12 * s;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.bezierCurveTo(x - 4 * s, y - 10 * s, x - hr, hy + 8 * s, x - hr, hy);
+      ctx.arc(x, hy, hr, Math.PI, 0);
+      ctx.bezierCurveTo(x + hr, hy + 8 * s, x + 4 * s, y - 10 * s, x, y);
+      ctx.closePath();
+      ctx.fillStyle = '#e03131';
+      ctx.fill();
+      ctx.lineWidth = 2.5 * s;
+      ctx.strokeStyle = '#fff';
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, hy, 4.5 * s, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   destroy(): void {

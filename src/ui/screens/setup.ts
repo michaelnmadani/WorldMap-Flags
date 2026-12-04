@@ -14,8 +14,9 @@ export const CONTINENT_ICON: Partial<Record<Region, string>> = { Europe: '🏰',
 /**
  * Game options. With `continent` this sets up the "One Continent" advanced mode:
  * every country there, and the kind of game is picked here instead of on Home.
+ * With `pin` it sets up Pin Drop, which has one kind of question and is played worldwide.
  */
-export function setupScreen(params: { mode: Mode; continent?: Region }): Screen {
+export function setupScreen(params: { mode: Mode; continent?: Region; pin?: boolean }): Screen {
   const player = store.player;
   if (!player) {
     queueMicrotask(() => app.go('players', {}, { replace: true }));
@@ -25,9 +26,14 @@ export function setupScreen(params: { mode: Mode; continent?: Region }): Screen 
   const modeInfo = MODES.find((m) => m.mode === params.mode) ?? MODES[0];
   const prefs: GamePrefs = { ...player.prefs, mode: params.mode };
   delete prefs.advanced;
+  const pin = !!params.pin && !continent;
   if (continent) {
     prefs.advanced = 'continent';
     prefs.region = continent;
+  } else if (pin) {
+    prefs.advanced = 'pin';
+    prefs.region = 'world';
+    prefs.mode = 'map';
   }
   // Flag-only modes can't use "history" maps etc. — everything works, the pool adapts.
 
@@ -136,7 +142,7 @@ export function setupScreen(params: { mode: Mode; continent?: Region }): Screen 
     'div',
     { class: 'setup-more hidden' },
     section('Countries from…', era),
-    continent ? null : section('Where?', region),
+    continent || pin ? null : section('Where?', region),
     section('How long?', length),
     section('Timer', timer),
   );
@@ -158,8 +164,14 @@ export function setupScreen(params: { mode: Mode; continent?: Region }): Screen 
     const where = prefs.region === 'world' ? 'World' : prefs.region;
     const len = prefs.length === 'survival' ? 'Survival' : `${prefs.length} questions`;
     const time = prefs.timer ? `${prefs.timer}s timer` : 'No timer';
-    summary.textContent = [eraLabel, continent ? '' : where, len, time].filter(Boolean).join(' · ');
-    spin.classList.toggle('hidden', !(prefs.level === 'hard' && (prefs.mode === 'map' || prefs.mode === 'mix')));
+    summary.textContent = [eraLabel, continent || pin ? '' : where, len, time].filter(Boolean).join(' · ');
+    spin.classList.toggle('hidden', pin || !(prefs.level === 'hard' && (prefs.mode === 'map' || prefs.mode === 'mix')));
+    if (pin) {
+      // The same countries as an everyday game at this level.
+      const n = questionPool({ era: prefs.era, level: prefs.level, region: 'world', kinds: ['map'] }).length;
+      const what = { today: 'countries', history: 'places from long ago', both: 'countries, old and new' }[prefs.era];
+      count.textContent = `${n} ${what} in this game. Distances go to the middle of the country.`;
+    }
     if (continent) {
       const kinds: ('map' | 'flag')[] = prefs.mode === 'map' ? ['map'] : prefs.mode === 'mix' ? ['map', 'flag'] : ['flag'];
       const n = questionPool({ era: prefs.era, level: prefs.level, region: continent, kinds, all: true }).length;
@@ -171,7 +183,7 @@ export function setupScreen(params: { mode: Mode; continent?: Region }): Screen 
 
   const go = button("Let's fly!", () => {
     // One Continent leaves the everyday "Where?" choice alone.
-    const keep: GamePrefs = { ...prefs, region: continent ? player.prefs.region : prefs.region };
+    const keep: GamePrefs = { ...prefs, region: continent || pin ? player.prefs.region : prefs.region, mode: pin ? player.prefs.mode : prefs.mode };
     delete keep.advanced;
     player.prefs = keep;
     store.save();
@@ -188,15 +200,15 @@ export function setupScreen(params: { mode: Mode; continent?: Region }): Screen 
       h(
         'h1',
         { class: 'topbar-title' },
-        h('span', { 'aria-hidden': 'true' }, continent ? CONTINENT_ICON[continent] ?? '🧭' : modeInfo.icon),
-        ` ${continent ?? modeInfo.title}`,
+        h('span', { 'aria-hidden': 'true' }, pin ? '📍' : continent ? CONTINENT_ICON[continent] ?? '🧭' : modeInfo.icon),
+        ` ${pin ? 'Pin Drop' : continent ?? modeInfo.title}`,
       ),
       h('div', { class: 'spacer' }),
     ),
     h(
       'div',
       { class: 'scroll setup' },
-      continent ? count : null,
+      continent || pin ? count : null,
       continent ? section('Which game?', game) : null,
       section('How hard?', level),
       spin,
@@ -210,7 +222,7 @@ export function setupScreen(params: { mode: Mode; continent?: Region }): Screen 
     el,
     captions: 'bottom',
     enter() {
-      void narrator.say(phrase(continent ? 'continent' : 'setup'), { caption: '' });
+      void narrator.say(phrase(pin ? 'pin' : continent ? 'continent' : 'setup'), { caption: '' });
     },
   };
 }
