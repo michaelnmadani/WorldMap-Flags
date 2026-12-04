@@ -17,6 +17,33 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <script>
+      // A small update can finish downloading and take over while this page is still
+      // loading, leaving an old page running on the new version's files. Listening from
+      // the very first moment catches that: the page starts again as the new version.
+      // Once the app is running, src/ui/updater.ts decides when to switch instead.
+      (function () {
+        var sw = navigator.serviceWorker;
+        if (!sw) return;
+        var installed = !!sw.controller;
+        sw.addEventListener('controllerchange', function () {
+          if (!installed) {
+            installed = true;
+            return;
+          }
+          window.__ghSwChanged = true;
+          if (window.__ghBooted) return;
+          try {
+            var last = Number(sessionStorage.getItem('gh-updated') || 0);
+            if (Date.now() - last < 30000) return;
+            sessionStorage.setItem('gh-updated', String(Date.now()));
+          } catch (e) {
+            return;
+          }
+          location.reload();
+        });
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

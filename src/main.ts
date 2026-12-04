@@ -11,7 +11,7 @@ import { narrator } from './audio/voice';
 import { store } from './core/store';
 import { loadExtraFacts } from './core/facts';
 import { app } from './ui/app';
-import { toast } from './ui/components';
+import { startUpdater } from './ui/updater';
 import { loadWorld } from './ui/world';
 import { splashScreen } from './ui/screens/splash';
 import { playersScreen } from './ui/screens/players';
@@ -83,67 +83,7 @@ function boot(): void {
 
   app.go('splash');
 
-  if ('serviceWorker' in navigator && import.meta.env.PROD) {
-    keepUpToDate();
-    navigator.serviceWorker
-      .register('./sw.js')
-      .then((reg) => {
-        void navigator.storage?.persist?.().catch(() => {});
-        // An installed app is rarely launched fresh: phones keep it alive in the background
-        // for days. So look for a new version every time it comes back to the front.
-        let lastCheck = Date.now();
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 60_000) return;
-          lastCheck = Date.now();
-          void reg.update().catch(() => {});
-        });
-      })
-      .catch(() => {
-        /* offline support unavailable (e.g. inside a preview frame) */
-      });
-  }
-}
-
-const UPDATED_KEY = 'gh-updated';
-
-/**
- * When a new version has been downloaded and has taken over, switch to it by reloading,
- * but only on the splash or home screen so a game is never interrupted.
- */
-function keepUpToDate(): void {
-  const sw = navigator.serviceWorker;
-  // No controller yet means this is the very first visit: nothing older to replace.
-  let installed = !!sw.controller;
-  let ready = false;
-  const quiet = (name: string | null) => name === 'splash' || name === 'home';
-  const apply = () => {
-    if (!ready || !quiet(app.screenName)) return;
-    ready = false;
-    try {
-      // Never reload twice in a row, whatever happens.
-      const last = Number(sessionStorage.getItem(UPDATED_KEY) ?? 0);
-      if (Date.now() - last < 30_000) return;
-      sessionStorage.setItem(UPDATED_KEY, String(Date.now()));
-    } catch {
-      return;
-    }
-    location.reload();
-  };
-  sw.addEventListener('controllerchange', () => {
-    if (!installed) {
-      installed = true;
-      return;
-    }
-    ready = true;
-    apply();
-  });
-  app.onScreen(() => apply());
-  try {
-    const last = Number(sessionStorage.getItem(UPDATED_KEY) ?? 0);
-    if (last && Date.now() - last < 15_000) setTimeout(() => toast('✨ Updated to the newest version!', 3200), 600);
-  } catch {
-    /* private mode: no message, the update still applied */
-  }
+  if ('serviceWorker' in navigator && import.meta.env.PROD) startUpdater();
 }
 
 boot();

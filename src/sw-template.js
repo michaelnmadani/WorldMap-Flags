@@ -1,5 +1,6 @@
 /* Globe Hopper service worker (generated from src/sw-template.js at build time). */
 const VERSION = '__VERSION__';
+/** [path, content hash] of every file the app needs to start and to work offline */
 const CORE = __CORE__;
 /** [path, content hash] of every voice clip that is fetched on demand */
 const LAZY = __LAZY__;
@@ -10,14 +11,54 @@ const abs = (p) => new URL(p, self.registration.scope).href;
 /** plain clip URL -> the URL it is stored under (which changes when the clip is re-recorded) */
 const VOICE_URL = new Map(LAZY.map(([p, v]) => [abs(p), abs(p + '?v=' + v)]));
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CORE_CACHE)
-      // 'reload' skips the browser's own HTTP cache, so a new version never precaches an old page.
-      .then((cache) => cache.addAll(CORE.map((u) => new Request(u, { cache: 'reload' }))))
-      .then(() => self.skipWaiting()),
+/** Tell every open copy of the app how far the download of this version has got. */
+async function reportInstall(done, total) {
+  const pages = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
+  for (const page of pages) page.postMessage({ type: 'update-progress', done, total, version: VERSION });
+}
+
+/**
+ * Download this version. Files that did not change are copied from the version already on
+ * the device, so an update only fetches what is new. The app shows the progress as a bar.
+ */
+async function installCore() {
+  const cache = await caches.open(CORE_CACHE);
+  const older = await Promise.all(
+    (await caches.keys()).filter((k) => k.startsWith('gh-core-') && k !== CORE_CACHE).map((k) => caches.open(k)),
   );
+  const total = CORE.length;
+  let done = 0;
+  let told = 0;
+  const one = async ([path, v]) => {
+    const url = abs(path + '?v=' + v);
+    // Already there when an earlier try was cut off part-way.
+    if (!(await cache.match(url))) {
+      let res;
+      for (const c of older) {
+        res = await c.match(url);
+        if (res) break;
+      }
+      // 'reload' skips the browser's own HTTP cache, so a new version never saves an old file.
+      if (!res) res = await fetch(new Request(url, { cache: 'reload' }));
+      if (!res.ok) throw new Error('could not download ' + path);
+      await cache.put(url, res);
+    }
+    done++;
+    if (done === total || Date.now() - told > 120) {
+      told = Date.now();
+      await reportInstall(done, total);
+    }
+  };
+  await reportInstall(0, total);
+  const queue = [...CORE];
+  const worker = async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) await one(next);
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+}
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(installCore().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

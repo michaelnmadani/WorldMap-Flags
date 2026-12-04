@@ -3280,3 +3280,81 @@ html.reduce-motion *::after {
   font-size: 0.8rem;
   opacity: 0.65;
 }
+
+/* ---------------------------------------------------------------- update screen */
+/* Covers everything while a new version is checked for and downloaded: no tap gets through. */
+.update-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(27, 42, 107, 0);
+  transition: background 0.25s;
+  touch-action: none;
+}
+.update-gate.show {
+  background: rgba(27, 42, 107, 0.55);
+}
+.update-card {
+  width: min(100%, 340px);
+  padding: 22px 22px 20px;
+  border-radius: 26px;
+  background: #fff;
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 8px 0 rgba(27, 42, 107, 0.25), 0 18px 40px rgba(0, 10, 50, 0.3);
+  opacity: 0;
+  transform: translateY(10px) scale(0.96);
+  transition: opacity 0.25s, transform 0.25s;
+}
+.update-gate.show .update-card {
+  opacity: 1;
+  transform: none;
+}
+.update-icon {
+  font-size: 3rem;
+  line-height: 1.1;
+}
+.update-gate.busy .update-icon {
+  animation: update-bob 1.6s ease-in-out infinite;
+}
+.update-title {
+  margin: 6px 0 14px;
+  font-family: var(--font-fun);
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+.update-bar {
+  height: 18px;
+  border-radius: 999px;
+  background: #e3ecfb;
+  overflow: hidden;
+}
+.update-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffb703, #ff5d8f);
+  transition: width 0.2s linear;
+}
+.update-note {
+  min-height: 1.4em;
+  margin: 8px 0 0;
+  font-weight: 800;
+  font-size: 0.95rem;
+  opacity: 0.75;
+}
+@keyframes update-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+.reduce-motion .update-gate.busy .update-icon {
+  animation: none;
+}

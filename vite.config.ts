@@ -32,8 +32,9 @@ function serviceWorker(): Plugin {
         .filter((f) => f !== 'sw.js' && !f.endsWith('.map') && !f.endsWith('.woff'))
         .sort();
       const isLazy = (f: string) => f.startsWith('voice/') && !/^voice\/(p_|manifest)/.test(f);
-      const core = ['./', ...files.filter((f) => !isLazy(f))];
       const digest = (f: string) => createHash('sha1').update(readFileSync(join(outDir, f))).digest('hex').slice(0, 10);
+      // Every file carries its own content hash, so an update only downloads what changed.
+      const core = [['./', digest('index.html')], ...files.filter((f) => !isLazy(f)).map((f) => [f, digest(f)])];
       // Each clip carries its own content hash, so a re-recorded clip replaces the copy saved on the device.
       const lazy = files.filter(isLazy).map((f) => [f, digest(f)]);
       const template = readFileSync('src/sw-template.js', 'utf8');

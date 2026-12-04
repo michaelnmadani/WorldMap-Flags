@@ -92,10 +92,17 @@ Globe Hopper is a *Progressive Web App*. Installing it needs no App Store, Mac o
 
 ### Updates
 
-The installed app updates itself. It looks for a new version when it is launched and every time it
-is brought back to the front (phones keep an installed app alive in the background for days), downloads
-it quietly, and switches over the next time the splash or home screen is showing, never in the middle
-of a game. Players, scores and stamps are kept.
+The installed app updates itself, and it does so before play starts. Every time it is started, or
+brought back to the front on the splash or home screen (phones keep an installed app alive in the
+background for days), it asks the server for a newer version. If there is one it is downloaded
+straight away behind a "Getting the newest version…" progress bar, and nothing can be tapped until
+the app has switched over. Only files that changed are downloaded, so most updates take a moment.
+
+It never keeps anyone waiting for the network: with no connection it opens at once, a check that
+takes longer than 6 seconds is abandoned, and a download that fails or stalls lets the game open
+on the version already installed and tries again next time. A game in progress is never
+interrupted; an update found then is applied back on the home screen. Players, scores and stamps
+are kept.
 
 ### Hosting it for free with GitHub Pages
 
