@@ -10,7 +10,7 @@ import { COLOUR_NAMES, matchVoice } from '../../core/voiceMatch';
 import { withThe, type Entity } from '../../core/entities';
 import { finishGame, recordAnswer } from '../../core/progress';
 import { EARTH_KM, QuizEngine, roundDistance, type Question } from '../../core/quiz';
-import { spins, store, type GamePrefs, type Region } from '../../core/store';
+import { spins, store, type GamePrefs } from '../../core/store';
 import { app, type Screen } from '../app';
 import { button, confirmSheet, flagImg, iconButton, toast } from '../components';
 import { append, formatNumber, h, onTap, replay, wait } from '../dom';
@@ -28,13 +28,12 @@ const KM_TO_MILES = 0.621371;
 const km = (n: number) => `${formatNumber(roundDistance(n))} km`;
 
 /** Where the globe is looking before the first question. */
-const START_VIEW: Record<Region, [number, number]> = {
-  world: [0, 20],
-  Africa: [20, 3],
-  Asia: [90, 35],
-  Europe: [15, 52],
-  Americas: [-85, 10],
-  Oceania: [150, -20],
+const START_VIEW: [number, number] = [0, 20];
+
+/** 1:05 */
+const clockText = (ms: number) => {
+  const secs = Math.ceil(ms / 1000);
+  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
 };
 
 export function gameScreen(params: { prefs: GamePrefs }): Screen {
@@ -52,6 +51,15 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   });
   const timeLimit = prefs.timer * 1000;
   const spinning = spins(prefs);
+  // Beat the Clock: one clock for the whole run, and no answer cards in between.
+  const clock = engine.clock;
+  const runMs = (prefs.minutes ?? 1) * 60_000;
+  let runStart = 0;
+  let runPausedAt = 0;
+  let runPausedTotal = 0;
+  let runRaf = 0;
+  let runTick = -1;
+  let runOver = false;
   let newStamps = 0;
   let locked = true;
   /** the "Leave this game?" sheet is open */
@@ -82,8 +90,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const streakEl = h('div', { class: 'streak', 'aria-live': 'polite' });
   const livesEl = h('div', { class: 'lives' });
   const timerFill = h('div', { class: 'timer-fill' });
-  const timerBar = h('div', { class: `timer-bar ${timeLimit ? '' : 'hidden'}` }, timerFill);
-  const timerNum = h('div', { class: `timer-num ${timeLimit ? '' : 'hidden'}` });
+  const timerBar = h('div', { class: `timer-bar ${timeLimit || clock ? '' : 'hidden'}` }, timerFill);
+  const timerNum = h('div', { class: `timer-num ${timeLimit || clock ? '' : 'hidden'} ${clock ? 'clock' : ''}` }, clock ? clockText(runMs) : '');
   const micEl = h('div', { class: `mic ${voiceOn ? '' : 'hidden'}`, 'aria-live': 'polite' }, h('span', { class: 'mic-dot', 'aria-hidden': 'true' }, '🎤'), h('span', { class: 'mic-text' }, 'Say a colour'));
 
   const globeSlot = h('div', { class: 'globe-slot' });
@@ -99,7 +107,9 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const pinKm = h('b', { class: 'pin-km' });
   const pinMiles = h('span', { class: 'pin-miles' });
   const pinChip = h('div', { class: 'pin-chip hidden' }, h('span', { 'aria-hidden': 'true' }, '📍'), pinKm, pinMiles);
-  const stage = h('div', { class: 'game-stage' }, globeSlot, flagStage, finderStage, loadingEl, miniSlot, pinChip);
+  // Beat the Clock: "3, 2, 1, Go!" before the run and "Time's up!" at the end.
+  const clockBanner = h('div', { class: 'clock-banner hidden', 'aria-live': 'assertive' });
+  const stage = h('div', { class: 'game-stage' }, globeSlot, flagStage, finderStage, loadingEl, miniSlot, pinChip, clockBanner);
 
   const promptText = h('span', { class: 'prompt-text' });
   const hintText = h('div', { class: 'hint-text hidden' });
@@ -108,7 +118,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
 
   const fiftyBtn = button('50:50', () => useFifty(), { class: 'lifeline', icon: '✂️', sound: 'none' });
   const hintBtn = button('Hint', () => useHint(), { class: 'lifeline', icon: '💡', sound: 'none' });
-  const lifelines = h('div', { class: `lifelines ${store.settings.lifelines ? '' : 'hidden'}` }, fiftyBtn, hintBtn);
+  const lifelines = h('div', { class: `lifelines ${store.settings.lifelines && !clock ? '' : 'hidden'}` }, fiftyBtn, hintBtn);
 
   const choices = h('div', { class: 'choices' });
   const feedback = h('div', { class: 'feedback', role: 'dialog', 'aria-live': 'assertive' });
@@ -153,9 +163,9 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
 
   // ---------------------------------------------------------------- helpers
   const updateHud = () => {
-    const shown = engine.survival ? `${engine.correct} right` : `${Math.min(engine.asked, engine.total)} / ${engine.total}`;
-    progressText.textContent = shown;
-    progressFill.style.width = engine.survival ? `${Math.min(100, (engine.correct % 10) * 10)}%` : `${(engine.records.length / engine.total) * 100}%`;
+    const counting = engine.survival || clock;
+    progressText.textContent = counting ? `${engine.correct} right` : `${Math.min(engine.asked, engine.total)} / ${engine.total}`;
+    progressFill.style.width = counting ? `${Math.min(100, (engine.correct % 10) * 10)}%` : `${(engine.records.length / engine.total) * 100}%`;
     if (engine.survival) {
       livesEl.replaceChildren(
         ...Array.from({ length: 3 }, (_, i) => h('span', { class: `heart ${i < engine.lives ? '' : 'lost'}` }, i < engine.lives ? '❤️' : '🤍')),
@@ -220,14 +230,93 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     timerRaf = requestAnimationFrame(loop);
   };
 
+  // ---------------------------------------------------------------- Beat the Clock
+  const runLeft = () => {
+    if (!runStart) return runMs;
+    const now = performance.now();
+    return Math.max(0, runMs - (now - runStart - runPausedTotal - (runPausedAt ? now - runPausedAt : 0)));
+  };
+
+  const runClock = () => {
+    cancelAnimationFrame(runRaf);
+    const loop = () => {
+      if (destroyed || runOver || runPausedAt) return;
+      const left = runLeft();
+      timerFill.style.transform = `scaleX(${left / runMs})`;
+      timerBar.classList.toggle('warn', left < 20_000 && left >= 10_000);
+      timerBar.classList.toggle('danger', left < 10_000);
+      timerNum.textContent = clockText(left);
+      const secs = Math.ceil(left / 1000);
+      if (secs !== runTick && secs <= 5 && secs > 0) {
+        runTick = secs;
+        sfx.tick(true);
+        replay(timerNum, 'pop');
+      }
+      if (left <= 0) return void timeIsUp();
+      runRaf = requestAnimationFrame(loop);
+    };
+    runRaf = requestAnimationFrame(loop);
+  };
+
+  const banner = (text: string, cls = '') => {
+    clockBanner.textContent = text;
+    clockBanner.className = `clock-banner ${cls}`;
+    replay(clockBanner, 'pop-in');
+  };
+
+  /** "3, 2, 1, Go!", then the clock starts. */
+  const countIn = async () => {
+    void narrator.say(phrase('clock'));
+    for (const n of ['3', '2', '1']) {
+      banner(n);
+      sfx.tick(false);
+      await wait(800);
+      if (destroyed) return;
+    }
+    banner('Go!', 'go');
+    sfx.whoosh();
+    // A sheet opened during the count-in (or the app went away) holds the clock until it closes.
+    runStart = performance.now();
+    if (quitOpen || document.hidden) runPausedAt = runStart;
+    else runClock();
+    window.setTimeout(() => {
+      if (!runOver) clockBanner.classList.add('hidden');
+    }, 500);
+  };
+
+  const timeIsUp = async () => {
+    if (runOver || destroyed) return;
+    runOver = true;
+    locked = true;
+    cancelAnimationFrame(runRaf);
+    narrator.stop();
+    choices.querySelectorAll<HTMLButtonElement>('.choice').forEach((b) => (b.disabled = true));
+    timerNum.textContent = '0:00';
+    timerFill.style.transform = 'scaleX(0)';
+    sfx.timeUp();
+    mascot.setMood('cheer');
+    banner("⏰ Time's up!", 'end');
+    await wait(1600);
+    if (!destroyed) void endGame();
+  };
+
   const pauseTimer = () => {
     if (!pausedAt) pausedAt = performance.now();
     stopTimer();
+    if (clock && runStart && !runPausedAt && !runOver) {
+      runPausedAt = performance.now();
+      cancelAnimationFrame(runRaf);
+    }
   };
   const resumeTimer = () => {
     if (pausedAt) {
       pausedTotal += performance.now() - pausedAt;
       pausedAt = 0;
+    }
+    if (clock && runPausedAt && !runOver) {
+      runPausedTotal += performance.now() - runPausedAt;
+      runPausedAt = 0;
+      runClock();
     }
     if (!locked && current) runTimer();
   };
@@ -315,8 +404,9 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     feedback.classList.remove('show');
     hintText.classList.add('hidden');
     hintText.textContent = '';
+    if (runOver) return;
     const q = engine.next();
-    if (!q) return endGame();
+    if (!q) return clock ? timeIsUp() : endGame();
     current = q;
     lastPrompt = null;
     locked = true;
@@ -327,26 +417,31 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     updateHud();
     promptText.textContent = promptLabel(q);
     renderChoices(q);
-    timerFill.style.transform = 'scaleX(1)';
-    timerBar.classList.remove('warn', 'danger');
-    timerNum.textContent = timeLimit ? String(prefs.timer) : '';
+    if (!clock) {
+      timerFill.style.transform = 'scaleX(1)';
+      timerBar.classList.remove('warn', 'danger');
+      timerNum.textContent = timeLimit ? String(prefs.timer) : '';
+    }
     mascot.setMood('think');
 
-    // Pre-pick and preload what Poppy might say.
+    // Pre-pick and preload what Poppy might say. Beat the Clock is played without her.
     const lines = entityLines(q.answer);
     pendingPraise = streakPhrase(engine.streak + 1) ?? phrase('correct');
     pendingOops = phrase('wrong');
     const fact = nextFact(q.answer);
     pendingFact = factLine(q.answer, fact.index, fact.text);
-    narrator.preload([pendingPraise, pendingOops, lines.correct, lines.answer, pendingFact]);
+    if (!clock) narrator.preload([pendingPraise, pendingOops, lines.correct, lines.answer, pendingFact]);
 
+    // Beat the Clock is played in silence: every second counts.
     const voice: Say[] = [];
-    if (q.number === 1) voice.push(engine.survival ? phrase('survival') : spinning ? phrase('spin') : phrase('go'));
-    else if (!engine.survival && q.number === engine.total) voice.push(phrase('lastQuestion'));
-    else if (!engine.survival && engine.total >= 20 && q.number === engine.total / 2 + 1) voice.push(phrase('halfway'));
-    if (q.number === 1 || q.kind === 'finder') {
-      lastPrompt = questionPhrase(q);
-      voice.push(lastPrompt);
+    if (!clock) {
+      if (q.number === 1) voice.push(engine.survival ? phrase('survival') : spinning ? phrase('spin') : phrase('go'));
+      else if (!engine.survival && q.number === engine.total) voice.push(phrase('lastQuestion'));
+      else if (!engine.survival && engine.total >= 20 && q.number === engine.total / 2 + 1) voice.push(phrase('halfway'));
+      if (q.number === 1 || q.kind === 'finder') {
+        lastPrompt = questionPhrase(q);
+        voice.push(lastPrompt);
+      }
     }
     if (voice.length) void narrator.say(voice);
 
@@ -389,13 +484,13 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
         // "Rotate the map": every map arrives turned a different way, never nearly upright.
         const roll = spinning ? 60 + Math.random() * 240 : 0;
         globeSlot.dataset.roll = String(Math.round(roll));
-        await Promise.race([globe.flyTo(meta.p, zoom, 1300, roll), wait(1600)]);
+        await Promise.race([globe.flyTo(meta.p, zoom, clock ? 450 : 1300, roll), wait(clock ? 600 : 1600)]);
       }
     } else if (q.kind === 'flag') {
       showStage('flag');
       flagImgEl.src = q.answer.flag!;
       replay(flagCard, 'flip-in');
-      await wait(450);
+      await wait(clock ? 150 : 450);
     } else {
       showStage('finder');
       finderName.textContent = q.answer.name;
@@ -403,7 +498,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       replay(finderStage, 'pop-in');
       await wait(300);
     }
-    if (destroyed || current !== q) return;
+    if (destroyed || current !== q || runOver) return;
     choices.querySelectorAll<HTMLButtonElement>('.choice').forEach((b) => (b.disabled = false));
     locked = false;
     readyAt = performance.now();
@@ -457,6 +552,26 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
         const zoom = Math.max(1, Math.min(5, 0.5 / Math.sin(half + meta.r)));
         void globe.flyTo(geoInterpolate(q.pin.point, meta.p)(0.5), zoom, 900, 0);
       }
+    }
+    if (clock) {
+      // Beat the Clock: a quick sound and straight on. A wrong answer shows the right one for a moment.
+      if (res.correct) {
+        sfx.correct();
+        if (res.streak >= 3) sfx.streak(res.streak);
+        if (btn) floatText(btn, `+${res.points}`);
+        animateScore(engine.score);
+        mascot.setMood('cheer');
+      } else {
+        sfx.wrong();
+        if (btn) shake(btn);
+        mascot.setMood('oops');
+      }
+      globe?.setHighlightColor('#22c55e');
+      mini?.setHighlightColor('#22c55e');
+      await wait(res.correct ? 300 : 900);
+      if (destroyed || runOver) return;
+      void nextQuestion();
+      return;
     }
     const lines = entityLines(q.answer);
     const say: Say[] = [];
@@ -766,18 +881,21 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
         loadingEl.remove();
         if (world) {
           globe = new Globe(world, { palette: 'quiz', interactive: true });
-          globe.jumpTo(START_VIEW[prefs.advanced === 'continent' ? prefs.region : 'world'], 1);
+          globe.jumpTo(START_VIEW, 1);
           globeSlot.appendChild(globe.el);
           mini = new Globe(world, { palette: 'explore', interactive: false, mini: true });
           miniSlot.appendChild(mini.el);
         }
         startListening();
+        if (clock) await countIn();
+        if (destroyed) return;
         void nextQuestion();
       })();
     },
     leave() {
       destroyed = true;
       stopTimer();
+      cancelAnimationFrame(runRaf);
       stopCountdown();
       window.clearTimeout(nameTimer);
       offTalk();

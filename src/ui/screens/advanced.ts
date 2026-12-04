@@ -1,16 +1,14 @@
-// Advanced modes: extra challenges for explorers who know the everyday games well.
+// Challenges: extra games for explorers who know the everyday ones well.
 import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator } from '../../audio/voice';
 import { sfx } from '../../audio/sfx';
-import { MODERN, inRegion } from '../../core/entities';
-import { CONTINENT_GAMES, store, type Region } from '../../core/store';
+import { CLOCK_MINUTES, clockPrefs, store, type ClockMinutes, type ClockMode } from '../../core/store';
 import { app, type Screen } from '../app';
-import { iconButton } from '../components';
+import { iconButton, segmented } from '../components';
 import { formatNumber, h, onTap } from '../dom';
-import { CONTINENT_ICON } from './setup';
 
-const CONTINENT_COLOR: Partial<Record<Region, string>> = { Europe: '#4c6ef5', Africa: '#f08c00', Asia: '#e64980' };
+const CLOCK_COLOR: Record<ClockMinutes, string> = { 1: '#f08c00', 3: '#e64980', 5: '#7048e8' };
 
 export function advancedScreen(): Screen {
   const player = store.player;
@@ -19,28 +17,47 @@ export function advancedScreen(): Screen {
     return { el: h('div') };
   }
 
-  const continents = h('div', { class: 'continent-grid' });
-  for (const c of CONTINENT_GAMES) {
-    const countries = MODERN.filter((e) => inRegion(e, c)).length;
-    const best = Math.max(
-      0,
-      ...store.data.scores.filter((s) => s.playerId === player.id && s.advanced === 'continent' && s.region === c).map((s) => s.score),
-    );
-    const tile = h(
-      'button',
-      { class: 'mode-tile continent-tile', type: 'button', style: { '--tile': CONTINENT_COLOR[c] ?? '#33c6b8' } as Partial<CSSStyleDeclaration> },
-      h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, CONTINENT_ICON[c] ?? '🧭'),
-      h('span', { class: 'mode-title' }, c),
-      h('span', { class: 'mode-sub' }, best > 0 ? `⭐ Best ${formatNumber(best)}` : `${countries} countries`),
-    );
-    onTap(tile, () => {
-      sfx.pop();
-      // Start from the kind of game played last; it can be changed on the next screen.
-      app.go('setup', { mode: player.prefs.mode, continent: c });
-    });
-    continents.appendChild(tile);
-  }
+  // ---------------------------------------------------------------- Beat the Clock
+  let clockMode: ClockMode = player.prefs.mode === 'flag' ? 'flag' : 'map';
+  const clockTiles = h('div', { class: 'clock-grid' });
+  const renderClock = () => {
+    clockTiles.replaceChildren();
+    for (const minutes of CLOCK_MINUTES) {
+      const best = Math.max(
+        0,
+        ...store.data.scores
+          .filter((s) => s.playerId === player.id && s.advanced === 'clock' && s.mode === clockMode && s.minutes === minutes)
+          .map((s) => s.score),
+      );
+      const tile = h(
+        'button',
+        { class: 'mode-tile clock-tile', type: 'button', style: { '--tile': CLOCK_COLOR[minutes] } as Partial<CSSStyleDeclaration> },
+        h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, '⏱️'),
+        h('span', { class: 'mode-title' }, `${minutes} min`),
+        h('span', { class: 'mode-sub' }, best > 0 ? `⭐ Best ${formatNumber(best)}` : minutes === 1 ? 'Quick!' : minutes === 3 ? 'Keep going!' : 'Marathon!'),
+      );
+      onTap(tile, () => {
+        sfx.pop();
+        app.go('game', { prefs: clockPrefs(clockMode, minutes) });
+      });
+      clockTiles.appendChild(tile);
+    }
+  };
+  const clockGame = segmented<ClockMode>(
+    [
+      { value: 'map', label: 'Countries', icon: '🌍' },
+      { value: 'flag', label: 'Flags', icon: '🚩' },
+    ],
+    clockMode,
+    (v) => {
+      clockMode = v;
+      renderClock();
+    },
+    { name: 'Beat the Clock game' },
+  );
+  renderClock();
 
+  // ---------------------------------------------------------------- Pin Drop
   const pinBest = Math.max(0, ...store.data.scores.filter((s) => s.playerId === player.id && s.advanced === 'pin').map((s) => s.score));
   const pinTile = h(
     'button',
@@ -65,7 +82,7 @@ export function advancedScreen(): Screen {
       'header',
       { class: 'topbar' },
       iconButton(ICONS.back, 'Back', () => app.back()),
-      h('h1', { class: 'topbar-title' }, h('span', { 'aria-hidden': 'true' }, '🎓'), ' Advanced modes'),
+      h('h1', { class: 'topbar-title' }, h('span', { 'aria-hidden': 'true' }, '🎯'), ' Challenges'),
       h('div', { class: 'spacer' }),
     ),
     h(
@@ -73,10 +90,11 @@ export function advancedScreen(): Screen {
       { class: 'scroll advanced' },
       h(
         'section',
-        { class: 'card advanced-card' },
-        h('h2', { class: 'advanced-h' }, h('span', { 'aria-hidden': 'true' }, '🧭'), ' One Continent'),
-        h('p', { class: 'advanced-p' }, 'Every country on one continent, even the tiny ones. Where shall we go?'),
-        continents,
+        { class: 'card advanced-card clock-card' },
+        h('h2', { class: 'advanced-h' }, h('span', { 'aria-hidden': 'true' }, '⏱️'), ' Beat the Clock'),
+        h('p', { class: 'advanced-p' }, 'Hard level, no fun facts, no stopping. How many can you get right before time runs out?'),
+        clockGame,
+        clockTiles,
       ),
       h(
         'section',

@@ -20,7 +20,7 @@ import {
 } from '../../community/api';
 import { communityReady } from '../../community/config';
 import { ADJECTIVES, ANIMALS, clubName, nickname, randomNick, type NickParts } from '../../community/names';
-import { store, type Length, type Level, type Mode, type Player } from '../../core/store';
+import { isClockLength, store, type BoardLength, type Level, type Mode, type Player } from '../../core/store';
 import { app, type Screen } from '../app';
 import { avatarBadge, button, confirmSheet, iconButton, parentGate, segmented, sheet, stars, toast } from '../components';
 import { formatNumber, h } from '../dom';
@@ -57,7 +57,7 @@ export function communityScreen(): Screen {
   let tab: Tab = 'world';
   let mode: Mode = player.prefs.mode;
   let level: Level = player.prefs.level;
-  let length: Length = player.prefs.length;
+  let length: BoardLength = player.prefs.length;
   let period: 'week' | 'all' = 'week';
   let request = 0;
   let alive = true;
@@ -65,6 +65,8 @@ export function communityScreen(): Screen {
   const me = h('div', { class: 'community-me' });
   const list = h('div', { class: 'score-list' });
   const clubHead = h('div', { class: 'club-head hidden' });
+  // Beat the Clock is always played at Hard, so its boards have no level to pick.
+  const levelWrap = h('div', { class: 'filter-wrap' });
 
   const renderMe = () => {
     me.replaceChildren();
@@ -97,10 +99,13 @@ export function communityScreen(): Screen {
         return;
       }
     }
+    const clock = isClockLength(length);
+    levelWrap.classList.toggle('hidden', clock);
+    if (clock && mode !== 'map' && mode !== 'flag') return message('⏱️', 'Beat the Clock is played with Maps and Flags.');
     message('🎈', 'Loading…');
     let rows: BoardRow[];
     try {
-      rows = await leaderboard({ mode, level, length }, period, tab === 'club' ? club!.id : null);
+      rows = await leaderboard({ mode, level: clock ? 'hard' : level, length }, period, tab === 'club' ? club!.id : null);
     } catch (err) {
       if (alive && mine === request) message('📡', explain(err));
       return;
@@ -130,11 +135,14 @@ export function communityScreen(): Screen {
     );
   }
 
-  const pick = <T,>(options: { value: T; label: string; icon?: string }[], value: T, set: (v: T) => void, name: string) =>
+  const pick = <T,>(options: { value: T; label: string; icon?: string }[], value: T, set: (v: T) => void, name: string, cls?: string) =>
     segmented<T>(options, value, (v) => {
       set(v);
       void load();
-    }, { name });
+    }, { name, class: cls });
+  levelWrap.appendChild(
+    pick<Level>([{ value: 'easy', label: 'Easy', icon: '🐣' }, { value: 'medium', label: 'Medium', icon: '🦊' }, { value: 'hard', label: 'Hard', icon: '🦅' }], level, (v) => (level = v), 'Level'),
+  );
 
   const el = h(
     'div',
@@ -160,8 +168,22 @@ export function communityScreen(): Screen {
           (v) => (mode = v),
           'Game',
         ),
-        pick<Level>([{ value: 'easy', label: 'Easy', icon: '🐣' }, { value: 'medium', label: 'Medium', icon: '🦊' }, { value: 'hard', label: 'Hard', icon: '🦅' }], level, (v) => (level = v), 'Level'),
-        pick<Length>([{ value: 10, label: '10' }, { value: 20, label: '20' }, { value: 30, label: '30' }, { value: 'survival', label: '❤️ Survival' }], length, (v) => (length = v), 'Length'),
+        levelWrap,
+        pick<BoardLength>(
+          [
+            { value: 10, label: '10' },
+            { value: 20, label: '20' },
+            { value: 30, label: '30' },
+            { value: 'survival', label: '❤️ Survival' },
+            { value: '1m', label: '⏱️ 1 min' },
+            { value: '3m', label: '⏱️ 3 min' },
+            { value: '5m', label: '⏱️ 5 min' },
+          ],
+          length,
+          (v) => (length = v),
+          'Length',
+          'seg-wrap seg-lengths',
+        ),
       ),
       clubHead,
       list,

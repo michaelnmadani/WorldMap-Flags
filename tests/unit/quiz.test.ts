@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL, BY_CODE, MODERN, HISTORY, conflicts, questionPool, supports } from '../../src/core/entities';
-import { PIN_MAX_LAT, PIN_RANGE, QuizEngine, destination, distanceKm, pointsFor, roundDistance, seededRng, starsFor } from '../../src/core/quiz';
-import { CONTINENT_GAMES, boardKey, spins, type GamePrefs } from '../../src/core/store';
+import { CLOCK_MAX_PER_MINUTE, PIN_MAX_LAT, PIN_RANGE, QuizEngine, destination, distanceKm, pointsFor, roundDistance, seededRng, starsFor } from '../../src/core/quiz';
+import { CLOCK_MINUTES, boardFor, boardKey, clockPrefs, spins, type GamePrefs } from '../../src/core/store';
 import { allLines, entityLines } from '../../src/audio/lines';
 import { COUNTRIES } from '../../src/data/countries';
 import { HISTORICAL } from '../../src/data/historical';
@@ -118,26 +118,45 @@ describe('question pools', () => {
 });
 
 describe('advanced modes', () => {
-  it('One Continent uses every country there, whatever the level', () => {
-    for (const region of CONTINENT_GAMES) {
-      const everyone = MODERN.filter((e) => e.continent === region);
-      for (const level of ['easy', 'medium', 'hard'] as const) {
-        const pool = questionPool({ era: 'today', level, region, kinds: ['map'], all: true });
-        expect(pool.map((e) => e.code).sort()).toEqual(everyone.map((e) => e.code).sort());
+  it('Beat the Clock is a Hard Map or Flag game of the whole world, with no lifelines', () => {
+    for (const mode of ['map', 'flag'] as const) {
+      for (const minutes of CLOCK_MINUTES) {
+        const cfg = clockPrefs(mode, minutes);
+        expect(cfg).toMatchObject({ mode, level: 'hard', era: 'today', region: 'world', timer: 0, advanced: 'clock', minutes });
+        expect(spins({ ...cfg, spin: true })).toBe(false);
+        const engine = new QuizEngine(cfg, { geo: geo as never, rng: seededRng(minutes) });
+        expect(engine.clock).toBe(true);
+        expect(engine.survival).toBe(false);
+        expect(engine.total).toBe(CLOCK_MAX_PER_MINUTE * minutes);
+        expect(engine.fiftyLeft).toBe(0);
+        expect(engine.hintLeft).toBe(0);
+        // Same countries as an everyday Hard game.
+        const everyday = new QuizEngine(prefs({ mode, level: 'hard' }), { geo: geo as never });
+        expect(engine.pool.map((e) => e.code).sort()).toEqual(everyday.pool.map((e) => e.code).sort());
       }
-      // The everyday Easy game on the same continent is much smaller.
-      expect(questionPool({ era: 'today', level: 'easy', region, kinds: ['map'] }).length).toBeLessThan(everyone.length);
     }
   });
 
-  it('a long One Continent game asks about each country once before repeating', () => {
-    for (const region of CONTINENT_GAMES) {
-      const { engine, seen } = playThrough(prefs({ mode: 'mix', level: 'easy', region, advanced: 'continent', length: 30 }), 11, () => true);
-      expect(engine.pool.length).toBe(MODERN.filter((e) => e.continent === region).length);
-      expect(new Set(seen).size).toBe(30);
-      expect(seen.every((code) => BY_CODE.get(code)!.continent === region)).toBe(true);
-      expect(seen.some((code) => BY_CODE.get(code)!.tier === 3)).toBe(true);
+  it('a Beat the Clock run keeps going after wrong answers and never runs out of questions', () => {
+    const engine = new QuizEngine(clockPrefs('flag', 1), { geo: geo as never, rng: seededRng(5) });
+    for (let i = 0; i < 60; i++) {
+      const q = engine.next()!;
+      expect(q).toBeTruthy();
+      const pick = i % 3 === 0 ? q.choices.find((c) => c !== q.answer)! : q.answer;
+      engine.answer(pick, 800, 0);
     }
+    expect(engine.isOver).toBe(false);
+    expect(engine.correct).toBe(40);
+  });
+
+  it('Beat the Clock stars grow with the length of the run', () => {
+    expect(starsFor(4, 4, false, 1)).toBe(0);
+    expect(starsFor(5, 9, false, 1)).toBe(1);
+    expect(starsFor(10, 30, false, 1)).toBe(2);
+    expect(starsFor(15, 15, false, 1)).toBe(3);
+    expect(starsFor(15, 15, false, 3)).toBe(1);
+    expect(starsFor(45, 50, false, 3)).toBe(3);
+    expect(starsFor(74, 80, false, 5)).toBe(2);
   });
 
   it('maps only turn at the Hard level, in games that show a map', () => {
@@ -206,6 +225,13 @@ describe('Pin Drop', () => {
     expect(spins(prefs({ advanced: 'pin', level: 'hard', mode: 'map', spin: true }))).toBe(false);
     expect(boardKey(prefs({ advanced: 'pin' }))).not.toBe(boardKey(prefs({})));
     expect(boardKey(prefs({ advanced: 'continent' }))).toBe(boardKey(prefs({})));
+    // Each Beat the Clock length has its own board for each game, whatever else is set.
+    const clock = (mode: 'map' | 'flag', minutes: 1 | 3 | 5) => boardKey(clockPrefs(mode, minutes));
+    expect(new Set([clock('map', 1), clock('map', 3), clock('map', 5), clock('flag', 1)]).size).toBe(4);
+    expect(clock('map', 1)).not.toBe(boardKey(prefs({ level: 'hard' })));
+    expect(boardKey({ ...clockPrefs('map', 3), level: 'easy', length: 30 })).toBe(clock('map', 3));
+    expect(boardKey(boardFor('flag', 'easy', '5m'))).toBe(clock('flag', 5));
+    expect(boardKey(boardFor('map', 'medium', 20))).toBe(boardKey(prefs({ level: 'medium', length: 20 })));
   });
 
   it('measures and rounds distances', () => {

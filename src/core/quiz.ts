@@ -58,6 +58,14 @@ export const CHOICES: Record<Level, number> = { easy: 3, medium: 4, hard: 4 };
 export const LEVEL_MULT: Record<Level, number> = { easy: 1, medium: 1.5, hard: 2 };
 export const SURVIVAL_LIVES = 3;
 export const MAX_SURVIVAL_QUESTIONS = 150;
+/**
+ * Beat the Clock: the most questions a run may hold. The game waits at least 0.45 s between
+ * questions, so nobody gets near it; the world scoreboard refuses runs with more answers.
+ * (5 minutes x 100 answers x 400 points = 200,000, the most a score can be.)
+ */
+export const CLOCK_MAX_PER_MINUTE = 100;
+/** Beat the Clock stars: right answers per minute for one, two and three stars. */
+export const CLOCK_STARS_PER_MINUTE = [5, 10, 15] as const;
 
 const LOOKALIKE_INDEX = new Map<string, Set<string>>();
 for (const group of FLAG_LOOKALIKES) {
@@ -118,7 +126,8 @@ export function seededRng(seed: number): () => number {
   };
 }
 
-export function starsFor(correct: number, total: number, survival: boolean): number {
+export function starsFor(correct: number, total: number, survival: boolean, minutes = 0): number {
+  if (minutes > 0) return CLOCK_STARS_PER_MINUTE.filter((n) => correct >= n * minutes).length;
   if (survival) return correct >= 20 ? 3 : correct >= 10 ? 2 : correct >= 4 ? 1 : 0;
   if (total === 0) return 0;
   const pct = correct / total;
@@ -148,6 +157,8 @@ export class QuizEngine {
   readonly cfg: GamePrefs;
   readonly pool: Entity[];
   readonly survival: boolean;
+  /** Beat the Clock: no question limit and no lifelines; the game screen stops it when time is up. */
+  readonly clock: boolean;
   readonly total: number;
   readonly choiceCount: number;
   score = 0;
@@ -177,15 +188,16 @@ export class QuizEngine {
     this.rng = opts.rng ?? Math.random;
     this.geo = opts.geo;
     this.stats = opts.stats ?? {};
-    this.survival = cfg.length === 'survival';
-    this.total = cfg.length === 'survival' ? MAX_SURVIVAL_QUESTIONS : cfg.length;
+    this.clock = cfg.advanced === 'clock';
+    this.survival = !this.clock && cfg.length === 'survival';
+    this.total = this.clock ? CLOCK_MAX_PER_MINUTE * (cfg.minutes ?? 1) : cfg.length === 'survival' ? MAX_SURVIVAL_QUESTIONS : cfg.length;
     this.lives = this.survival ? SURVIVAL_LIVES : Infinity;
     this.choiceCount = CHOICES[cfg.level];
     const pin = cfg.advanced === 'pin';
     const kinds: ('map' | 'flag')[] = pin || cfg.mode === 'map' ? ['map'] : cfg.mode === 'mix' ? ['map', 'flag'] : ['flag'];
     // Pin Drop: the same countries as an everyday game at this level, anywhere in the world.
-    this.pool = questionPool({ era: cfg.era, level: cfg.level, region: pin ? 'world' : cfg.region, kinds, all: cfg.advanced === 'continent' });
-    const lifelines = opts.lifelines ?? true;
+    this.pool = questionPool({ era: cfg.era, level: cfg.level, region: pin ? 'world' : cfg.region, kinds });
+    const lifelines = (opts.lifelines ?? true) && !this.clock;
     this.fiftyLeft = lifelines ? (this.survival ? 2 : 1) : 0;
     this.hintLeft = lifelines ? (this.survival ? 3 : 2) : 0;
   }
@@ -474,6 +486,6 @@ export class QuizEngine {
   }
 
   get stars(): number {
-    return starsFor(this.correct, this.records.length, this.survival);
+    return starsFor(this.correct, this.records.length, this.survival, this.clock ? this.cfg.minutes ?? 1 : 0);
   }
 }

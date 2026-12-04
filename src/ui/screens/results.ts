@@ -65,6 +65,7 @@ export function resultsScreen(params: {
   const chips = h(
     'div',
     { class: 'result-chips' },
+    prefs.advanced === 'clock' ? h('span', { class: 'chip' }, `⏱️ ${prefs.minutes ?? 1} min`) : null,
     h('span', { class: 'chip' }, `✅ ${summary.correct}${summary.survival ? '' : ` of ${summary.total}`} right`),
     h('span', { class: 'chip' }, `🔥 Best streak ${summary.bestStreak}`),
     summary.newStamps ? h('span', { class: 'chip' }, `🛂 +${summary.newStamps} stamps`) : null,

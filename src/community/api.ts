@@ -1,8 +1,8 @@
 // Everything the app asks the community database for. The Supabase client is loaded only when
 // it is first needed, so players who never open the community pay nothing for it.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Length, Level, Mode, Player, ScoreEntry } from '../core/store';
-import { store } from '../core/store';
+import type { BoardLength, Level, Mode, Player, ScoreEntry } from '../core/store';
+import { clockLength, store } from '../core/store';
 import { SUPABASE_KEY, SUPABASE_URL, communityReady } from './config';
 import type { NickParts } from './names';
 
@@ -142,7 +142,8 @@ export async function submitScore(player: Player, e: ScoreEntry): Promise<void> 
     p_explorer: player.cloud.explorerId,
     p_mode: e.mode,
     p_level: e.level,
-    p_length: String(e.length),
+    // Beat the Clock runs have boards of their own: '1m', '3m' and '5m'.
+    p_length: e.advanced === 'clock' ? clockLength(e.minutes ?? 1) : String(e.length),
     p_era: e.era,
     p_timer: e.timer,
     p_region: e.region,
@@ -168,7 +169,7 @@ export function afterGame(player: Player, entry: ScoreEntry): Promise<boolean> {
   })();
 }
 
-export function leaderboard(board: { mode: Mode; level: Level; length: Length }, period: 'week' | 'all', clubId: string | null): Promise<BoardRow[]> {
+export function leaderboard(board: { mode: Mode; level: Level; length: BoardLength }, period: 'week' | 'all', clubId: string | null): Promise<BoardRow[]> {
   return rpc<BoardRow[]>('gh_leaderboard', {
     p_mode: board.mode,
     p_level: board.level,

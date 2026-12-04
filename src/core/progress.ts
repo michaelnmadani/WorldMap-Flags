@@ -92,6 +92,7 @@ export function finishGame(player: Player, engine: QuizEngine, newStampCount: nu
     timer: cfg.timer,
     region: cfg.region,
     ...(cfg.advanced ? { advanced: cfg.advanced } : {}),
+    ...(cfg.advanced === 'clock' ? { minutes: cfg.minutes ?? 1 } : {}),
     ...(spins(cfg) ? { spin: true } : {}),
     score: engine.score,
     correct: engine.correct,

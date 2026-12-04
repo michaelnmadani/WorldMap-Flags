@@ -16,21 +16,44 @@ export interface GamePrefs {
   timer: TimerSetting;
   region: Region;
   /**
-   * Advanced mode. 'continent': every country of `region`, whatever the level.
-   * 'pin': Pin Drop, where a pin lands somewhere and the distance to a mystery country is given.
+   * A challenge. 'pin': Pin Drop, where a pin lands somewhere and the distance to a mystery
+   * country is given. 'clock': Beat the Clock, as many answers as possible in `minutes`.
+   * ('continent', every country of one continent, was retired; old scores may still carry it.)
    */
   advanced?: Advanced;
+  /** Beat the Clock: how long the run lasts. */
+  minutes?: ClockMinutes;
   /** Hard level only: each map question is turned, so north is not at the top. */
   spin?: boolean;
 }
 
-export type Advanced = 'continent' | 'pin';
-/** The continents offered by the "One Continent" advanced mode. */
-export const CONTINENT_GAMES = ['Europe', 'Africa', 'Asia'] as const satisfies readonly Region[];
+export type Advanced = 'continent' | 'pin' | 'clock';
+
+/** Beat the Clock: the run lengths, and the games it can be played with (always at Hard). */
+export type ClockMinutes = 1 | 3 | 5;
+export const CLOCK_MINUTES: readonly ClockMinutes[] = [1, 3, 5];
+export type ClockMode = 'map' | 'flag';
+export const CLOCK_MODES: readonly ClockMode[] = ['map', 'flag'];
+/** How a Beat the Clock board is named on the world scoreboard, e.g. '3m'. */
+export type ClockLength = `${ClockMinutes}m`;
+export type BoardLength = Length | ClockLength;
+
+export function clockLength(minutes: ClockMinutes): ClockLength {
+  return `${minutes}m`;
+}
+
+export function isClockLength(l: BoardLength): l is ClockLength {
+  return typeof l === 'string' && l.endsWith('m');
+}
+
+/** The settings of a Beat the Clock run: Hard, today's countries, the whole world. */
+export function clockPrefs(mode: ClockMode, minutes: ClockMinutes): GamePrefs {
+  return { mode, level: 'hard', era: 'today', length: 10, timer: 0, region: 'world', advanced: 'clock', minutes };
+}
 
 /** True when this game turns its maps (only ever at the Hard level, and only with map questions). */
 export function spins(prefs: Pick<GamePrefs, 'level' | 'mode' | 'spin' | 'advanced'>): boolean {
-  if (prefs.advanced === 'pin') return false;
+  if (prefs.advanced === 'pin' || prefs.advanced === 'clock') return false;
   return !!prefs.spin && prefs.level === 'hard' && (prefs.mode === 'map' || prefs.mode === 'mix');
 }
 
@@ -122,6 +145,7 @@ export interface ScoreEntry {
   timer: TimerSetting;
   region: Region;
   advanced?: Advanced;
+  minutes?: ClockMinutes;
   spin?: boolean;
   score: number;
   correct: number;
@@ -370,11 +394,19 @@ class Store {
   }
 }
 
-export type BoardKey = Pick<ScoreEntry, 'mode' | 'level' | 'length' | 'advanced'>;
+export type BoardKey = Pick<ScoreEntry, 'mode' | 'level' | 'length' | 'advanced' | 'minutes'>;
 
-/** Pin Drop is a game of its own, so it has its own scoreboards. */
+/** Pin Drop and Beat the Clock are games of their own, so they have their own scoreboards. */
 export function boardKey(s: BoardKey): string {
+  if (s.advanced === 'clock') return `${s.mode}|hard|${clockLength(s.minutes ?? 1)}`;
   return `${s.advanced === 'pin' ? 'pin' : s.mode}|${s.level}|${s.length}`;
+}
+
+/** The board a score list shows: an everyday game, Pin Drop, or a Beat the Clock run. */
+export function boardFor(mode: Mode | 'pin', level: Level, length: BoardLength): BoardKey {
+  if (isClockLength(length)) return { mode: mode === 'pin' ? 'map' : mode, level: 'hard', length: 10, advanced: 'clock', minutes: Number(length.slice(0, -1)) as ClockMinutes };
+  if (mode === 'pin') return { mode: 'map', advanced: 'pin', level, length };
+  return { mode, level, length };
 }
 
 export function boardScores(scores: ScoreEntry[], key: BoardKey): ScoreEntry[] {

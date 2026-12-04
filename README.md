@@ -25,7 +25,7 @@ and reads out a fun fact about every country.
 Czechoslovakia, the Ottoman Empire, Austria-Hungary, the Kingdom of Hawaii, the Republic of Texas,
 Persia, Zaire and the 13-star US flag. Their shapes are drawn on the globe from historical borders.
 
-**Other options**
+**Other options** (all shown on the game's setup screen, with **Let's fly!** right after the level)
 
 - **Regions**: play the whole world, or just Africa, the Americas, Asia, Europe or Oceania.
 - **Game length**: 10, 20 or 30 questions, or ❤️❤️❤️ **Survival** (keep going until you've made 3 mistakes).
@@ -33,13 +33,14 @@ Persia, Zaire and the 13-star US flag. Their shapes are drawn on the globe from 
 - **Helpers**: one ✂️ 50:50 and two 💡 hints per game.
 - **Scoring**: points, streak bonuses 🔥, difficulty multipliers and 1–3 stars per game.
 
-**Advanced modes** (🎓 on the home screen)
+**Challenges** (🎯 on the home screen)
 
-- 🧭 **One Continent**: a game on just Europe, Africa or Asia, with *every* country there in the
-  pool whatever the level (46, 54 and 48 countries), including the small ones an everyday Easy game
-  leaves out. Pick the kind of game (Map, Flag, Finder or Mix) on the same screen. This is different
-  from the **Regions** option above, which narrows an ordinary game to one region but still only
-  uses the countries that belong to the chosen level.
+- ⏱️ **Beat the Clock**: a 1, 3 or 5 minute run of the Map Quiz or the Flag Quiz, always at the
+  **Hard** level with all 197 countries. There are no fun facts, helpers or Next button: after a 3-2-1
+  countdown each answer leads straight to the next question, and you answer as many as you can before
+  time runs out (wrong answers just cost time and your streak). Stars come at 5, 10 and 15 right
+  answers a minute. Each game and length has its own high-score board, here and on the community's
+  world board.
 - 📍 **Pin Drop**: a pin lands somewhere in the world and the game says how far away the mystery
   country is, in km and miles ("Which country is 2,400 km from the pin?"). A dashed ring on the
   globe shows that distance all round the pin, and exactly one of the answers sits on it. The

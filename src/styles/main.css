@@ -937,6 +937,10 @@ img {
 .seg-wrap .seg-btn {
   flex: 1 1 30%;
 }
+/* Score filters: four lengths on the first row, the three Beat the Clock runs below. */
+.seg-lengths .seg-btn {
+  flex: 1 1 22%;
+}
 .seg-small .seg-btn {
   min-height: 40px;
   flex-direction: row;
@@ -956,15 +960,11 @@ img {
   margin: 0 0 6px 4px;
   color: var(--ink);
 }
+/* "Let's fly!" sits right under the level, so a game can start with one tap. */
 .setup-go {
-  position: sticky;
-  bottom: calc(-28px - var(--safe-bottom));
   display: flex;
   justify-content: center;
-  padding: 14px 0 calc(28px + var(--safe-bottom));
-  margin-bottom: calc(-28px - var(--safe-bottom));
-  background: linear-gradient(180deg, rgba(196, 236, 255, 0) 0%, rgba(196, 236, 255, 0.95) 35%);
-  z-index: 2;
+  margin: 4px 0 16px;
 }
 .btn-go {
   width: min(100%, 360px);
@@ -2676,44 +2676,6 @@ html.reduce-motion *::after {
   text-shadow: none;
 }
 
-/* Setup: extra options tucked away. */
-.more-btn {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  text-align: left;
-  background: rgba(255, 255, 255, 0.8);
-  border-radius: 18px;
-  padding: 10px 14px;
-  margin-bottom: 12px;
-  box-shadow: 0 3px 0 rgba(27, 42, 107, 0.14);
-}
-.more-text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.more-title {
-  font-family: var(--font-fun);
-  font-weight: 600;
-  font-size: 1.1rem;
-}
-.more-summary {
-  font-weight: 800;
-  font-size: 0.82rem;
-  opacity: 0.7;
-}
-.more-chevron svg {
-  display: block;
-  width: 22px;
-  height: 22px;
-  transition: transform 0.2s;
-}
-.more-btn.open .more-chevron svg {
-  transform: rotate(180deg);
-}
 
 /* Game: the globe is seen through a round lens, so it always reads as a globe. */
 .game-stage .globe-slot {
@@ -2852,8 +2814,7 @@ html.reduce-motion *::after {
   .player-card:hover,
   .stamp-tile:hover,
   .sticker:hover,
-  .seg-btn:hover,
-  .more-btn:hover {
+  .seg-btn:hover {
     filter: brightness(1.05);
   }
   .choice:not(:disabled):hover {
@@ -3177,29 +3138,32 @@ html.reduce-motion *::after {
   font-size: 0.95rem;
   opacity: 0.8;
 }
-.continent-grid {
+.clock-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
   margin-top: 12px;
 }
-.continent-tile {
+.clock-tile {
   align-items: center;
   justify-content: center;
   text-align: center;
   padding: 12px 6px;
-  min-height: 132px;
+  min-height: 120px;
   border-radius: 22px;
 }
-.continent-tile .mode-icon {
-  font-size: 2.6rem;
+.clock-tile .mode-icon {
+  font-size: 2.2rem;
 }
-.continent-tile .mode-title {
+.clock-tile .mode-title {
   font-size: 1.15rem;
 }
-.continent-tile .mode-sub {
+.clock-tile .mode-sub {
   display: block;
   font-size: 0.78rem;
+}
+.clock-card .seg {
+  margin-top: 10px;
 }
 .advanced-tip {
   display: flex;
@@ -3357,4 +3321,32 @@ html.reduce-motion *::after {
 }
 .reduce-motion .update-gate.busy .update-icon {
   animation: none;
+}
+
+/* ================================================================ Beat the Clock */
+.timer-num.clock {
+  min-width: 56px;
+  font-variant-numeric: tabular-nums;
+}
+.clock-banner {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-fun);
+  font-weight: 700;
+  font-size: clamp(4rem, 22vw, 8rem);
+  color: #fff;
+  text-shadow: 0 4px 0 rgba(27, 42, 107, 0.35), 0 0 24px rgba(27, 42, 107, 0.3);
+  pointer-events: none;
+}
+.clock-banner.go {
+  color: #ffd43b;
+}
+.clock-banner.end {
+  font-size: clamp(2.4rem, 11vw, 4rem);
+  background: rgba(27, 42, 107, 0.35);
+  border-radius: 24px;
+  pointer-events: auto;
 }

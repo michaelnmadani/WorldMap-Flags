@@ -42,7 +42,7 @@ export function homeScreen(params: { greet?: boolean }): Screen {
 
   const tiles = h('div', { class: 'mode-grid' });
   for (const m of MODES) {
-    const best = Math.max(0, ...store.data.scores.filter((x) => x.playerId === player.id && x.mode === m.mode && x.advanced !== 'pin').map((x) => x.score));
+    const best = Math.max(0, ...store.data.scores.filter((x) => x.playerId === player.id && x.mode === m.mode && x.advanced !== 'pin' && x.advanced !== 'clock').map((x) => x.score));
     const t = h(
       'button',
       { class: 'mode-tile', type: 'button', style: { '--tile': m.color } as Partial<CSSStyleDeclaration> },
@@ -70,8 +70,8 @@ export function homeScreen(params: { greet?: boolean }): Screen {
   const advancedBtn = h(
     'button',
     { class: 'home-link advanced-tile', type: 'button' },
-    h('span', { class: 'mini-icon', 'aria-hidden': 'true' }, '🎓'),
-    h('span', { class: 'home-link-text' }, h('b', null, 'Advanced'), h('span', null, 'Extra challenges for experts')),
+    h('span', { class: 'mini-icon', 'aria-hidden': 'true' }, '🎯'),
+    h('span', { class: 'home-link-text' }, h('b', null, 'Challenges'), h('span', null, 'Beat the Clock and Pin Drop')),
     h('span', { class: 'tile-chevron', 'aria-hidden': 'true' }, '›'),
   );
   onTap(advancedBtn, () => {

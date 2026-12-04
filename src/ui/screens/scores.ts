@@ -1,7 +1,7 @@
 import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator } from '../../audio/voice';
-import { boardScores, store, type GamePrefs, type Length, type Level, type Mode } from '../../core/store';
+import { boardFor, boardScores, clockLength, isClockLength, store, type BoardLength, type GamePrefs, type Level, type Mode } from '../../core/store';
 import { app, type Screen } from '../app';
 import { avatarBadge, iconButton, segmented, stars } from '../components';
 import { formatNumber, h } from '../dom';
@@ -14,13 +14,20 @@ export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
   // Pin Drop has boards of its own, next to the four everyday games.
   let mode: Mode | 'pin' = start?.advanced === 'pin' ? 'pin' : start?.mode ?? 'map';
   let level: Level = start?.level ?? 'easy';
-  let length: Length = start?.length ?? 10;
+  // Beat the Clock boards are picked as a length: 1, 3 or 5 minutes (always Hard).
+  let length: BoardLength = start?.advanced === 'clock' ? clockLength(start.minutes ?? 1) : start?.length ?? 10;
   const list = h('div', { class: 'score-list' });
+  const levelWrap = h('div', { class: 'filter-wrap' });
 
   const render = () => {
-    const board = mode === 'pin' ? { mode: 'map' as Mode, advanced: 'pin' as const, level, length } : { mode, level, length };
-    const rows = boardScores(store.data.scores, board).slice(0, 10);
+    const clock = isClockLength(length);
+    levelWrap.classList.toggle('hidden', clock);
     list.replaceChildren();
+    if (clock && mode !== 'map' && mode !== 'flag') {
+      list.appendChild(h('div', { class: 'empty' }, h('div', { class: 'empty-icon' }, '⏱️'), 'Beat the Clock is played with Maps and Flags.'));
+      return;
+    }
+    const rows = boardScores(store.data.scores, boardFor(mode, level, length)).slice(0, 10);
     if (!rows.length) {
       list.appendChild(h('div', { class: 'empty' }, h('div', { class: 'empty-icon' }, '🎈'), 'No scores here yet. Be the first!'));
       return;
@@ -28,7 +35,7 @@ export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
     rows.forEach((s, i) => {
       const medal = ['🥇', '🥈', '🥉'][i] ?? `${i + 1}`;
       const d = new Date(s.date);
-      const where = s.advanced === 'continent' ? `🎓 All of ${s.region}` : s.region !== 'world' ? s.region : '';
+      const where = s.advanced === 'continent' ? `🎓 All of ${s.region}` : s.advanced === 'clock' ? '' : s.region !== 'world' ? s.region : '';
       const extra = [ERA_ICON[s.era], s.timer ? `⏱️${s.timer}s` : '', where, s.spin ? '🔄' : ''].filter(Boolean).join(' ');
       list.appendChild(
         h(
@@ -76,19 +83,23 @@ export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
     },
     { name: 'Level' },
   );
-  const lengthSeg = segmented<Length>(
+  levelWrap.appendChild(levelSeg);
+  const lengthSeg = segmented<BoardLength>(
     [
       { value: 10, label: '10' },
       { value: 20, label: '20' },
       { value: 30, label: '30' },
       { value: 'survival', label: '❤️ Survival' },
+      { value: '1m', label: '⏱️ 1 min' },
+      { value: '3m', label: '⏱️ 3 min' },
+      { value: '5m', label: '⏱️ 5 min' },
     ],
     length,
     (v) => {
       length = v;
       render();
     },
-    { name: 'Length' },
+    { name: 'Length', class: 'seg-wrap seg-lengths' },
   );
   render();
 
@@ -96,7 +107,7 @@ export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
     'div',
     null,
     h('header', { class: 'topbar' }, iconButton(ICONS.back, 'Back', () => app.back()), h('h1', { class: 'topbar-title' }, '🏆 High Scores'), h('div', { class: 'spacer' })),
-    h('div', { class: 'scroll scores' }, h('div', { class: 'filters' }, modeSeg, levelSeg, lengthSeg), list),
+    h('div', { class: 'scroll scores' }, h('div', { class: 'filters' }, modeSeg, levelWrap, lengthSeg), list),
   );
   return {
     el,

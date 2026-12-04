@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LEVEL_MULT, MAX_SURVIVAL_QUESTIONS, pointsFor } from '../../src/core/quiz';
+import { CLOCK_MAX_PER_MINUTE, LEVEL_MULT, MAX_SURVIVAL_QUESTIONS, pointsFor } from '../../src/core/quiz';
+import { CLOCK_MINUTES, clockLength } from '../../src/core/store';
 import { ADJECTIVES, ANIMALS, AVATARS, clubName, nickname, randomNick } from '../../src/community/names';
 
 const sql = readdirSync('supabase/migrations')
@@ -65,7 +66,19 @@ describe('score limits', () => {
     }
     expect(LEVEL_MULT).toEqual({ easy: 1, medium: 1.5, hard: 2 });
     expect(MAX_SURVIVAL_QUESTIONS).toBe(150);
-    expect(sql).toContain("(200 + (case when p_timer > 0 then 50 else 0 end))");
-    expect(sql).toContain("when p_length = 'survival' then 150");
+    // The newest version of the function is the one the database runs.
+    const submit = sql.split('create or replace function public.gh_submit_score(').at(-1)!.split('end $$')[0];
+    expect(submit).toContain("(200 + (case when p_timer > 0 then 50 else 0 end))");
+    expect(submit).toContain(`when 'survival' then ${MAX_SURVIVAL_QUESTIONS}`);
+    for (const m of CLOCK_MINUTES) expect(submit).toContain(`when '${clockLength(m)}' then ${CLOCK_MAX_PER_MINUTE * m}`);
+    // The longest Beat the Clock run, all right at the top streak, still fits the score column.
+    const most = CLOCK_MAX_PER_MINUTE * Math.max(...CLOCK_MINUTES) * 200 * LEVEL_MULT.hard;
+    expect(sql).toContain(`score int not null check (score between 1 and ${most})`);
+  });
+
+  it('accept every Beat the Clock board', () => {
+    const check = sql.split('gh_scores_length_check').at(-1)!;
+    for (const m of CLOCK_MINUTES) expect(check).toContain(`'${clockLength(m)}'`);
+    expect(check).toContain("'survival'");
   });
 });

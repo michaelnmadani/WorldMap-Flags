@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // Tap like a finger would (Playwright waits for the button to stop animating and scrolls
-// it out from under the sticky "Let's fly!" bar), then let the screen transition finish.
+// it into view), then let the screen transition finish.
 const tap = async (page: Page, selector: string) => {
   await page.locator(selector).first().click();
   await page.waitForTimeout(400);
@@ -50,7 +50,6 @@ test('flag quiz with a timer, history mode and lifelines', async ({ page }) => {
   await newPlayer(page, 'Leo');
   await tap(page, 'text=Flag Quiz');
   await tap(page, '.seg-btn:has-text("Medium")');
-  await tap(page, '.more-btn');
   await tap(page, '.seg-btn:has-text("Both")');
   await tap(page, '.seg-btn:has-text("20s")');
   await tap(page, "text=Let's fly!");
@@ -68,7 +67,6 @@ test('flag quiz with a timer, history mode and lifelines', async ({ page }) => {
 test('the timer runs out and counts as a miss', async ({ page }) => {
   await newPlayer(page, 'Zoe');
   await tap(page, 'text=Flag Finder');
-  await tap(page, '.more-btn');
   await tap(page, '.seg-btn:has-text("7s")');
   await tap(page, "text=Let's fly!");
   await page.waitForSelector('.choice:not([disabled])');
@@ -226,33 +224,54 @@ test('a double-tap does not press what appears on the next screen', async ({ pag
   await expect(page.locator('.sheet-backdrop')).toHaveCount(0);
 });
 
-test('advanced modes: a One Continent game on Europe', async ({ page }) => {
+test('every setting shows at once, with "Let\'s fly!" after "How hard?"', async ({ page }) => {
   await newPlayer(page, 'Ada');
-  await tap(page, '.advanced-tile');
-  await expect(page.locator('.continent-tile')).toHaveCount(3);
-  await expect(page.locator('.continent-tile').nth(0)).toContainText('Europe');
-  await expect(page.locator('.continent-tile').nth(1)).toContainText('Africa');
-  await expect(page.locator('.continent-tile').nth(2)).toContainText('Asia');
-  await tap(page, '.continent-tile:has-text("Europe")');
-  await expect(page.locator('.topbar-title')).toContainText('Europe');
-  await expect(page.locator('.setup-note')).toContainText('All 46 countries in Europe');
-  // The kind of game is picked here; the everyday "Where?" picker is not offered.
-  await tap(page, '.seg-btn:has-text("Flag")');
-  await tap(page, '.more-btn');
-  await expect(page.locator('.setup-section:has-text("Where?")')).toHaveCount(0);
-  await tap(page, "text=Let's fly!");
-  await page.waitForSelector('.choice:not([disabled])');
-  await expect(page.locator('.flag-card img')).toBeVisible();
-  await playQuestions(page, 10);
-  await expect(page.locator('.screen-results')).toBeVisible();
-  await tap(page, 'text=High scores');
-  await expect(page.locator('.score-row')).toContainText('All of Europe');
-
-  // An everyday game afterwards still covers the whole world.
-  await tap(page, '[aria-label=Back]');
-  await tap(page, 'text=Home');
+  await expect(page.locator('.advanced-tile')).toContainText('Challenges');
   await tap(page, 'text=Map Quiz');
-  await expect(page.locator('.more-summary')).toContainText('World');
+  await expect(page.locator('.more-btn')).toHaveCount(0);
+  const top = async (sel: string) => (await page.locator(sel).first().boundingBox())!.y;
+  const hard = await top('.setup-section:has-text("How hard?")');
+  const go = await top('.setup-go');
+  const from = await top('.setup-section:has-text("Countries from")');
+  expect(hard).toBeLessThan(go);
+  expect(go).toBeLessThan(from);
+  for (const name of ['Where?', 'How long?', 'Timer']) await expect(page.locator(`.setup-section:has-text("${name}")`)).toHaveCount(1);
+});
+
+test('Beat the Clock: as many as you can in a minute, then the score goes on its own board', async ({ page }) => {
+  await page.clock.install();
+  await newPlayer(page, 'Bea');
+  await tap(page, '.advanced-tile');
+  await expect(page.locator('.topbar-title')).toContainText('Challenges');
+  await expect(page.locator('.continent-tile')).toHaveCount(0);
+  await expect(page.locator('.clock-tile')).toHaveCount(3);
+  await tap(page, '.clock-card .seg-btn:has-text("Flags")');
+  await tap(page, '.clock-tile:has-text("1 min")');
+
+  // 3, 2, 1, Go! Then the minute starts.
+  await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
+  await expect(page.locator('.timer-num.clock')).toHaveText(/^(1:00|0:5\d)$/);
+  await expect(page.locator('.lifeline')).toHaveCount(0);
+  // No fun facts between questions: the next one comes straight away.
+  for (let i = 0; i < 4; i++) {
+    const before = await page.locator('.flag-card img').getAttribute('src');
+    await page.locator('.choice:not([disabled])').first().click({ force: true });
+    await expect(page.locator('.feedback.show')).toHaveCount(0);
+    await expect(page.locator('.flag-card img')).not.toHaveAttribute('src', before!);
+    await page.waitForSelector('.choice:not([disabled])', { timeout: 5_000 });
+  }
+  await page.clock.fastForward('01:00');
+  await expect(page.locator('.clock-banner')).toContainText("Time's up!");
+  await expect(page.locator('.screen-results')).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator('.result-chips')).toContainText('1 min');
+  await expect(page.locator('.result-chips')).toContainText(/\d+ right/);
+
+  await tap(page, 'text=High scores');
+  await expect(page.locator('.seg-btn.on:has-text("1 min")')).toBeVisible();
+  await expect(page.locator('.score-row')).toHaveCount(1);
+  // Not on the everyday Flag Quiz board.
+  await tap(page, '.seg-btn:has-text("10")');
+  await expect(page.locator('.score-row')).toHaveCount(0);
 });
 
 test('hard level: "Rotate the map" turns each map, then shows the answer the right way up', async ({ page }) => {
