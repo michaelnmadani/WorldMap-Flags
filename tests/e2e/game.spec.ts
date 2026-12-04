@@ -251,11 +251,14 @@ test('Beat the Clock: as many as you can in a minute, then the score goes on its
   // 3, 2, 1, Go! Then the minute starts.
   await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
   await expect(page.locator('.timer-num.clock')).toHaveText(/^(1:00|0:5\d)$/);
-  await expect(page.locator('.lifeline')).toHaveCount(0);
+  await expect(page.locator('.lifeline')).toHaveCount(2);
+  await expect(page.locator('.lifelines')).toBeHidden();
   // No fun facts between questions: the next one comes straight away.
   for (let i = 0; i < 4; i++) {
     const before = await page.locator('.flag-card img').getAttribute('src');
-    await page.locator('.choice:not([disabled])').first().click({ force: true });
+    // Answer right: the flag's file is named after the country's code.
+    const code = before!.match(/flags\/([a-z0-9-]+)\.svg/)![1].toUpperCase();
+    await page.locator(`.choice[data-code="${code}"]`).click({ force: true });
     await expect(page.locator('.feedback.show')).toHaveCount(0);
     await expect(page.locator('.flag-card img')).not.toHaveAttribute('src', before!);
     await page.waitForSelector('.choice:not([disabled])', { timeout: 5_000 });
