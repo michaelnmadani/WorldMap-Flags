@@ -66,6 +66,13 @@ class App {
     return this.currentName;
   }
 
+  private watchers: ((name: ScreenName) => void)[] = [];
+
+  /** Called every time a screen opens. */
+  onScreen(cb: (name: ScreenName) => void): void {
+    this.watchers.push(cb);
+  }
+
   go(name: ScreenName, params?: unknown, opts: { back?: boolean; replace?: boolean } = {}): void {
     const factory = this.factories.get(name);
     if (!factory) throw new Error(`unknown screen ${name}`);
@@ -100,6 +107,7 @@ class App {
     requestAnimationFrame(() => {
       if (this.current === screen) screen.enter?.();
     });
+    for (const cb of this.watchers) cb(name);
   }
 
   private lastParams: unknown;

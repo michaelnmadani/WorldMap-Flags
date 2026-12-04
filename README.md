@@ -90,6 +90,13 @@ Globe Hopper is a *Progressive Web App*. Installing it needs no App Store, Mac o
 
 > No sound? Check the silent switch (or Action button) on the side of the iPhone.
 
+### Updates
+
+The installed app updates itself. It looks for a new version when it is launched and every time it
+is brought back to the front (phones keep an installed app alive in the background for days), downloads
+it quietly, and switches over the next time the splash or home screen is showing, never in the middle
+of a game. Players, scores and stamps are kept.
+
 ### Hosting it for free with GitHub Pages
 
 1. On GitHub, open the repository → **Settings → Pages** → under *Build and deployment* choose **GitHub Actions**.
