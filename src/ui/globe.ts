@@ -31,6 +31,16 @@ interface Highlight {
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
+/** Keeps a turn within 0-360 degrees. */
+const normalizeRoll = (deg: number) => ((deg % 360) + 360) % 360;
+
+/** A screen drag, as it would be on the same map with north at the top. */
+function unroll(dx: number, dy: number, roll: number): [number, number] {
+  if (!roll) return [dx, dy];
+  const a = (roll * Math.PI) / 180;
+  return [dx * Math.cos(a) - dy * Math.sin(a), dx * Math.sin(a) + dy * Math.cos(a)];
+}
+
 export class Globe {
   readonly el: HTMLDivElement;
   private canvas: HTMLCanvasElement;
@@ -49,7 +59,7 @@ export class Globe {
   private raf = 0;
   private dirty = true;
   private running = false;
-  private flight: { start: number; dur: number; from: [number, number]; to: [number, number]; z0: number; z1: number; resolve: () => void; far: number } | null = null;
+  private flight: { start: number; dur: number; from: [number, number]; to: [number, number]; z0: number; z1: number; r0: number; r1: number; resolve: () => void; far: number } | null = null;
   private pointers = new Map<number, { x: number; y: number }>();
   private drag: { x: number; y: number; t: number; moved: number; rot: [number, number, number]; zoom: number; dist: number } | null = null;
   private velocity: [number, number] = [0, 0];
@@ -149,23 +159,40 @@ export class Globe {
     return Math.max(1, Math.min(level === 'wide' ? 3 : 6, z));
   }
 
-  /** Animate (like a balloon flight) to look at a point. */
-  flyTo(point: [number, number], zoom: number, ms = 1400): Promise<void> {
+  /**
+   * Animate (like a balloon flight) to look at a point. `roll` turns the whole map
+   * around the middle of the view, in degrees (0 = north at the top); left out, the
+   * map keeps the turn it has.
+   */
+  flyTo(point: [number, number], zoom: number, ms = 1400, roll = this.rotation[2]): Promise<void> {
     const from: [number, number] = [-this.rotation[0], -this.rotation[1]];
     const far = Math.min(1, geoDistance(from, point) / Math.PI);
     if (store.settings.reduceMotion) ms = Math.min(ms, 250);
     this.flight?.resolve();
+    // Turn the short way round.
+    const r0 = this.rotation[2];
+    const r1 = r0 + ((((roll - r0) % 360) + 540) % 360) - 180;
     return new Promise((resolve) => {
-      this.flight = { start: performance.now(), dur: ms, from, to: point, z0: this.zoom, z1: zoom, resolve, far };
+      this.flight = { start: performance.now(), dur: ms, from, to: point, z0: this.zoom, z1: zoom, r0, r1, resolve, far };
       this.velocity = [0, 0];
       this.dirty = true;
     });
   }
 
-  jumpTo(point: [number, number], zoom: number): void {
-    this.rotation = [-point[0], -point[1], 0];
+  /** Turn the map where it is (0 = north at the top). */
+  turnTo(roll: number, ms = 700): Promise<void> {
+    return this.flyTo([-this.rotation[0], -this.rotation[1]], this.zoom, ms, roll);
+  }
+
+  jumpTo(point: [number, number], zoom: number, roll = 0): void {
+    this.rotation = [-point[0], -point[1], normalizeRoll(roll)];
     this.zoom = zoom;
     this.dirty = true;
+  }
+
+  /** How far the map is turned, in degrees (0 = north at the top). */
+  get roll(): number {
+    return this.rotation[2];
   }
 
   /** Lon/lat under a screen point (or null when it's off the globe). */
@@ -262,11 +289,14 @@ export class Globe {
       const dy = e.clientY - prev.y;
       this.drag.moved += Math.abs(dx) + Math.abs(dy);
       const k = (180 / Math.PI) / (this.radius * this.zoom);
-      this.rotation[0] += dx * k;
-      this.rotation[1] = Math.max(-85, Math.min(85, this.rotation[1] - dy * k));
+      // On a turned map, "sideways" on the screen is not east-west: un-turn the drag
+      // first so the globe still follows the finger.
+      const [mx, my] = unroll(dx, dy, this.rotation[2]);
+      this.rotation[0] += mx * k;
+      this.rotation[1] = Math.max(-85, Math.min(85, this.rotation[1] - my * k));
       const now = performance.now();
       const dt = Math.max(1, now - this.lastMove);
-      this.velocity = [(dx * k) / dt, (-dy * k) / dt];
+      this.velocity = [(mx * k) / dt, (-my * k) / dt];
       this.lastMove = now;
       this.idleSince = now;
       this.dirty = true;
@@ -333,7 +363,7 @@ export class Globe {
       const e = easeInOut(k);
       const c = geoInterpolate(f.from, f.to)(e);
       const dip = 1 - 0.45 * f.far * Math.sin(Math.PI * k);
-      this.rotation = [-c[0], -c[1], 0];
+      this.rotation = [-c[0], -c[1], k >= 1 ? normalizeRoll(f.r1) : f.r0 + (f.r1 - f.r0) * e];
       this.zoom = (f.z0 + (f.z1 - f.z0) * e) * dip;
       this.dirty = true;
       if (k >= 1) {

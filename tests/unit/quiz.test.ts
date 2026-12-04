@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ALL, BY_CODE, MODERN, HISTORY, conflicts, questionPool, supports } from '../../src/core/entities';
 import { QuizEngine, pointsFor, seededRng, starsFor } from '../../src/core/quiz';
-import type { GamePrefs } from '../../src/core/store';
+import { CONTINENT_GAMES, spins, type GamePrefs } from '../../src/core/store';
 import { allLines, entityLines } from '../../src/audio/lines';
 import { COUNTRIES } from '../../src/data/countries';
 import { HISTORICAL } from '../../src/data/historical';
@@ -113,6 +113,40 @@ describe('question pools', () => {
     const flags = questionPool({ era: 'history', level: 'hard', region: 'world', kinds: ['flag'] });
     expect(flags.every((e) => e.historical && !!e.flag)).toBe(true);
     expect(flags.length).toBe(HISTORY.filter((e) => e.flag).length);
+  });
+});
+
+describe('advanced modes', () => {
+  it('One Continent uses every country there, whatever the level', () => {
+    for (const region of CONTINENT_GAMES) {
+      const everyone = MODERN.filter((e) => e.continent === region);
+      for (const level of ['easy', 'medium', 'hard'] as const) {
+        const pool = questionPool({ era: 'today', level, region, kinds: ['map'], all: true });
+        expect(pool.map((e) => e.code).sort()).toEqual(everyone.map((e) => e.code).sort());
+      }
+      // The everyday Easy game on the same continent is much smaller.
+      expect(questionPool({ era: 'today', level: 'easy', region, kinds: ['map'] }).length).toBeLessThan(everyone.length);
+    }
+  });
+
+  it('a long One Continent game asks about each country once before repeating', () => {
+    for (const region of CONTINENT_GAMES) {
+      const { engine, seen } = playThrough(prefs({ mode: 'mix', level: 'easy', region, advanced: 'continent', length: 30 }), 11, () => true);
+      expect(engine.pool.length).toBe(MODERN.filter((e) => e.continent === region).length);
+      expect(new Set(seen).size).toBe(30);
+      expect(seen.every((code) => BY_CODE.get(code)!.continent === region)).toBe(true);
+      expect(seen.some((code) => BY_CODE.get(code)!.tier === 3)).toBe(true);
+    }
+  });
+
+  it('maps only turn at the Hard level, in games that show a map', () => {
+    expect(spins(prefs({ level: 'hard', mode: 'map', spin: true }))).toBe(true);
+    expect(spins(prefs({ level: 'hard', mode: 'mix', spin: true }))).toBe(true);
+    expect(spins(prefs({ level: 'hard', mode: 'map' }))).toBe(false);
+    expect(spins(prefs({ level: 'medium', mode: 'map', spin: true }))).toBe(false);
+    expect(spins(prefs({ level: 'easy', mode: 'map', spin: true }))).toBe(false);
+    expect(spins(prefs({ level: 'hard', mode: 'flag', spin: true }))).toBe(false);
+    expect(spins(prefs({ level: 'hard', mode: 'finder', spin: true }))).toBe(false);
   });
 });
 

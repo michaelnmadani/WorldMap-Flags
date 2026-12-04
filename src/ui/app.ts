@@ -17,6 +17,7 @@ export type ScreenName =
   | 'players'
   | 'home'
   | 'setup'
+  | 'advanced'
   | 'game'
   | 'results'
   | 'scores'

@@ -122,12 +122,14 @@ export function questionPool(opts: {
   region: Region;
   kinds: ('map' | 'flag')[];
   min?: number;
+  /** Use every tier from the start (the "One Continent" advanced mode). */
+  all?: boolean;
 }): Entity[] {
   const min = opts.min ?? 8;
   const base = ALL.filter(
     (e) => inEra(e, opts.era) && opts.kinds.some((k) => supports(e, k)),
   );
-  let maxTier = LEVEL_TIERS[opts.level];
+  let maxTier = opts.all ? 3 : LEVEL_TIERS[opts.level];
   let pool: Entity[] = [];
   for (;;) {
     pool = base.filter((e) => e.tier <= maxTier && inRegion(e, opts.region));

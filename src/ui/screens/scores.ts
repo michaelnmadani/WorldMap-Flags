@@ -26,7 +26,8 @@ export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
     rows.forEach((s, i) => {
       const medal = ['🥇', '🥈', '🥉'][i] ?? `${i + 1}`;
       const d = new Date(s.date);
-      const extra = [ERA_ICON[s.era], s.timer ? `⏱️${s.timer}s` : '', s.region !== 'world' ? s.region : ''].filter(Boolean).join(' ');
+      const where = s.advanced === 'continent' ? `🎓 All of ${s.region}` : s.region !== 'world' ? s.region : '';
+      const extra = [ERA_ICON[s.era], s.timer ? `⏱️${s.timer}s` : '', where, s.spin ? '🔄' : ''].filter(Boolean).join(' ');
       list.appendChild(
         h(
           'div',

@@ -3010,7 +3010,7 @@ html.reduce-motion *::after {
     margin-bottom: 8px;
   }
   .mini-grid,
-  .community-tile {
+  .home-link {
     margin-top: 8px;
   }
 }
@@ -3031,7 +3031,7 @@ html.reduce-motion *::after {
 }
 
 /* ---------------------------------------------------------------- community */
-.community-tile {
+.home-link {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -3045,7 +3045,7 @@ html.reduce-motion *::after {
   text-align: left;
   font-size: 1.3rem;
 }
-.community-tile-text {
+.home-link-text {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -3053,7 +3053,7 @@ html.reduce-motion *::after {
   font-size: 0.85rem;
   line-height: 1.25;
 }
-.community-tile-text b {
+.home-link-text b {
   font-family: var(--font-fun);
   font-size: 1.05rem;
 }
@@ -3109,4 +3109,119 @@ html.reduce-motion *::after {
 }
 .empty .btn {
   margin-top: 10px;
+}
+
+/* ---------------------------------------------------------------- advanced modes */
+/* Home: Advanced and Community share one row, so nothing is pushed off short screens. */
+.home-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.home-row .home-link {
+  gap: 8px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+.home-row .home-link-text {
+  min-width: 0;
+}
+.home-row .home-link-text span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Phones: half a row is too narrow for a second line, so each tile is just its name. */
+@media (max-width: 519px) {
+  .home-row .home-link {
+    justify-content: center;
+  }
+  .home-row .home-link-text {
+    flex: 0 1 auto;
+  }
+  .home-row .home-link-text span,
+  .home-row .tile-chevron {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .home-row .home-link {
+    gap: 6px;
+    padding: 10px 6px;
+  }
+  .home-row .mini-icon {
+    font-size: 1.4rem;
+  }
+  .home-row .home-link-text b {
+    font-size: 0.95rem;
+  }
+}
+.advanced {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.advanced-card {
+  padding: 14px;
+  color: var(--ink);
+}
+.advanced-h {
+  font-family: var(--font-fun);
+  font-weight: 600;
+  font-size: 1.25rem;
+  margin: 0;
+}
+.advanced-p {
+  margin: 4px 0 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+  opacity: 0.8;
+}
+.continent-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.continent-tile {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px 6px;
+  min-height: 132px;
+  border-radius: 22px;
+}
+.continent-tile .mode-icon {
+  font-size: 2.6rem;
+}
+.continent-tile .mode-title {
+  font-size: 1.15rem;
+}
+.continent-tile .mode-sub {
+  display: block;
+  font-size: 0.78rem;
+}
+.advanced-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.advanced-tip-icon {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+.setup-note {
+  margin: 0 4px 12px;
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: var(--ink);
+  opacity: 0.85;
+}
+.setup-toggle {
+  margin-bottom: 14px;
+  padding: 2px 14px;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 4px 0 rgba(27, 42, 107, 0.14);
 }

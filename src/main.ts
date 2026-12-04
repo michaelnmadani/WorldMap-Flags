@@ -16,6 +16,7 @@ import { splashScreen } from './ui/screens/splash';
 import { playersScreen } from './ui/screens/players';
 import { homeScreen } from './ui/screens/home';
 import { setupScreen } from './ui/screens/setup';
+import { advancedScreen } from './ui/screens/advanced';
 import { gameScreen } from './ui/screens/game';
 import { resultsScreen } from './ui/screens/results';
 import { scoresScreen } from './ui/screens/scores';
@@ -44,6 +45,7 @@ function boot(): void {
   app.register('players', playersScreen);
   app.register('home', homeScreen);
   app.register('setup', setupScreen);
+  app.register('advanced', advancedScreen);
   app.register('game', gameScreen);
   app.register('results', resultsScreen);
   app.register('scores', scoresScreen);

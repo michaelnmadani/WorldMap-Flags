@@ -33,6 +33,17 @@ Persia, Zaire and the 13-star US flag. Their shapes are drawn on the globe from 
 - **Helpers**: one ✂️ 50:50 and two 💡 hints per game.
 - **Scoring**: points, streak bonuses 🔥, difficulty multipliers and 1–3 stars per game.
 
+**Advanced modes** (🎓 on the home screen)
+
+- 🧭 **One Continent**: a game on just Europe, Africa or Asia, with *every* country there in the
+  pool whatever the level (46, 54 and 48 countries), including the small ones an everyday Easy game
+  leaves out. Pick the kind of game (Map, Flag, Finder or Mix) on the same screen. This is different
+  from the **Regions** option above, which narrows an ordinary game to one region but still only
+  uses the countries that belong to the chosen level.
+- 🔄 **Rotate the map**: at the **Hard** level, any game with map questions has a "Rotate the map"
+  switch. Each map then arrives turned a different way (never nearly upright), so north is not at
+  the top. When the answer is shown, the map turns back the right way up.
+
 **Players, scores and rewards**
 
 - Several players on one device, each with an animal buddy and a colour. Progress is kept per player.

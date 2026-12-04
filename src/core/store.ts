@@ -15,6 +15,19 @@ export interface GamePrefs {
   length: Length;
   timer: TimerSetting;
   region: Region;
+  /** Advanced mode. 'continent': every country of `region`, whatever the level. */
+  advanced?: Advanced;
+  /** Hard level only: each map question is turned, so north is not at the top. */
+  spin?: boolean;
+}
+
+export type Advanced = 'continent';
+/** The continents offered by the "One Continent" advanced mode. */
+export const CONTINENT_GAMES = ['Europe', 'Africa', 'Asia'] as const satisfies readonly Region[];
+
+/** True when this game turns its maps (only ever at the Hard level, and only with map questions). */
+export function spins(prefs: Pick<GamePrefs, 'level' | 'mode' | 'spin'>): boolean {
+  return !!prefs.spin && prefs.level === 'hard' && (prefs.mode === 'map' || prefs.mode === 'mix');
 }
 
 export interface EntityStat {
@@ -104,6 +117,8 @@ export interface ScoreEntry {
   length: Length;
   timer: TimerSetting;
   region: Region;
+  advanced?: Advanced;
+  spin?: boolean;
   score: number;
   correct: number;
   total: number;

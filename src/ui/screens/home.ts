@@ -67,12 +67,24 @@ export function homeScreen(params: { greet?: boolean }): Screen {
     return b;
   };
 
+  const advancedBtn = h(
+    'button',
+    { class: 'home-link advanced-tile', type: 'button' },
+    h('span', { class: 'mini-icon', 'aria-hidden': 'true' }, '🎓'),
+    h('span', { class: 'home-link-text' }, h('b', null, 'Advanced'), h('span', null, 'Extra challenges for experts')),
+    h('span', { class: 'tile-chevron', 'aria-hidden': 'true' }, '›'),
+  );
+  onTap(advancedBtn, () => {
+    sfx.tap();
+    app.go('advanced');
+  });
+
   const communityBtn = h(
     'button',
-    { class: 'community-tile', type: 'button' },
+    { class: 'home-link community-tile', type: 'button' },
     h('span', { class: 'mini-icon', 'aria-hidden': 'true' }, '🌐'),
-    h('span', { class: 'community-tile-text' }, h('b', null, 'Community'), h('span', null, player.cloud ? `You are ${nickname(player.cloud)}` : 'World scoreboard and clubs')),
-    h('span', { 'aria-hidden': 'true' }, '›'),
+    h('span', { class: 'home-link-text' }, h('b', null, 'Community'), h('span', null, player.cloud ? `You are ${nickname(player.cloud)}` : 'World scoreboard and clubs')),
+    h('span', { class: 'tile-chevron', 'aria-hidden': 'true' }, '›'),
   );
   onTap(communityBtn, () => {
     sfx.tap();
@@ -99,7 +111,7 @@ export function homeScreen(params: { greet?: boolean }): Screen {
       small('🏆', 'Scores', '', () => app.go('scores')),
       small('⭐', 'Stickers', `${stickerCount}/${STICKERS.length}`, () => app.go('stickers')),
     ),
-    communityBtn,
+    h('div', { class: 'home-row' }, advancedBtn, communityBtn),
   );
 
   return {

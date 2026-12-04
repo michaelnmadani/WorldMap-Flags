@@ -2,7 +2,7 @@
 import { newStickers, type GameFacts } from './achievements';
 import type { Entity } from './entities';
 import type { QKind, QuizEngine } from './quiz';
-import { boardScores, store, type Player, type ScoreEntry } from './store';
+import { boardScores, spins, store, type Player, type ScoreEntry } from './store';
 
 export function today(): string {
   const d = new Date();
@@ -91,6 +91,8 @@ export function finishGame(player: Player, engine: QuizEngine, newStampCount: nu
     length: cfg.length,
     timer: cfg.timer,
     region: cfg.region,
+    ...(cfg.advanced ? { advanced: cfg.advanced } : {}),
+    ...(spins(cfg) ? { spin: true } : {}),
     score: engine.score,
     correct: engine.correct,
     total: engine.records.length,

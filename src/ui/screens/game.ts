@@ -10,7 +10,7 @@ import { COLOUR_NAMES, matchVoice } from '../../core/voiceMatch';
 import { withThe, type Entity } from '../../core/entities';
 import { finishGame, recordAnswer } from '../../core/progress';
 import { QuizEngine, type Question } from '../../core/quiz';
-import { store, type GamePrefs } from '../../core/store';
+import { spins, store, type GamePrefs, type Region } from '../../core/store';
 import { app, type Screen } from '../app';
 import { button, confirmSheet, flagImg, iconButton, toast } from '../components';
 import { append, formatNumber, h, onTap, replay, wait } from '../dom';
@@ -22,6 +22,16 @@ import { loadWorld, pointOf, shapeOf, worldIfLoaded, type WorldData } from '../w
 const CHOICE_COLORS = ['c0', 'c1', 'c2', 'c3'];
 /** Poppy's "Balloon-tastic!" praise line. */
 const BALLOON_TASTIC = 'p_correct_10';
+
+/** Where the globe is looking before the first question. */
+const START_VIEW: Record<Region, [number, number]> = {
+  world: [0, 20],
+  Africa: [20, 3],
+  Asia: [90, 35],
+  Europe: [15, 52],
+  Americas: [-85, 10],
+  Oceania: [150, -20],
+};
 
 export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const player = store.player;
@@ -37,6 +47,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     lifelines: store.settings.lifelines,
   });
   const timeLimit = prefs.timer * 1000;
+  const spinning = spins(prefs);
   let newStamps = 0;
   let locked = true;
   /** the "Leave this game?" sheet is open */
@@ -320,7 +331,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     narrator.preload([pendingPraise, pendingOops, lines.correct, lines.answer, pendingFact]);
 
     const voice: Say[] = [];
-    if (q.number === 1) voice.push(engine.survival ? phrase('survival') : phrase('go'));
+    if (q.number === 1) voice.push(engine.survival ? phrase('survival') : spinning ? phrase('spin') : phrase('go'));
     else if (!engine.survival && q.number === engine.total) voice.push(phrase('lastQuestion'));
     else if (!engine.survival && engine.total >= 20 && q.number === engine.total / 2 + 1) voice.push(phrase('halfway'));
     if (q.number === 1 || q.kind === 'finder') {
@@ -342,7 +353,10 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
           miniSlot.classList.toggle('hidden', zoom < 1.3);
         }
         sfx.whoosh();
-        await Promise.race([globe.flyTo(meta.p, zoom, 1300), wait(1600)]);
+        // "Rotate the map": every map arrives turned a different way, never nearly upright.
+        const roll = spinning ? 60 + Math.random() * 240 : 0;
+        globeSlot.dataset.roll = String(Math.round(roll));
+        await Promise.race([globe.flyTo(meta.p, zoom, 1300, roll), wait(1600)]);
       }
     } else if (q.kind === 'flag') {
       showStage('flag');
@@ -394,6 +408,11 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       else b.classList.add('dim');
     });
     updateHud();
+    // The answer is shown the right way up, so the place can be learnt as it looks on a map.
+    if (q.kind === 'map' && globe?.roll) {
+      void globe.turnTo(0);
+      globeSlot.dataset.roll = '0';
+    }
     const lines = entityLines(q.answer);
     const say: Say[] = [];
     if (res.correct) {
@@ -702,7 +721,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
         loadingEl.remove();
         if (world) {
           globe = new Globe(world, { palette: 'quiz', interactive: true });
-          globe.jumpTo([0, 20], 1);
+          globe.jumpTo(START_VIEW[prefs.advanced === 'continent' ? prefs.region : 'world'], 1);
           globeSlot.appendChild(globe.el);
           mini = new Globe(world, { palette: 'explore', interactive: false, mini: true });
           miniSlot.appendChild(mini.el);

@@ -199,3 +199,57 @@ test('a double-tap does not press what appears on the next screen', async ({ pag
   await expect(page.locator('.screen-setup')).toBeVisible();
   await expect(page.locator('.sheet-backdrop')).toHaveCount(0);
 });
+
+test('advanced modes: a One Continent game on Europe', async ({ page }) => {
+  await newPlayer(page, 'Ada');
+  await tap(page, '.advanced-tile');
+  await expect(page.locator('.continent-tile')).toHaveCount(3);
+  await expect(page.locator('.continent-tile').nth(0)).toContainText('Europe');
+  await expect(page.locator('.continent-tile').nth(1)).toContainText('Africa');
+  await expect(page.locator('.continent-tile').nth(2)).toContainText('Asia');
+  await tap(page, '.continent-tile:has-text("Europe")');
+  await expect(page.locator('.topbar-title')).toContainText('Europe');
+  await expect(page.locator('.setup-note')).toContainText('All 46 countries in Europe');
+  // The kind of game is picked here; the everyday "Where?" picker is not offered.
+  await tap(page, '.seg-btn:has-text("Flag")');
+  await tap(page, '.more-btn');
+  await expect(page.locator('.setup-section:has-text("Where?")')).toHaveCount(0);
+  await tap(page, "text=Let's fly!");
+  await page.waitForSelector('.choice:not([disabled])');
+  await expect(page.locator('.flag-card img')).toBeVisible();
+  await playQuestions(page, 10);
+  await expect(page.locator('.screen-results')).toBeVisible();
+  await tap(page, 'text=High scores');
+  await expect(page.locator('.score-row')).toContainText('All of Europe');
+
+  // An everyday game afterwards still covers the whole world.
+  await tap(page, '[aria-label=Back]');
+  await tap(page, 'text=Home');
+  await tap(page, 'text=Map Quiz');
+  await expect(page.locator('.more-summary')).toContainText('World');
+});
+
+test('hard level: "Rotate the map" turns each map, then shows the answer the right way up', async ({ page }) => {
+  await newPlayer(page, 'Kai');
+  await tap(page, 'text=Map Quiz');
+  // Only offered at the Hard level.
+  await expect(page.locator('.setup-toggle')).toBeHidden();
+  await tap(page, '.seg-btn:has-text("Hard")');
+  await expect(page.locator('.setup-toggle')).toBeVisible();
+  await page.locator('.setup-toggle .toggle').click();
+  await tap(page, "text=Let's fly!");
+  await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
+  const roll = Number(await page.locator('.globe-slot').getAttribute('data-roll'));
+  expect(roll).toBeGreaterThanOrEqual(60);
+  expect(roll).toBeLessThanOrEqual(300);
+  await page.locator('.choice:not([disabled])').first().click({ force: true });
+  await expect(page.locator('.feedback.show')).toBeVisible();
+  await expect(page.locator('.globe-slot')).toHaveAttribute('data-roll', '0');
+
+  // The choice is remembered, but it does nothing below Hard and is not offered for flag games.
+  await tap(page, '.quit-btn');
+  await tap(page, '.btn-danger');
+  await tap(page, 'text=Flag Quiz');
+  await expect(page.locator('.seg-btn.on:has-text("Hard")')).toBeVisible();
+  await expect(page.locator('.setup-toggle')).toBeHidden();
+});

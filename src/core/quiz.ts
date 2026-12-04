@@ -145,7 +145,7 @@ export class QuizEngine {
     this.lives = this.survival ? SURVIVAL_LIVES : Infinity;
     this.choiceCount = CHOICES[cfg.level];
     const kinds: ('map' | 'flag')[] = cfg.mode === 'map' ? ['map'] : cfg.mode === 'mix' ? ['map', 'flag'] : ['flag'];
-    this.pool = questionPool({ era: cfg.era, level: cfg.level, region: cfg.region, kinds });
+    this.pool = questionPool({ era: cfg.era, level: cfg.level, region: cfg.region, kinds, all: cfg.advanced === 'continent' });
     const lifelines = opts.lifelines ?? true;
     this.fiftyLeft = lifelines ? (this.survival ? 2 : 1) : 0;
     this.hintLeft = lifelines ? (this.survival ? 3 : 2) : 0;

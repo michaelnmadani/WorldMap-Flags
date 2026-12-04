@@ -1,21 +1,34 @@
 import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator } from '../../audio/voice';
+import { questionPool } from '../../core/entities';
 import { store, type Era, type GamePrefs, type Length, type Level, type Mode, type Region, type TimerSetting } from '../../core/store';
 import { app, type Screen } from '../app';
-import { button, iconButton, segmented } from '../components';
+import { button, iconButton, segmented, toggle } from '../components';
 import { h, onTap } from '../dom';
 import { sfx } from '../../audio/sfx';
 import { MODES } from './home';
 
-export function setupScreen(params: { mode: Mode }): Screen {
+export const CONTINENT_ICON: Partial<Record<Region, string>> = { Europe: '🏰', Africa: '🦁', Asia: '🐼' };
+
+/**
+ * Game options. With `continent` this sets up the "One Continent" advanced mode:
+ * every country there, and the kind of game is picked here instead of on Home.
+ */
+export function setupScreen(params: { mode: Mode; continent?: Region }): Screen {
   const player = store.player;
   if (!player) {
     queueMicrotask(() => app.go('players', {}, { replace: true }));
     return { el: h('div') };
   }
+  const continent = params.continent;
   const modeInfo = MODES.find((m) => m.mode === params.mode) ?? MODES[0];
   const prefs: GamePrefs = { ...player.prefs, mode: params.mode };
+  delete prefs.advanced;
+  if (continent) {
+    prefs.advanced = 'continent';
+    prefs.region = continent;
+  }
   // Flag-only modes can't use "history" maps etc. — everything works, the pool adapts.
 
   let refresh = () => {};
@@ -24,8 +37,9 @@ export function setupScreen(params: { mode: Mode }): Screen {
 
   const level = segmented<Level>(
     [
-      { value: 'easy', label: 'Easy', icon: '🐣', sub: 'Famous places' },
-      { value: 'medium', label: 'Medium', icon: '🦊', sub: 'More places' },
+      // In One Continent every country is in the game, so the level only changes the answers.
+      { value: 'easy', label: 'Easy', icon: '🐣', sub: continent ? '3 choices' : 'Famous places' },
+      { value: 'medium', label: 'Medium', icon: '🦊', sub: continent ? '4 choices' : 'More places' },
       { value: 'hard', label: 'Hard', icon: '🦅', sub: 'Tricky!' },
     ],
     prefs.level,
@@ -35,6 +49,27 @@ export function setupScreen(params: { mode: Mode }): Screen {
     },
     { class: 'seg-cards', name: 'Level' },
   );
+
+  const game = segmented<Mode>(
+    MODES.map((m) => ({ value: m.mode, label: { map: 'Map', flag: 'Flag', finder: 'Finder', mix: 'Mix' }[m.mode], icon: m.icon })),
+    prefs.mode,
+    (v) => {
+      prefs.mode = v;
+      refresh();
+    },
+    { name: 'Game' },
+  );
+
+  // Only the Hard level can turn its maps, and only games that show a map.
+  const spin = h(
+    'div',
+    { class: 'setup-toggle hidden' },
+    toggle('Rotate the map', !!prefs.spin, (v) => {
+      prefs.spin = v;
+      refresh();
+    }, 'Every map is turned around. North is not at the top!'),
+  );
+  const count = h('p', { class: 'setup-note' });
 
   const era = segmented<Era>(
     [
@@ -101,7 +136,7 @@ export function setupScreen(params: { mode: Mode }): Screen {
     'div',
     { class: 'setup-more hidden' },
     section('Countries from…', era),
-    section('Where?', region),
+    continent ? null : section('Where?', region),
     section('How long?', length),
     section('Timer', timer),
   );
@@ -123,12 +158,22 @@ export function setupScreen(params: { mode: Mode }): Screen {
     const where = prefs.region === 'world' ? 'World' : prefs.region;
     const len = prefs.length === 'survival' ? 'Survival' : `${prefs.length} questions`;
     const time = prefs.timer ? `${prefs.timer}s timer` : 'No timer';
-    summary.textContent = `${eraLabel} · ${where} · ${len} · ${time}`;
+    summary.textContent = [eraLabel, continent ? '' : where, len, time].filter(Boolean).join(' · ');
+    spin.classList.toggle('hidden', !(prefs.level === 'hard' && (prefs.mode === 'map' || prefs.mode === 'mix')));
+    if (continent) {
+      const kinds: ('map' | 'flag')[] = prefs.mode === 'map' ? ['map'] : prefs.mode === 'mix' ? ['map', 'flag'] : ['flag'];
+      const n = questionPool({ era: prefs.era, level: prefs.level, region: continent, kinds, all: true }).length;
+      const what = { today: 'countries', history: 'places from long ago', both: 'countries, old and new' }[prefs.era];
+      count.textContent = `All ${n} ${what} in ${continent}, even the tiny ones!`;
+    }
   };
   refresh();
 
   const go = button("Let's fly!", () => {
-    player.prefs = { ...prefs };
+    // One Continent leaves the everyday "Where?" choice alone.
+    const keep: GamePrefs = { ...prefs, region: continent ? player.prefs.region : prefs.region };
+    delete keep.advanced;
+    player.prefs = keep;
     store.save();
     app.go('game', { prefs: { ...prefs } }, { replace: true });
   }, { class: 'btn-primary btn-big btn-go', icon: '🎈', sound: 'pop' });
@@ -140,13 +185,21 @@ export function setupScreen(params: { mode: Mode }): Screen {
       'header',
       { class: 'topbar' },
       iconButton(ICONS.back, 'Back', () => app.back()),
-      h('h1', { class: 'topbar-title' }, h('span', { 'aria-hidden': 'true' }, modeInfo.icon), ` ${modeInfo.title}`),
+      h(
+        'h1',
+        { class: 'topbar-title' },
+        h('span', { 'aria-hidden': 'true' }, continent ? CONTINENT_ICON[continent] ?? '🧭' : modeInfo.icon),
+        ` ${continent ?? modeInfo.title}`,
+      ),
       h('div', { class: 'spacer' }),
     ),
     h(
       'div',
       { class: 'scroll setup' },
+      continent ? count : null,
+      continent ? section('Which game?', game) : null,
       section('How hard?', level),
+      spin,
       moreBtn,
       more,
       h('div', { class: 'setup-go' }, go),
@@ -157,7 +210,7 @@ export function setupScreen(params: { mode: Mode }): Screen {
     el,
     captions: 'bottom',
     enter() {
-      void narrator.say(phrase('setup'), { caption: '' });
+      void narrator.say(phrase(continent ? 'continent' : 'setup'), { caption: '' });
     },
   };
 }
