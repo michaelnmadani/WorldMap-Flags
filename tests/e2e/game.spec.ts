@@ -102,3 +102,100 @@ test('progress is saved between visits', async ({ page }) => {
   await page.locator('text=Tap to Play!').click({ force: true });
   await expect(page.locator('.player-card')).toContainText(['Ava']);
 });
+
+test('counts down to the next question by itself after an answer', async ({ page }) => {
+  await newPlayer(page, 'Kai');
+  await tap(page, 'text=Flag Quiz');
+  await tap(page, "text=Let's fly!");
+  await page.waitForSelector('.choice:not([disabled])');
+  await expect(page.locator('.progress-text')).toHaveText('1 / 10');
+  await page.locator('.choice:not([disabled])').first().click({ force: true });
+  await expect(page.locator('.feedback.show')).toBeVisible();
+  // No tap on Next: the countdown appears once Poppy has finished, then the game moves on.
+  await expect(page.locator('.btn-next .next-count')).toBeVisible({ timeout: 25_000 });
+  await expect(page.locator('.progress-text')).toHaveText('2 / 10', { timeout: 15_000 });
+});
+
+test('"Tap Next" in settings turns the countdown off', async ({ page }) => {
+  await newPlayer(page, 'Ida');
+  await tap(page, '[aria-label="Settings"]');
+  await tap(page, '.seg-btn:has-text("Tap Next")');
+  await tap(page, '.topbar [aria-label="Back"]');
+  await tap(page, 'text=Flag Quiz');
+  await tap(page, "text=Let's fly!");
+  await page.waitForSelector('.choice:not([disabled])');
+  await page.locator('.choice:not([disabled])').first().click({ force: true });
+  await expect(page.locator('.feedback.show')).toBeVisible();
+  await page.waitForTimeout(12_000);
+  await expect(page.locator('.btn-next .next-count')).toHaveCount(0);
+  await expect(page.locator('.progress-text')).toHaveText('1 / 10');
+});
+
+test('answers by voice: say a colour, then "next"', async ({ page }) => {
+  // A stand-in for the browser's speech recogniser, so the test can "speak".
+  await page.addInitScript(() => {
+    class FakeRecognition {
+      onresult: ((ev: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      onerror: ((ev: unknown) => void) | null = null;
+      start() {
+        (window as unknown as { __rec: FakeRecognition }).__rec = this;
+      }
+      stop() {
+        this.onend?.();
+      }
+      abort() {
+        this.onend?.();
+      }
+    }
+    const w = window as unknown as { webkitSpeechRecognition: unknown; SpeechRecognition: unknown };
+    w.webkitSpeechRecognition = FakeRecognition;
+    w.SpeechRecognition = FakeRecognition;
+  });
+  const say = (text: string) =>
+    page.evaluate((t) => {
+      const rec = (window as unknown as { __rec: { onresult: (ev: unknown) => void } }).__rec;
+      rec.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: t }], { isFinal: true })] });
+    }, text);
+
+  await newPlayer(page, 'Noa');
+  await tap(page, '[aria-label="Settings"]');
+  await tap(page, '.seg-btn:has-text("Tap Next")');
+  await page.locator('.toggle:has-text("Answer with your voice") .toggle-track').click();
+  await tap(page, '.topbar [aria-label="Back"]');
+  await tap(page, 'text=Map Quiz');
+  await tap(page, "text=Let's fly!");
+  await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
+  await expect(page.locator('.choice .choice-say')).toHaveText(['Red', 'Yellow', 'Green']);
+  await expect(page.locator('.mic')).toBeVisible();
+  await page.waitForTimeout(600);
+  await say('yellow');
+  await expect(page.locator('.feedback.show')).toBeVisible();
+  await expect(page.locator('.choice.c1')).toHaveClass(/correct|wrong/);
+  // "next" is ignored while Poppy talks, so keep saying it until she has finished.
+  await expect(async () => {
+    await say('next');
+    await expect(page.locator('.progress-text')).toHaveText('2 / 10', { timeout: 500 });
+  }).toPass({ timeout: 30_000 });
+});
+
+test('the community opens from Home (and waits politely until it is switched on)', async ({ page }) => {
+  await newPlayer(page, 'Zoe');
+  await tap(page, '.community-tile');
+  await expect(page.locator('.screen-community')).toBeVisible();
+  // The test build has no community database configured.
+  await expect(page.locator('.screen-community .empty')).toContainText('Coming soon');
+  await tap(page, '[aria-label=Back]');
+  await expect(page.locator('.home-hello')).toBeVisible();
+});
+
+test('a double-tap does not press what appears on the next screen', async ({ page }) => {
+  await newPlayer(page, 'Ada');
+  const tile = page.locator('.mode-title', { hasText: 'Map Quiz' });
+  const box = (await tile.boundingBox())!;
+  await page.touchscreen.tap(box.x + 20, box.y + 10);
+  await page.touchscreen.tap(box.x + 20, box.y + 10);
+  await page.waitForTimeout(600);
+  await expect(page.locator('.screen-setup')).toBeVisible();
+  await expect(page.locator('.sheet-backdrop')).toHaveCount(0);
+});

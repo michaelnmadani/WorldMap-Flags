@@ -23,7 +23,8 @@ export type ScreenName =
   | 'passport'
   | 'stickers'
   | 'explore'
-  | 'settings';
+  | 'settings'
+  | 'community';
 
 type Factory = (params: any) => Screen;
 
@@ -76,7 +77,9 @@ class App {
       setTimeout(() => old.remove(), 320);
     }
     if (!opts.back && !opts.replace && this.currentName && this.currentName !== name) {
-      this.history.push({ name: this.currentName, params: this.lastParams });
+      // One-time parameters (like the hello on Home) must not replay when coming Back.
+      const kept = this.lastParams && typeof this.lastParams === 'object' ? { ...(this.lastParams as object), greet: undefined } : this.lastParams;
+      this.history.push({ name: this.currentName, params: kept });
       if (this.history.length > 20) this.history.shift();
     }
     const screen = factory(params ?? {});
@@ -86,8 +89,16 @@ class App {
     screen.el.classList.add('screen', `screen-${name}`, opts.back ? 'enter-back' : 'enter');
     this.root.dataset.captions = screen.captions ?? 'bottom';
     this.root.dataset.screen = name;
+    // A new screen ignores touches while it slides in, so the second half of a double-tap
+    // can't press whatever happens to appear under the finger.
+    screen.el.style.pointerEvents = 'none';
+    setTimeout(() => {
+      if (this.current === screen) screen.el.style.pointerEvents = '';
+    }, 320);
     this.stage.appendChild(screen.el);
-    requestAnimationFrame(() => screen.enter?.());
+    requestAnimationFrame(() => {
+      if (this.current === screen) screen.enter?.();
+    });
   }
 
   private lastParams: unknown;

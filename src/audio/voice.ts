@@ -50,17 +50,25 @@ class Narrator {
   private token = 0;
   private listeners = new Set<CaptionListener>();
   private manifestLoaded: Promise<void> | null = null;
+  private voicesHooked = false;
   speaking = false;
 
   init(): Promise<void> {
     if (!this.manifestLoaded) {
       this.manifestLoaded = fetch('voice/manifest.json')
-        .then((r) => (r.ok ? r.json() : { clips: [] }))
+        .then((r) => {
+          if (!r.ok) throw new Error('no manifest');
+          return r.json();
+        })
         .then((m: { clips: string[] }) => {
           this.clips = new Set(m.clips);
         })
-        .catch(() => {});
-      if (typeof speechSynthesis !== 'undefined') {
+        .catch(() => {
+          // Try again next time Poppy speaks instead of staying on the device voice all session.
+          this.manifestLoaded = null;
+        });
+      if (!this.voicesHooked && typeof speechSynthesis !== 'undefined') {
+        this.voicesHooked = true;
         speechSynthesis.getVoices();
         speechSynthesis.addEventListener?.('voiceschanged', () => speechSynthesis.getVoices());
       }
@@ -114,9 +122,11 @@ class Narrator {
           const res = await fetch(`voice/${id}.mp3`);
           if (!res.ok) return null;
           const data = await res.arrayBuffer();
-          return await new Promise<AudioBuffer>((resolve, reject) =>
-            audio.ctx!.decodeAudioData(data, resolve, reject),
-          );
+          return await new Promise<AudioBuffer>((resolve, reject) => {
+            // Old Safari takes callbacks, new browsers return a promise: handle both without a stray rejection.
+            const p = audio.ctx!.decodeAudioData(data, resolve, reject) as Promise<AudioBuffer> | undefined;
+            p?.then(resolve, reject);
+          });
         } catch {
           return null;
         }
@@ -171,6 +181,8 @@ class Narrator {
     const mode = store.settings.narrator;
     const captionText = opts.caption ?? list.map((l) => l.caption).join(' ');
     if (store.settings.captions && captionText) this.caption(captionText);
+    if (mode === 'poppy' && !this.clips.size) await this.init();
+    if (token !== this.token) return;
     if (mode === 'off') {
       // Keep the caption on screen for a moment so it can be read.
       await new Promise((r) => setTimeout(r, Math.min(4000, 900 + captionText.length * 45)));
@@ -186,6 +198,10 @@ class Narrator {
         let played = false;
         if (mode === 'poppy' && this.clips.has(line.id)) {
           const buf = await this.load(line.id);
+          if (token !== this.token) return;
+          // Coming back from the background the sound system can still be waking up: give it a moment
+          // rather than switching to the robot voice or skipping the line.
+          if (buf && !audio.ready) await audio.wake(700);
           if (token !== this.token) return;
           if (buf && audio.ready) {
             await this.playBuffer(buf, token);
@@ -220,12 +236,21 @@ class Narrator {
       const finish = () => {
         if (done) return;
         done = true;
+        window.clearTimeout(safety);
+        src.onended = null;
+        // Make sure a clip that never started (or was cut off) can't start playing later on its own.
+        try {
+          src.stop();
+        } catch {
+          /* never started */
+        }
+        src.disconnect();
         if (this.current === src) this.current = null;
         resolve();
       };
       src.onended = finish;
       // Safety timer in case onended never fires (backgrounded tab).
-      setTimeout(finish, (buf.duration / rate) * 1000 + 600);
+      const safety = window.setTimeout(finish, (buf.duration / rate) * 1000 + 600);
       if (token !== this.token) return finish();
       src.start();
     });

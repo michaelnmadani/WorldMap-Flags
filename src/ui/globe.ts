@@ -555,6 +555,8 @@ export class Globe {
     this.flight?.resolve();
     if (this.base) this.base.width = this.base.height = 0;
     this.base = null;
+    // iOS keeps canvas memory until garbage collection unless the canvas is emptied.
+    this.canvas.width = this.canvas.height = 0;
     this.el.remove();
   }
 }

@@ -86,6 +86,8 @@ export const PHRASES = {
   oceanSouthern: ["That's the Southern Ocean, all around Antarctica!"],
   seaMediterranean: ["That's the Mediterranean Sea!"],
   seaCaribbean: ["That's the Caribbean Sea!"],
+  seaBlack: ["That's the Black Sea!"],
+  seaCaspian: ["That's the Caspian Sea, the biggest lake in the world!"],
   territory: ['This place belongs to another country.'],
   tapShape: ['Tap inside one of the dotted shapes, or pick a name below!'],
   bye: ['See you next time, explorer!'],

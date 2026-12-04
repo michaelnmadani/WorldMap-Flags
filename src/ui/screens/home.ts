@@ -9,6 +9,7 @@ import { app, type Screen } from '../app';
 import { avatarBadge, iconButton } from '../components';
 import { formatNumber, h, onTap } from '../dom';
 import { Mascot } from '../mascot';
+import { nickname } from '../../community/names';
 
 export const MODES: { mode: Mode; icon: string; title: string; sub: string; color: string }[] = [
   { mode: 'map', icon: '🌍', title: 'Map Quiz', sub: 'Which country is glowing?', color: '#33c6b8' },
@@ -66,6 +67,18 @@ export function homeScreen(params: { greet?: boolean }): Screen {
     return b;
   };
 
+  const communityBtn = h(
+    'button',
+    { class: 'community-tile', type: 'button' },
+    h('span', { class: 'mini-icon', 'aria-hidden': 'true' }, '🌐'),
+    h('span', { class: 'community-tile-text' }, h('b', null, 'Community'), h('span', null, player.cloud ? `You are ${nickname(player.cloud)}` : 'World scoreboard and clubs')),
+    h('span', { 'aria-hidden': 'true' }, '›'),
+  );
+  onTap(communityBtn, () => {
+    sfx.tap();
+    app.go('community');
+  });
+
   const el = h(
     'div',
     null,
@@ -86,6 +99,7 @@ export function homeScreen(params: { greet?: boolean }): Screen {
       small('🏆', 'Scores', '', () => app.go('scores')),
       small('⭐', 'Stickers', `${stickerCount}/${STICKERS.length}`, () => app.go('stickers')),
     ),
+    communityBtn,
   );
 
   return {

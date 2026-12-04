@@ -12,13 +12,20 @@
     "voice:lines": "tsx scripts/voice-lines.ts",
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "ios:sync": "npm run build && cap sync ios",
+    "ios:open": "cap open ios"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "^8.0.0",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "@supabase/supabase-js": "^2.120.0",
     "d3-geo": "^3.1.2",
     "topojson-client": "^3.1.0"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
     "@fontsource/fredoka": "^5.3.0",
     "@fontsource/nunito": "^5.3.0",
     "@playwright/test": "1.63.0",

@@ -23,6 +23,7 @@ import { passportScreen } from './ui/screens/passport';
 import { stickersScreen } from './ui/screens/stickers';
 import { exploreScreen } from './ui/screens/explore';
 import { settingsScreen } from './ui/screens/settings';
+import { communityScreen } from './ui/screens/community';
 
 export function applySettings(): void {
   const s = store.settings;
@@ -50,6 +51,7 @@ function boot(): void {
   app.register('stickers', stickersScreen);
   app.register('explore', exploreScreen);
   app.register('settings', settingsScreen);
+  app.register('community', communityScreen);
 
   installAudioUnlock(() => {
     narrator.unlockDeviceVoice();
@@ -60,6 +62,17 @@ function boot(): void {
   void narrator.init();
   void loadExtraFacts();
   void loadWorld().catch((err) => console.error('map data failed to load', err));
+
+  // Phones held sideways get a "turn me upright" card: the game is laid out for portrait.
+  // (Checked from the device's own orientation, so an on-screen keyboard can't trigger it.)
+  const sideways = () => {
+    const type = screen.orientation?.type ?? (Math.abs(Number((window as unknown as { orientation?: number }).orientation ?? 0)) === 90 ? 'landscape' : 'portrait');
+    const phone = navigator.maxTouchPoints > 0 && window.matchMedia('(pointer: coarse)').matches;
+    document.documentElement.classList.toggle('sideways', phone && type.startsWith('landscape') && window.innerHeight < 520);
+  };
+  window.addEventListener('resize', sideways);
+  window.addEventListener('orientationchange', sideways);
+  sideways();
 
   // Keep iOS from bouncing/zooming the whole page.
   document.addEventListener('gesturestart', (e) => e.preventDefault());

@@ -4,17 +4,23 @@ import { store } from './store';
 
 let extra: Record<string, string[]> = {};
 let loading: Promise<void> | null = null;
+let ready = false;
 
 export function loadExtraFacts(): Promise<void> {
   if (!loading) {
     const files = import.meta.glob<{ default: Record<string, string[]> }>('../data/facts/*.json');
-    loading = Promise.all(Object.values(files).map((load) => load()))
-      .then((mods) => {
-        const merged: Record<string, string[]> = {};
-        for (const m of mods) Object.assign(merged, m.default);
-        extra = merged;
-      })
-      .catch(() => {});
+    loading = Promise.allSettled(Object.values(files).map((load) => load())).then((results) => {
+      const merged: Record<string, string[]> = { ...extra };
+      let missing = false;
+      for (const r of results) {
+        if (r.status === 'fulfilled') Object.assign(merged, r.value.default);
+        else missing = true;
+      }
+      extra = merged;
+      // A file that failed (bad connection) is tried again the next time facts are needed.
+      if (missing) loading = null;
+      else ready = true;
+    });
   }
   return loading;
 }
@@ -37,6 +43,8 @@ export function nextFact(e: Entity): { index: number; text: string } {
   }
   const st = (p.stats.perEntity[e.code] ??= { s: 0, c: 0, r: 0, t: 0 });
   const index = (st.f ?? 0) % all.length;
-  st.f = index + 1;
+  // While the extra facts are still loading, don't move the bookmark past facts the player hasn't heard.
+  if (ready || index === 0) st.f = index + 1;
+  if (!ready) void loadExtraFacts();
   return { index, text: all[index] };
 }

@@ -184,6 +184,15 @@ export const sfx = {
       tone({ freq: 400 + Math.random() * 600, to: 1600, type: 'sine', at: 0.5 + i * 0.22, dur: 0.12, gain: 0.05 });
     }
   },
+  /** Party horn and pops for Poppy's "Balloon-tastic!". */
+  party(): void {
+    tone({ freq: 392, to: 784, type: 'sawtooth', dur: 0.32, gain: 0.07, filter: 1800, vibrato: 14 });
+    tone({ freq: 784, to: 1046, type: 'square', at: 0.3, dur: 0.22, gain: 0.04, filter: 2400 });
+    for (let i = 0; i < 4; i++) {
+      noise({ at: 0.45 + i * 0.13, dur: 0.06, type: 'bandpass', freq: 1400 + i * 500, gain: 0.16 });
+      bell(88 + i * 3, 0.45 + i * 0.13, 0.12, 0.3);
+    }
+  },
   firework(): void {
     tone({ freq: 300, to: 1500, type: 'sine', dur: 0.25, gain: 0.04 });
     noise({ at: 0.25, dur: 0.5, type: 'lowpass', freq: 2500, to: 300, gain: 0.18 });

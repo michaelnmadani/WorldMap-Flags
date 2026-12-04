@@ -52,7 +52,7 @@ export interface GameSummary {
   previousBest: number;
 }
 
-export function finishGame(player: Player, engine: QuizEngine, newStampCount: number): GameSummary & { newStamps: number } {
+export function finishGame(player: Player, engine: QuizEngine, newStampCount: number): GameSummary & { newStamps: number; entry: ScoreEntry } {
   const s = player.stats;
   const cfg = engine.cfg;
   s.games++;
@@ -116,5 +116,6 @@ export function finishGame(player: Player, engine: QuizEngine, newStampCount: nu
     hadScores: board.length > 0,
     previousBest,
     newStamps: newStampCount,
+    entry,
   };
 }

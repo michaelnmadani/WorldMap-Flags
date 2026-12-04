@@ -22,6 +22,10 @@ class AudioEngine {
           window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (!AC) return;
         this.ctx = new AC({ latencyHint: 'interactive' });
+        // iOS pauses sound after a phone call, Siri or the microphone starting: pick it back up.
+        this.ctx.onstatechange = () => {
+          if (document.visibilityState === 'visible') this.resumeIfNeeded();
+        };
         this.master = this.ctx.createGain();
         this.master.gain.value = 1;
         this.master.connect(this.ctx.destination);
@@ -40,7 +44,7 @@ class AudioEngine {
         this.voice.connect(comp);
         comp.connect(this.master);
       }
-      if (this.ctx.state !== 'running') void this.ctx.resume();
+      if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
       if (!this.unlocked) {
         // iOS: playing a silent buffer during the gesture unlocks output.
         const b = this.ctx.createBuffer(1, 1, 22050);
@@ -93,6 +97,15 @@ class AudioEngine {
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
     return this.noise;
+  }
+
+  /** Try to get sound running again, waiting up to `ms`. Resolves true when it is. */
+  async wake(ms: number): Promise<boolean> {
+    if (!this.ctx) return false;
+    if (this.ctx.state !== 'running') {
+      await Promise.race([this.ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, ms))]);
+    }
+    return this.ready;
   }
 
   /** Keep the context alive when the app comes back from the background. */

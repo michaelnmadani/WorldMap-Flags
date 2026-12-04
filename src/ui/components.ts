@@ -126,9 +126,11 @@ export function sheet(
     setTimeout(() => backdrop.remove(), 280);
     opts.onClose?.();
   };
+  const opened = performance.now();
   if (opts.dismissable !== false) {
     backdrop.addEventListener('pointerdown', (e) => {
-      if (e.target === backdrop) {
+      // Not in the first moments: a double-tap on what opened the sheet would close it again.
+      if (e.target === backdrop && performance.now() - opened > 350) {
         sfx.back();
         close();
       }
@@ -176,8 +178,12 @@ export function parentGate(onPass: () => void): void {
     hold,
   );
   const close = sheet(content, { title: '👨‍👩‍👧 Grown-ups only' });
+  let pointer = -1;
   hold.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    // One finger at a time: a second touch must not leave an old timer running.
+    reset();
+    pointer = e.pointerId;
     start = performance.now();
     const anim = () => {
       const k = Math.min(1, (performance.now() - start) / 2000);
@@ -187,14 +193,18 @@ export function parentGate(onPass: () => void): void {
     raf = requestAnimationFrame(anim);
     timer = window.setTimeout(() => {
       reset();
+      if (!hold.isConnected) return;
       sfx.select();
       close();
       onPass();
     }, 2000);
   });
-  hold.addEventListener('pointerup', reset);
-  hold.addEventListener('pointerleave', reset);
-  hold.addEventListener('pointercancel', reset);
+  const release = (e: PointerEvent) => {
+    if (e.pointerId === pointer) reset();
+  };
+  hold.addEventListener('pointerup', release);
+  hold.addEventListener('pointerleave', release);
+  hold.addEventListener('pointercancel', release);
   hold.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 

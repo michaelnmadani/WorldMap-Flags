@@ -54,12 +54,17 @@ function metaFor(f: Shape): GeoMeta {
   return { p, r: Math.min(r, 1.2), a: geoArea(f), n: [], c: 0 };
 }
 
+function okJson(r: Response): Promise<any> {
+  if (!r.ok) throw new Error(`could not load ${r.url}`);
+  return r.json();
+}
+
 export function loadWorld(): Promise<WorldData> {
   if (!loading) {
     loading = (async () => {
       const [topo, meta, hist] = await Promise.all([
-        fetch('data/world.json').then((r) => r.json()),
-        fetch('data/meta.json').then((r) => r.json()),
+        fetch('data/world.json').then(okJson),
+        fetch('data/meta.json').then(okJson),
         fetch('data/historical.json')
           .then((r) => (r.ok ? r.json() : { type: 'FeatureCollection', features: [] }))
           .catch(() => ({ type: 'FeatureCollection', features: [] })),
@@ -79,6 +84,10 @@ export function loadWorld(): Promise<WorldData> {
       loaded = { countries, byId, borders, coasts, meta, historical, historicalMeta };
       return loaded;
     })();
+    // A failed download (bad connection) must not stick for the whole session.
+    loading.catch(() => {
+      loading = null;
+    });
   }
   return loading;
 }

@@ -1,5 +1,5 @@
 import { ICONS } from '../icons';
-import { entityLines, phrase, territoryLine, type PhraseKey } from '../../audio/lines';
+import { entityLines, phrase, territoryLine } from '../../audio/lines';
 import { TERRITORIES } from '../../data/territories';
 import { narrator } from '../../audio/voice';
 import { sfx } from '../../audio/sfx';
@@ -11,17 +11,8 @@ import { entityInfo } from '../cards';
 import { iconButton, segmented, toast } from '../components';
 import { h, onTap } from '../dom';
 import { Globe } from '../globe';
+import { oceanAt } from '../../core/oceans';
 import { loadWorld, shapeOf, type Shape, type WorldData } from '../world';
-
-function oceanAt(lon: number, lat: number): PhraseKey {
-  if (lat < -58) return 'oceanSouthern';
-  if (lat > 66) return 'oceanArctic';
-  if (lon > -6 && lon < 37 && lat > 30 && lat < 46) return 'seaMediterranean';
-  if (lon > -98 && lon < -60 && lat > 9 && lat < 31) return 'seaCaribbean';
-  if (lon >= 20 && lon <= 120 && lat < 30) return 'oceanIndian';
-  if (lon > 120 || lon < -100 || (lat < 8 && lon < -78)) return 'oceanPacific';
-  return 'oceanAtlantic';
-}
 
 export function exploreScreen(): Screen {
   const player = store.player;

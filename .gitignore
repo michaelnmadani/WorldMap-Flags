@@ -7,3 +7,5 @@ playwright-report/
 .vite/
 coverage/
 scripts/out/
+scripts/__pycache__/
+.env*.local

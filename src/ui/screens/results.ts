@@ -16,6 +16,8 @@ export function resultsScreen(params: {
   summary: GameSummary & { newStamps: number };
   records: AnswerRecord[];
   prefs: GamePrefs;
+  /** set once the celebration has played, so coming Back to this screen shows it quietly */
+  celebrated?: boolean;
 }): Screen {
   const { summary, records, prefs } = params;
   const mascot = new Mascot('md');
@@ -94,12 +96,31 @@ export function resultsScreen(params: {
     ),
   );
 
+  // Set when the player moves on, so the celebration doesn't keep sounding on the next screen.
+  let left = false;
   return {
     el,
     captions: 'bottom',
+    leave() {
+      left = true;
+    },
     enter() {
+      mascot.setMood(summary.stars >= 1 ? 'cheer' : 'happy');
+      if (params.celebrated) {
+        // Back from the high scores: show the finished picture without replaying the party.
+        starEls.forEach((s, i) => s.classList.toggle('on', i < summary.stars));
+        scoreEl.textContent = formatNumber(summary.score);
+        if (summary.isTopScore || summary.isPersonalBest) {
+          banners.appendChild(h('div', { class: `banner ${summary.isTopScore ? 'gold' : ''}` }, summary.isTopScore ? '🏆 NEW HIGH SCORE!' : '🎉 Your best score ever!'));
+        }
+        for (const id of summary.newStickers) {
+          const st = sticker(id);
+          if (st) stickerRow.appendChild(h('div', { class: 'sticker earned', style: { '--st': st.color } as Partial<CSSStyleDeclaration> }, h('span', { class: 'sticker-emoji' }, st.emoji), h('span', { class: 'sticker-name' }, st.name)));
+        }
+        return;
+      }
+      params.celebrated = true;
       void (async () => {
-        mascot.setMood(summary.stars >= 1 ? 'cheer' : 'happy');
         sfx.fanfare();
         if (summary.stars >= 2) confetti.rain(summary.stars === 3 ? 160 : 90);
         const voice: Say[] = [];
@@ -114,6 +135,7 @@ export function resultsScreen(params: {
 
         await wait(500);
         for (let i = 0; i < 3; i++) {
+          if (left) return;
           if (i < summary.stars) {
             starEls[i].classList.add('on');
             sfx.star(i);
@@ -128,6 +150,7 @@ export function resultsScreen(params: {
           const step = (t: number) => {
             const k = Math.min(1, (t - start) / dur);
             scoreEl.textContent = formatNumber(summary.score * (1 - Math.pow(1 - k, 3)));
+            if (left) return resolve();
             if (t - lastBlip > 60 && k < 1) {
               sfx.count();
               lastBlip = t;
@@ -137,13 +160,14 @@ export function resultsScreen(params: {
           };
           requestAnimationFrame(step);
         });
+        if (left) return;
         if (summary.isTopScore || summary.isPersonalBest) {
           const b = h('div', { class: `banner ${summary.isTopScore ? 'gold' : ''}` }, summary.isTopScore ? '🏆 NEW HIGH SCORE!' : '🎉 Your best score ever!');
           banners.appendChild(b);
           sfx.highScore();
           const r = scoreEl.getBoundingClientRect();
           for (let i = 0; i < 4; i++) {
-            setTimeout(() => confetti.firework(r.left + Math.random() * r.width, r.top - 40 + Math.random() * 120), i * 280);
+            setTimeout(() => !left && confetti.firework(r.left + Math.random() * r.width, r.top - 40 + Math.random() * 120), i * 280);
           }
         } else if (summary.hadScores && summary.rank > 0 && summary.rank <= 3) {
           banners.appendChild(h('div', { class: 'banner' }, `${['🥇', '🥈', '🥉'][summary.rank - 1]} #${summary.rank} on the high scores!`));
@@ -152,6 +176,7 @@ export function resultsScreen(params: {
           const st = sticker(id);
           if (!st) continue;
           await wait(400);
+          if (left) return;
           sfx.sticker();
           stickerRow.appendChild(
             h(

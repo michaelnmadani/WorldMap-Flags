@@ -1299,8 +1299,8 @@ img {
   font-size: 1.02rem;
 }
 .choice.c0 {
-  background: linear-gradient(180deg, #ff6f98, #ff4f81);
-  box-shadow: 0 5px 0 #c62a5c;
+  background: linear-gradient(180deg, #ff6b7d, #f43f5e);
+  box-shadow: 0 5px 0 #be123c;
 }
 .choice.c1 {
   background: linear-gradient(180deg, #ffd25e, #ffbf2e);
@@ -1309,8 +1309,8 @@ img {
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 .choice.c2 {
-  background: linear-gradient(180deg, #1fc4a7, #10a88f);
-  box-shadow: 0 5px 0 #0a7867;
+  background: linear-gradient(180deg, #2dd4a0, #12b886);
+  box-shadow: 0 5px 0 #0b8a63;
 }
 .choice.c3 {
   background: linear-gradient(180deg, #6f97ff, #4d7cfe);
@@ -1536,20 +1536,126 @@ img {
   font-size: 1.3rem;
   width: 100%;
 }
-.btn-next.auto::after {
-  content: '';
+.btn-next {
+  position: relative;
+  overflow: hidden;
+}
+/* Countdown to the next question. */
+.next-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  margin-left: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
+  font-size: 0.95em;
+  font-variant-numeric: tabular-nums;
+}
+.next-bar {
   position: absolute;
   left: 0;
   bottom: 0;
   height: 5px;
   width: 100%;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.75);
   transform-origin: left;
-  animation: auto-next var(--auto) linear both;
+  transform: scaleX(0);
+  transition: transform 1s linear;
 }
-@keyframes auto-next {
-  from {
-    transform: scaleX(0);
+
+/* Voice answers: the colour to say, and the microphone status. */
+.choice-say {
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+  color: #fff;
+  text-shadow: none;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.choice.c1 .choice-say {
+  background: rgba(61, 38, 0, 0.75);
+}
+.flag-choice .choice-say {
+  top: auto;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.6);
+}
+.mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px 2px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #33415c;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 0.8rem;
+  opacity: 0.6;
+  transition: background 0.2s, opacity 0.2s;
+}
+.mic.on {
+  opacity: 1;
+}
+.mic.on .mic-dot {
+  animation: mic-pulse 1.2s ease-in-out infinite;
+}
+.mic.heard {
+  background: #bbf7d0;
+}
+@keyframes mic-pulse {
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+/* Balloon party. */
+.balloons {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  pointer-events: none;
+}
+.balloon {
+  position: absolute;
+  left: var(--x);
+  bottom: -120px;
+  width: var(--size);
+  height: calc(var(--size) * 1.22);
+  border-radius: 50% 50% 48% 48% / 46% 46% 54% 54%;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.75) 0 9%, transparent 10%), var(--color);
+  animation: balloon-up 2.4s cubic-bezier(0.3, 0.1, 0.4, 1) both;
+}
+.balloon::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1px;
+  height: 46px;
+  background: rgba(255, 255, 255, 0.8);
+}
+@keyframes balloon-up {
+  0% {
+    transform: translate(0, 0) rotate(-4deg);
+  }
+  50% {
+    transform: translate(var(--sway), -65vh) rotate(5deg);
+  }
+  100% {
+    transform: translate(0, -135vh) rotate(-3deg);
+    opacity: 0.9;
   }
 }
 
@@ -2299,8 +2405,9 @@ img {
 .fx-canvas {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
+  /* 100%, not 100vh: in a Safari tab 100vh is taller than what is visible, which stretched the confetti. */
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 1000;
 }
@@ -2424,6 +2531,83 @@ img {
   }
   .mode-grid {
     grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Short portrait screens (iPhone SE, or any iPhone inside a Safari tab): keep every answer on screen. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .game-stage {
+    min-height: 92px;
+  }
+  .choices {
+    gap: 8px;
+  }
+  .choice,
+  .choices.n3.names .choice {
+    min-height: 48px;
+  }
+  .choices.flags:not(.n3) {
+    max-width: 310px;
+  }
+  .lifelines {
+    margin: 4px 0;
+  }
+}
+@media (orientation: portrait) and (max-height: 580px) {
+  .choices.flags:not(.n3) {
+    max-width: 250px;
+  }
+  .choice,
+  .choices.n3.names .choice {
+    min-height: 44px;
+  }
+}
+
+/* The Next button stays in reach even when a long fun fact makes the answer card scroll. */
+.feedback .btn-next {
+  position: sticky;
+  bottom: 6px;
+  flex: none;
+  z-index: 1;
+  box-shadow: 0 5px 0 #c2245a, 0 -8px 10px 8px #fff, 0 14px 0 8px #fff;
+}
+@media (max-height: 600px) {
+  .feedback {
+    max-height: 64%;
+  }
+}
+
+/* Phones held sideways: the game is built for upright play. */
+#rotate {
+  display: none;
+}
+html.sideways #rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  background: linear-gradient(180deg, var(--sky-1), var(--sky-3));
+  color: #fff;
+  font-family: var(--font-fun);
+  font-size: 1.5rem;
+  text-shadow: 0 2px 0 var(--ink);
+  text-align: center;
+}
+#rotate .rotate-phone {
+  font-size: 4rem;
+  animation: rotate-hint 2.2s ease-in-out infinite;
+}
+@keyframes rotate-hint {
+  0%,
+  20% {
+    transform: rotate(90deg);
+  }
+  60%,
+  100% {
+    transform: rotate(0deg);
   }
 }
 
@@ -2788,17 +2972,19 @@ html.reduce-motion *::after {
 /* Much bigger pictures on the four game tiles. */
 .mode-icon {
   font-size: clamp(3.6rem, 17vw, 6.2rem);
-  top: auto;
-  bottom: auto;
-  right: 50%;
-  top: 46%;
-  transform: translate(50%, -74%);
+  /* The picture takes whatever room the words leave, so it can never sit on top of them. */
+  position: static;
+  flex: 1 1 0;
+  min-height: 0;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
   filter: drop-shadow(0 6px 4px rgba(0, 0, 0, 0.22));
   transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .mode-tile:hover .mode-icon,
 .mode-tile.pressed .mode-icon {
-  transform: translate(50%, -74%) scale(1.08) rotate(-4deg);
+  transform: scale(1.08) rotate(-4deg);
 }
 .mode-best {
   z-index: 1;
@@ -2806,6 +2992,26 @@ html.reduce-motion *::after {
 @media (max-height: 700px) {
   .mode-icon {
     font-size: clamp(3rem, 14vw, 4.6rem);
+  }
+}
+/* Very short screens (small iPhones in Safari): drop the second line so the picture still fits. */
+@media (max-height: 620px) {
+  .mode-tile {
+    padding: 8px 14px 10px;
+    min-height: 84px;
+  }
+  .mode-icon {
+    font-size: 2.5rem;
+  }
+  .mode-sub {
+    display: none;
+  }
+  .home-hero {
+    margin-bottom: 8px;
+  }
+  .mini-grid,
+  .community-tile {
+    margin-top: 8px;
   }
 }
 /* Fact rotation in country cards. */
@@ -2822,4 +3028,85 @@ html.reduce-motion *::after {
 }
 .another-fact {
   margin: 0;
+}
+
+/* ---------------------------------------------------------------- community */
+.community-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.12);
+  color: var(--ink);
+  text-align: left;
+  font-size: 1.3rem;
+}
+.community-tile-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+.community-tile-text b {
+  font-family: var(--font-fun);
+  font-size: 1.05rem;
+}
+.community-me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+}
+.community-ask {
+  flex: 1;
+  font-size: 0.9rem;
+}
+.club-head {
+  margin: 10px 0 4px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+  font-weight: 700;
+}
+.club-code {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: #fff3c4;
+  color: #5c3d00;
+  font-family: ui-monospace, Menlo, monospace;
+  letter-spacing: 0.08em;
+}
+.community-grownups {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.community-grownups .text-input {
+  font-size: 1.05rem;
+  padding: 10px 12px;
+  width: 100%;
+}
+.community-grownups .row-buttons .text-input {
+  width: auto;
+}
+.nick-preview {
+  flex: 1;
+  font-family: var(--font-fun);
+  font-size: 1.2rem;
+}
+.empty .btn {
+  margin-top: 10px;
 }

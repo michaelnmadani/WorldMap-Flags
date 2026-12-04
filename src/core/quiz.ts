@@ -159,7 +159,7 @@ export class QuizEngine {
   private weight(e: Entity): number {
     let w = tierWeight(e, this.cfg.level);
     const s = this.stats[e.code];
-    if (!s) w *= 1.2;
+    if (!s || s.s === 0) w *= 1.2;
     else {
       if (s.s > s.c && s.r < 2) w *= 2;
       else if (s.r >= 3) w *= 0.5;

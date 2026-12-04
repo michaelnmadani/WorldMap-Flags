@@ -5,7 +5,7 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "portrait",
   "background_color": "#2aa4ff",
   "theme_color": "#1b2a6b",
   "categories": ["education", "games", "kids"],

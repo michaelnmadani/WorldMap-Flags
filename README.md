@@ -43,14 +43,23 @@ Persia, Zaire and the 13-star US flag. Their shapes are drawn on the globe from 
 
 **Sound and voice**
 
-- Poppy's female voice was recorded ahead of time (about 1,300 lines), so it sounds the same on every device and works offline.
+- Poppy's female voice was recorded ahead of time (about 5,800 lines), so it sounds the same on every device and works offline.
 - In Settings you can switch to the phone's own voice, or turn the narrator off.
 - Speech bubbles show what Poppy says, so kids can read along.
 - Cartoon sound effects and cheerful background music are generated in code (no audio files), with confetti, fireworks, shakes and a stamp animation.
 
-**Settings**: sound/music volumes, narrator voice and speed, read facts aloud, captions, auto-next,
-calm motion, bigger text, offline voice download, and a **grown-ups area** (press and hold) to edit,
-reset or delete players and clear scores.
+**Touch-free play**
+
+- 🎤 **Answer with your voice** (Settings): every answer button has a colour, so you can just say
+  "Red", "Yellow", "Green" or "Blue". You can also say the answer itself ("Brazil"), "one" to
+  "four", "hint", "fifty", "repeat", and "next" to move on.
+- ⏱️ **Countdown to the next question**: once Poppy has finished the fun fact, the game moves on by
+  itself after 3 seconds (or 5, or 10, or only when you tap Next). Tap the card to stop the
+  countdown and keep reading.
+
+**Settings**: sound/music volumes, narrator voice and speed, read facts aloud, captions, voice
+answers, the countdown, calm motion, bigger text, offline voice download, and a **grown-ups area**
+(press and hold) to edit, reset or delete players and clear scores.
 
 ## Put it on an iPhone
 
@@ -87,6 +96,7 @@ npm run test:e2e   # plays through the game in an emulated iPhone (Playwright)
 src/
   main.ts               app start-up
   core/                 quiz engine, scoring, players/high scores (localStorage), stickers
+  community/            world scoreboard, clubs and cloud backup (Supabase client)
   data/                 countries.ts (197 countries + facts), historical.ts, look-alike flags
   audio/                sound effects, music, Poppy's voice lines and player
   ui/                   globe (d3-geo on canvas), screens, effects, Poppy the mascot
@@ -95,6 +105,8 @@ public/
   data/                 world map (TopoJSON), country metadata, historical shapes
   flags/                flag SVGs (today's from flag-icons, historical ones hand-drawn)
   voice/                Poppy's pre-recorded clips (mp3) + manifest
+supabase/migrations/    the community database (tables, rules and functions)
+ios/                    the native iPhone app (Capacitor)
 scripts/                data / icon / voice generators
 tests/                  unit (Vitest) and end-to-end (Playwright) tests
 ```
@@ -110,17 +122,78 @@ tests/                  unit (Vitest) and end-to-end (Playwright) tests
   [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) text-to-speech model with the `af_bella`
   voice, and only re-records lines whose text changed. Any line without a recording falls back to the
   phone's own female voice.
+- **How Poppy says a word**: the speech model sometimes guesses wrong, for example reading "live"
+  as in "alive" where "birds live here" was meant, or stumbling over a place name. Corrections go in
+  `scripts/pronunciations.json`: `words` fixes a word everywhere, `lines` fixes it in one clip (or
+  changes that clip's speed, pitch or excitement). Only the affected clips are re-recorded.
 
-### Want it in the App Store?
+## iPhone app (App Store)
 
-The game is plain HTML/JS, so it can be wrapped as a native iOS app with
-[Capacitor](https://capacitorjs.com/) on a Mac with Xcode:
+The `ios/` folder is a native iPhone app that wraps the same game (built with
+[Capacitor](https://capacitorjs.com/)). Everything, including all of Poppy's voice clips, is inside
+the app, so it works with no internet. Voice answers use Apple's own speech recognition.
+
+You need a Mac with Xcode and an Apple Developer account. On the Mac:
 
 ```bash
-npm install @capacitor/core @capacitor/cli @capacitor/ios
-npx cap init "Globe Hopper" com.example.globehopper --web-dir dist
-npm run build && npx cap add ios && npx cap open ios
+npm install
 ```
+
+```bash
+npm run ios:sync
+```
+
+```bash
+npm run ios:open
+```
+
+`ios:sync` builds the game and copies it into the Xcode project; run it again after every change.
+In Xcode, pick your team under *Signing & Capabilities*, choose an iPhone and press Run.
+
+- The bundle ID is `com.mikemadaniai.globehopper` (set in `capacitor.config.ts` and the Xcode
+  project). Change it before the first upload if you want another: it cannot be changed afterwards.
+- The app icon and launch picture are made by `node scripts/make-icons.mjs` from `scripts/assets/icon.svg`.
+- The microphone and speech-recognition permission messages are in `ios/App/App/Info.plist`.
+- Phones are locked to portrait; iPads can rotate.
+
+**Check on a real iPhone before submitting** (these can't be tested in a browser): the microphone
+starting while Poppy is talking, sound coming back after a phone call or Siri, the ring/silent
+switch, and the layout around the notch and home bar.
+
+**App Store notes for a children's game**: Apple's Kids category requires a privacy policy, no
+third-party analytics or advertising, and a parental gate in front of anything that leaves the app
+or creates an account. The game already keeps sign-in, clubs and account deletion behind the
+grown-ups gate, collects nothing by default, and offers in-app account deletion.
+
+## Community (optional)
+
+A world scoreboard, private clubs (joined with a 6-letter code) and cloud backup, stored in
+[Supabase](https://supabase.com/). It is switched off until a project is connected; the Community
+screen then says "Coming soon".
+
+Built for children:
+
+- A grown-up signs in with a code sent by email. Children never have accounts.
+- Nothing a child types is ever shown to others. Nicknames ("Brave Otter 42") and club names
+  ("The Golden Puffins") are put together by the database from fixed word lists, and the picture
+  must be one of the game's own. There is no chat.
+- Other players see only a nickname, picture, colour and scores.
+- Every table has row level security; scores the game could not produce are refused.
+- "Delete account" removes the account and everything stored for it.
+
+To switch it on:
+
+1. Create a Supabase project and run `supabase/migrations/*.sql` in it.
+2. In *Authentication → Emails*, put `{{ .Token }}` in the Magic Link and Confirm Signup
+   templates, so the email contains a 6-digit code rather than only a link.
+3. Create `.env.production` with the project's URL and publishable key (both are safe to publish):
+
+   ```
+   VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+   VITE_SUPABASE_KEY=sb_publishable_...
+   ```
+
+4. Build and deploy as usual.
 
 ## Credits
 

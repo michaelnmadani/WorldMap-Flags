@@ -8,8 +8,9 @@ import { app, type Screen } from '../app';
 import { avatarBadge, button, iconButton, sheet } from '../components';
 import { h, onTap } from '../dom';
 import { Mascot } from '../mascot';
+import { AVATARS } from '../../community/names';
 
-export const AVATARS = ['🦊', '🐼', '🐯', '🦁', '🐨', '🐸', '🐙', '🦄', '🐧', '🐵', '🐶', '🐱', '🐰', '🐻', '🦉', '🐬', '🦖', '🐢', '🦜', '🐝'];
+export { AVATARS };
 export const COLORS = ['#ff5d8f', '#ffb703', '#33c6b8', '#4cc9f0', '#a06cd5', '#ff8a3d', '#7bd389', '#5b7cfa'];
 
 /** Sheet for creating or editing a player. */
@@ -118,6 +119,7 @@ export function playersScreen(params: { add?: boolean }): Screen {
       const edit = iconButton(ICONS.edit, `Edit ${p.name}`, () => playerSheet(p, render), 'player-edit');
       edit.addEventListener('pointerdown', (e) => e.stopPropagation());
       edit.addEventListener('pointerup', (e) => e.stopPropagation());
+      edit.addEventListener('click', (e) => e.stopPropagation());
       card.appendChild(edit);
       list.appendChild(card);
     }
@@ -145,11 +147,19 @@ export function playersScreen(params: { add?: boolean }): Screen {
     list,
   );
 
+  let autoSheet = 0;
   return {
     el,
     captions: 'bottom',
     enter() {
-      if (params.add && store.data.players.length === 0) setTimeout(() => playerSheet(null, choose), 450);
+      if (params.add && store.data.players.length === 0) {
+        autoSheet = window.setTimeout(() => {
+          if (!document.querySelector('.sheet-backdrop')) playerSheet(null, choose);
+        }, 450);
+      }
+    },
+    leave() {
+      window.clearTimeout(autoSheet);
     },
   };
 }

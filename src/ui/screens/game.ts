@@ -4,19 +4,24 @@ import { nextFact } from '../../core/facts';
 import { music } from '../../audio/music';
 import { sfx } from '../../audio/sfx';
 import { narrator } from '../../audio/voice';
+import { voiceInput } from '../../audio/listen';
+import { afterGame } from '../../community/api';
+import { COLOUR_NAMES, matchVoice } from '../../core/voiceMatch';
 import { withThe, type Entity } from '../../core/entities';
 import { finishGame, recordAnswer } from '../../core/progress';
 import { QuizEngine, type Question } from '../../core/quiz';
 import { store, type GamePrefs } from '../../core/store';
 import { app, type Screen } from '../app';
-import { button, confirmSheet, flagImg, iconButton } from '../components';
+import { button, confirmSheet, flagImg, iconButton, toast } from '../components';
 import { append, formatNumber, h, onTap, replay, wait } from '../dom';
-import { centerOf, confetti, floatText, shake } from '../effects';
+import { balloons, centerOf, confetti, floatText, shake } from '../effects';
 import { Globe } from '../globe';
 import { Mascot } from '../mascot';
 import { loadWorld, pointOf, shapeOf, worldIfLoaded, type WorldData } from '../world';
 
 const CHOICE_COLORS = ['c0', 'c1', 'c2', 'c3'];
+/** Poppy's "Balloon-tastic!" praise line. */
+const BALLOON_TASTIC = 'p_correct_10';
 
 export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const player = store.player;
@@ -34,6 +39,9 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const timeLimit = prefs.timer * 1000;
   let newStamps = 0;
   let locked = true;
+  /** the "Leave this game?" sheet is open */
+  let quitOpen = false;
+  const blocked = () => locked || quitOpen;
   let destroyed = false;
   let globe: Globe | null = null;
   let mini: Globe | null = null;
@@ -43,7 +51,10 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   let pausedTotal = 0;
   let timerRaf = 0;
   let lastTick = -1;
-  let autoTimer = 0;
+  let countdownTimer = 0;
+  let feedbackToken = 0;
+  const voiceOn = store.settings.voiceAnswers && voiceInput.supported;
+  let nameTimer = 0;
   let pendingPraise: Say | null = null;
   let pendingOops: Say | null = null;
   let pendingFact: Say | null = null;
@@ -58,6 +69,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const timerFill = h('div', { class: 'timer-fill' });
   const timerBar = h('div', { class: `timer-bar ${timeLimit ? '' : 'hidden'}` }, timerFill);
   const timerNum = h('div', { class: `timer-num ${timeLimit ? '' : 'hidden'}` });
+  const micEl = h('div', { class: `mic ${voiceOn ? '' : 'hidden'}`, 'aria-live': 'polite' }, h('span', { class: 'mic-dot', 'aria-hidden': 'true' }, '🎤'), h('span', { class: 'mic-text' }, 'Say a colour'));
 
   const globeSlot = h('div', { class: 'globe-slot' });
   const flagImgEl = flagImg('', 'Mystery flag', 'flag-big');
@@ -83,8 +95,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const feedback = h('div', { class: 'feedback', role: 'dialog', 'aria-live': 'assertive' });
 
   const quit = iconButton(ICONS.close, 'Quit game', () => {
-    const wasLocked = locked;
-    locked = true;
+    if (quitOpen) return;
+    quitOpen = true;
     pauseTimer();
     confirmSheet('Leave this game?', 'Your score for this game won\'t be saved.', 'Leave', () => {
       app.go('home', {}, { replace: true });
@@ -94,7 +106,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       if (document.querySelector('.sheet-backdrop')) return;
       observer.disconnect();
       if (destroyed) return;
-      locked = wasLocked;
+      quitOpen = false;
       resumeTimer();
     });
     observer.observe(document.getElementById('app')!, { childList: true });
@@ -110,7 +122,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       h('div', { class: 'progress' }, h('div', { class: 'progress-track' }, progressFill), progressText),
       h('div', { class: 'score' }, h('span', { 'aria-hidden': 'true' }, '⭐'), scoreText),
     ),
-    h('div', { class: 'game-status' }, streakEl, h('div', { class: 'spacer' }), timerNum, livesEl),
+    h('div', { class: 'game-status' }, streakEl, h('div', { class: 'spacer' }), micEl, timerNum, livesEl),
     timerBar,
     stage,
     prompt,
@@ -167,7 +179,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const runTimer = () => {
     if (!timeLimit) return;
     const loop = () => {
-      if (destroyed || locked || pausedAt) return;
+      if (destroyed || blocked() || pausedAt) return;
       const left = Math.max(0, timeLimit - elapsed());
       const k = left / timeLimit;
       timerFill.style.transform = `scaleX(${k})`;
@@ -202,8 +214,13 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   };
 
   const onVisibility = () => {
-    if (document.visibilityState === 'hidden') pauseTimer();
-    else if (!document.querySelector('.sheet-backdrop')) resumeTimer();
+    if (document.visibilityState === 'hidden') {
+      pauseTimer();
+      if (voiceOn) voiceInput.stop();
+    } else {
+      if (!document.querySelector('.sheet-backdrop')) resumeTimer();
+      startListening();
+    }
   };
 
   const questionPhrase = (q: Question): Say => {
@@ -240,13 +257,20 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     q.choices.forEach((c, i) => {
       let b: HTMLButtonElement;
       if (q.kind === 'finder') {
-        b = h('button', { class: `choice flag-choice ${CHOICE_COLORS[i]}`, type: 'button', 'aria-label': `Flag option ${i + 1}` }, flagImg(c.flag!, `Flag option ${i + 1}`)) as HTMLButtonElement;
+        b = h(
+          'button',
+          { class: `choice flag-choice ${CHOICE_COLORS[i]}`, type: 'button', 'aria-label': voiceOn ? `${COLOUR_NAMES[i]}: flag option ${i + 1}` : `Flag option ${i + 1}` },
+          flagImg(c.flag!, `Flag option ${i + 1}`),
+          voiceOn ? h('span', { class: 'choice-say', 'aria-hidden': 'true' }, COLOUR_NAMES[i]) : null,
+        ) as HTMLButtonElement;
       } else {
         const long = c.name.length > 16 ? 'long' : '';
         b = h(
           'button',
           { class: `choice ${CHOICE_COLORS[i]} ${long}`, type: 'button' },
-          h('span', { class: 'choice-key', 'aria-hidden': 'true' }, String(i + 1)),
+          voiceOn
+            ? h('span', { class: 'choice-say', 'aria-hidden': 'true' }, COLOUR_NAMES[i])
+            : h('span', { class: 'choice-key', 'aria-hidden': 'true' }, String(i + 1)),
           h('span', { class: 'choice-name' }, c.name),
           c.historical && c.years ? h('span', { class: 'choice-sub' }, c.years) : null,
         ) as HTMLButtonElement;
@@ -260,8 +284,13 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   };
 
   const nextQuestion = async () => {
-    window.clearTimeout(autoTimer);
+    stopCountdown();
+    feedbackToken++;
+    window.clearTimeout(nameTimer);
     narrator.stop();
+    // Forget anything already heard, so an old "blue" can't answer the new question.
+    if (voiceOn) voiceInput.reset();
+    showMic('Say a colour');
     feedback.classList.remove('show');
     hintText.classList.add('hidden');
     hintText.textContent = '';
@@ -331,6 +360,9 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     choices.querySelectorAll<HTMLButtonElement>('.choice').forEach((b) => (b.disabled = false));
     locked = false;
     readyAt = performance.now();
+    // The clock starts now: time spent away or in the "Leave?" sheet while the question flew in doesn't count.
+    pausedTotal = 0;
+    pausedAt = quitOpen || document.hidden ? readyAt : 0;
     updateHud();
     runTimer();
   };
@@ -345,7 +377,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   };
 
   const choose = async (choice: Entity | null, btn: HTMLElement | null) => {
-    if (locked || !current) return;
+    if (blocked() || !current) return;
     locked = true;
     stopTimer();
     const q = current;
@@ -375,6 +407,11 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       globe?.setHighlightColor('#22c55e');
       mini?.setHighlightColor('#22c55e');
       say.push(pendingPraise ?? phrase('correct'), lines.correct);
+      if (say[0].id === BALLOON_TASTIC) {
+        // Poppy's signature cheer gets a party of its own.
+        sfx.party();
+        balloons();
+      }
     } else {
       if (res.timedOut) sfx.timeUp();
       else sfx.wrong();
@@ -395,10 +432,13 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     const s = store.settings;
     if (s.showFacts && s.readFacts && pendingFact) say.push(pendingFact);
     const headline = res.correct ? say[0].caption : res.timedOut ? "Time's up!" : say[0].caption;
-    void narrator.say(say, { caption: '' });
+    const spoken = narrator.say(say, { caption: '' });
+    // When the fact is only shown, not read aloud, leave time to read it.
+    const factRead = s.showFacts && s.readFacts && s.narrator !== 'off';
+    const readMs = s.showFacts && !factRead && pendingFact ? Math.min(9000, 1500 + pendingFact.caption.length * 50) : 0;
     await wait(res.correct ? 650 : 900);
     if (destroyed) return;
-    showFeedback(q, res.correct, res.timedOut, res.points, headline, choice, stamped);
+    showFeedback(q, res.correct, res.timedOut, res.points, headline, choice, stamped, spoken.then(() => wait(readMs)));
   };
 
   const showFeedback = (
@@ -409,13 +449,21 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     headline: string,
     picked: Entity | null,
     isNewStamp: boolean,
+    finishedTalking: Promise<void>,
   ) => {
     const a = q.answer;
     const last = engine.isOver;
-    const next = button(last ? 'See results' : 'Next', () => {
+    // Each answer card can move the game on exactly once, however Next is triggered
+    // (a tap, the countdown and a spoken "next" can all arrive in the same moment).
+    const card = ++feedbackToken;
+    const goOn = () => {
+      if (card !== feedbackToken) return;
+      feedbackToken++;
+      stopCountdown();
       if (last) void endGame();
       else void nextQuestion();
-    }, { class: 'btn-primary btn-next', icon: last ? '🏁' : '➡️', sound: 'tap' });
+    };
+    const next = button(last ? 'See results' : 'Next', goOn, { class: 'btn-primary btn-next', icon: last ? '🏁' : '➡️', sound: 'tap' });
     const sub = a.historical ? `${a.years} · Capital: ${a.capital}` : `Capital: ${a.capital} · ${a.continent}`;
     const face = new Mascot('sm');
     face.setMood(correct ? 'cheer' : 'oops');
@@ -449,30 +497,154 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     ]);
     requestAnimationFrame(() => feedback.classList.add('show'));
     if (isNewStamp) setTimeout(() => sfx.stamp(), 350);
+    showMic(voiceOn ? 'Say “next”' : '');
     const auto = store.settings.autoNext;
     if (auto > 0) {
-      next.classList.add('auto');
-      next.style.setProperty('--auto', `${auto}s`);
-      autoTimer = window.setTimeout(() => {
-        if (destroyed || !feedback.classList.contains('show')) return;
-        if (last) void endGame();
-        else void nextQuestion();
-      }, auto * 1000 + 600);
+      // Count down only once Poppy has finished the fun fact.
+      void finishedTalking.then(() => {
+        if (destroyed || card !== feedbackToken) return;
+        startCountdown(next, auto, goOn);
+      });
     }
+  };
+
+  // ---------------------------------------------------------------- countdown to the next question
+  let countdownTaps: AbortController | null = null;
+  const stopCountdown = () => {
+    window.clearInterval(countdownTimer);
+    countdownTimer = 0;
+    countdownTaps?.abort();
+    countdownTaps = null;
+  };
+
+  const startCountdown = (btn: HTMLButtonElement, secs: number, done: () => void) => {
+    stopCountdown();
+    let left = secs;
+    const num = h('span', { class: 'next-count', 'aria-hidden': 'true' }, String(left));
+    const bar = h('span', { class: 'next-bar', 'aria-hidden': 'true' });
+    btn.append(num, bar);
+    btn.classList.add('counting');
+    requestAnimationFrame(() => (bar.style.transform = `scaleX(${1 / secs})`));
+    const pause = () => {
+      if (!countdownTimer) return;
+      stopCountdown();
+      btn.classList.remove('counting');
+      num.remove();
+      bar.remove();
+    };
+    // Tapping the card (to keep reading) stops the countdown; Next still works.
+    countdownTaps = new AbortController();
+    feedback.addEventListener('pointerdown', (e) => {
+      if (!(e.target as Element).closest('.btn-next')) pause();
+    }, { signal: countdownTaps.signal });
+    countdownTimer = window.setInterval(() => {
+      if (destroyed || !btn.isConnected) return stopCountdown();
+      // Wait while the app is in the background, a sheet is open or Poppy is still talking.
+      if (document.hidden || document.querySelector('.sheet-backdrop') || narrator.speaking) return;
+      left--;
+      if (left <= 0) {
+        stopCountdown();
+        done();
+        return;
+      }
+      num.textContent = String(left);
+      replay(num, 'pop');
+      bar.style.transform = `scaleX(${(secs - left + 1) / secs})`;
+      sfx.tick(false);
+    }, 1000);
+  };
+
+  // ---------------------------------------------------------------- voice answers
+  let micReset = 0;
+  const showMic = (text: string, heard = false) => {
+    if (!voiceOn) return;
+    window.clearTimeout(micReset);
+    micEl.querySelector('.mic-text')!.textContent = text;
+    micEl.classList.toggle('heard', heard);
+    if (heard) replay(micEl, 'pop');
+  };
+
+  const pickByVoice = (index: number, label: string) => {
+    const b = choices.querySelectorAll<HTMLButtonElement>('.choice')[index];
+    if (!b || b.disabled || blocked() || !current) return;
+    showMic(`“${label}”`, true);
+    b.classList.add('pressed');
+    void choose(current.choices[index], b);
+  };
+
+  const onHeard = (text: string, final: boolean) => {
+    if (destroyed || document.hidden || document.querySelector('.sheet-backdrop')) return;
+    if (feedback.classList.contains('show')) {
+      // Poppy's own fun fact might contain the word "next" or "go", and the microphone hears her a
+      // moment late: wait until she has been quiet for a second.
+      if (narrator.speaking || performance.now() - quietSince < 1000) return;
+      if (matchVoice(text, { phase: 'feedback', names: [], count: 0, allowNames: false })) {
+        voiceInput.reset();
+        feedback.querySelector<HTMLButtonElement>('.btn-next')?.click();
+      }
+      return;
+    }
+    if (blocked() || !current) return;
+    const q = current;
+    const names = q.kind === 'finder' ? [] : q.choices.map((c) => [c.name, ...(c.aka ? c.aka.split(/,|\/| or /) : [])]);
+    const cmd = matchVoice(text, { phase: 'question', names, count: q.choices.length, allowNames: !narrator.speaking });
+    if (!cmd) return;
+    window.clearTimeout(nameTimer);
+    if (cmd.type === 'choice') {
+      const label = cmd.by === 'name' ? q.choices[cmd.index].name : cmd.by === 'colour' ? COLOUR_NAMES[cmd.index] : String(cmd.index + 1);
+      if (cmd.by === 'name' && !final) {
+        // A name can still be growing ("Niger..." -> "Nigeria"): act once it stops changing.
+        nameTimer = window.setTimeout(() => {
+          if (current === q) pickByVoice(cmd.index, label);
+        }, 700);
+      } else {
+        pickByVoice(cmd.index, label);
+      }
+    } else if (cmd.type === 'hint') {
+      if (!hintBtn.disabled) useHint();
+    } else if (cmd.type === 'fifty') {
+      if (!fiftyBtn.disabled) useFifty();
+    } else if (cmd.type === 'repeat') {
+      speakPrompt(true);
+    }
+  };
+
+  let quietSince = 0;
+  const offTalk = narrator.onTalk((on) => {
+    if (on || !voiceOn) return;
+    quietSince = performance.now();
+    // Throw away whatever was heard of Poppy's fun fact.
+    if (feedback.classList.contains('show')) voiceInput.reset();
+  });
+
+  const startListening = () => {
+    if (!voiceOn || destroyed) return;
+    void voiceInput.start(onHeard, (state) => {
+      micEl.classList.toggle('on', state === 'listening');
+      if (state === 'denied') {
+        showMic('Mic is off');
+        toast('I can\'t hear you. Ask a grown-up to allow the microphone.');
+      } else if (state === 'unsupported') {
+        showMic('No mic here');
+      }
+    });
   };
 
   let ended = false;
   const endGame = async () => {
     if (ended) return;
     ended = true;
-    window.clearTimeout(autoTimer);
+    stopCountdown();
     narrator.stop();
     const summary = finishGame(player, engine, newStamps);
+    void afterGame(player, summary.entry).then((sent) => {
+      if (sent) toast('🌐 Score sent to the world board!');
+    });
     app.go('results', { summary, records: engine.records, prefs }, { replace: true });
   };
 
   const useFifty = () => {
-    if (locked) return;
+    if (blocked()) return;
     const gone = engine.useFifty();
     if (!gone.length) return;
     sfx.poof();
@@ -487,7 +659,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   };
 
   const useHint = () => {
-    if (locked) return;
+    if (blocked()) return;
     const text = engine.useHint();
     if (!text) return;
     sfx.hint();
@@ -501,7 +673,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const onKey = (e: KeyboardEvent) => {
     if (document.querySelector('.sheet-backdrop')) return;
     const n = Number(e.key);
-    if (n >= 1 && n <= 4 && !locked) {
+    if (n >= 1 && n <= 4 && !blocked()) {
       const b = choices.querySelectorAll<HTMLButtonElement>('.choice')[n - 1];
       if (b && !b.disabled) {
         const c = current?.choices.find((x) => x.code === b.dataset.code) ?? null;
@@ -535,13 +707,17 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
           mini = new Globe(world, { palette: 'explore', interactive: false, mini: true });
           miniSlot.appendChild(mini.el);
         }
+        startListening();
         void nextQuestion();
       })();
     },
     leave() {
       destroyed = true;
       stopTimer();
-      window.clearTimeout(autoTimer);
+      stopCountdown();
+      window.clearTimeout(nameTimer);
+      offTalk();
+      if (voiceOn) voiceInput.stop();
       document.removeEventListener('visibilitychange', onVisibility);
       document.removeEventListener('keydown', onKey);
       narrator.stop();

@@ -185,3 +185,25 @@ export function shake(el: Element): void {
   void (el as HTMLElement).offsetWidth;
   el.classList.add('shake');
 }
+
+/** A bunch of balloons floating up the screen (Poppy's "Balloon-tastic!"). */
+export function balloons(count = 9): void {
+  if (store.settings.reduceMotion) return;
+  const colors = ['#ff4f81', '#ffbf2e', '#12b886', '#4d7cfe', '#a06cd5', '#ff8a3d'];
+  const layer = document.createElement('div');
+  layer.className = 'balloons';
+  layer.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < count; i++) {
+    const b = document.createElement('span');
+    b.className = 'balloon';
+    b.style.setProperty('--x', `${6 + ((i + Math.random() * 0.7) / count) * 88}%`);
+    b.style.setProperty('--sway', `${(Math.random() - 0.5) * 60}px`);
+    b.style.setProperty('--size', `${44 + Math.random() * 30}px`);
+    b.style.setProperty('--color', colors[i % colors.length]);
+    b.style.animationDelay = `${Math.random() * 0.35}s`;
+    b.style.animationDuration = `${1.9 + Math.random() * 0.9}s`;
+    layer.appendChild(b);
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 3400);
+}

@@ -58,6 +58,17 @@ export interface Player {
   stats: PlayerStats;
   /** achievement id -> unlock time */
   stickers: Record<string, number>;
+  /** set once a grown-up has linked this player to the online community */
+  cloud?: CloudLink;
+}
+
+export interface CloudLink {
+  explorerId: string;
+  /** word numbers of the safe nickname (see src/community/names.ts) */
+  adj: number;
+  animal: number;
+  num: number;
+  club?: { id: string; name: string; code: string } | null;
 }
 
 export interface Settings {
@@ -70,7 +81,12 @@ export interface Settings {
   voiceRate: number;
   readFacts: boolean;
   captions: boolean;
-  autoNext: 0 | 3 | 5;
+  /** seconds to count down to the next question once Poppy has finished talking (0 = wait for a tap) */
+  autoNext: 0 | 3 | 5 | 10;
+  /** answer by saying the button's colour (touch-free play) */
+  voiceAnswers: boolean;
+  /** settings schema version, used to migrate old saves */
+  v?: number;
   showFacts: boolean;
   lifelines: boolean;
   reduceMotion: boolean;
@@ -108,6 +124,20 @@ const KEY = 'globe-hopper.save.v1';
 const prefersReducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const SETTINGS_VERSION = 2;
+
+/** Bring settings saved by an older version up to date. */
+export function migrateSettings(saved: Partial<Settings>): Settings {
+  const s: Settings = { ...defaultSettings(), ...saved };
+  if ((saved.v ?? 1) < 2) {
+    // v2: counting down to the next question became the default.
+    if (saved.autoNext === 0 || saved.autoNext === undefined) s.autoNext = 3;
+  }
+  if (![0, 3, 5, 10].includes(s.autoNext)) s.autoNext = 3;
+  s.v = SETTINGS_VERSION;
+  return s;
+}
+
 export function defaultSettings(): Settings {
   return {
     sfx: true,
@@ -119,7 +149,9 @@ export function defaultSettings(): Settings {
     voiceRate: 1,
     readFacts: true,
     captions: true,
-    autoNext: 0,
+    autoNext: 3,
+    voiceAnswers: false,
+    v: SETTINGS_VERSION,
     showFacts: true,
     lifelines: true,
     reduceMotion: prefersReducedMotion(),
@@ -199,10 +231,17 @@ class Store {
           stickers: p.stickers ?? {},
         })),
         activePlayerId: parsed.activePlayerId ?? null,
-        settings: { ...base.settings, ...(parsed.settings ?? {}) },
+        settings: parsed.settings ? migrateSettings(parsed.settings) : base.settings,
         scores: parsed.scores ?? [],
       };
     } catch {
+      // Never silently throw away a save we couldn't read: keep a copy for recovery.
+      try {
+        const raw = this.storage.getItem(KEY);
+        if (raw) this.storage.setItem(`${KEY}.broken`, raw);
+      } catch {
+        /* nothing more we can do */
+      }
       return freshSave();
     }
   }

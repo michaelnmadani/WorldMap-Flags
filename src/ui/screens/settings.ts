@@ -1,6 +1,8 @@
+import { Capacitor } from '@capacitor/core';
 import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator, englishVoices } from '../../audio/voice';
+import { voiceInput } from '../../audio/listen';
 import { store, type NarratorMode } from '../../core/store';
 import { app, type Screen } from '../app';
 import { avatarBadge, button, confirmSheet, iconButton, parentGate, segmented, sheet, slider, toast, toggle } from '../components';
@@ -8,6 +10,7 @@ import { h } from '../dom';
 import { playerSheet } from './players';
 
 export function settingsScreen(): Screen {
+  const native = Capacitor.isNativePlatform();
   const s = store.settings;
   const set = (patch: Partial<typeof s>) => store.updateSettings(patch);
 
@@ -22,7 +25,8 @@ export function settingsScreen(): Screen {
     voiceSelect.value = store.settings.deviceVoice;
   };
   fillVoices();
-  if (typeof speechSynthesis !== 'undefined') speechSynthesis.addEventListener?.('voiceschanged', fillVoices);
+  const synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
+  synth?.addEventListener?.('voiceschanged', fillVoices);
   voiceSelect.addEventListener('change', () => set({ deviceVoice: voiceSelect.value }));
   const deviceRow = h('div', { class: `row ${s.narrator === 'device' ? '' : 'hidden'}` }, h('span', { class: 'row-label' }, 'Voice'), voiceSelect);
 
@@ -55,16 +59,22 @@ export function settingsScreen(): Screen {
     { name: 'Speaking speed' },
   );
 
-  const autoSeg = segmented<0 | 3 | 5>(
+  const autoSeg = segmented<0 | 3 | 5 | 10>(
     [
-      { value: 0, label: 'Tap Next' },
       { value: 3, label: '3 sec' },
       { value: 5, label: '5 sec' },
+      { value: 10, label: '10 sec' },
+      { value: 0, label: 'Tap Next' },
     ],
     s.autoNext,
     (v) => set({ autoNext: v }),
     { name: 'Next question' },
   );
+
+  // ---- voice answers (touch-free play)
+  const voiceRow = voiceInput.supported
+    ? toggle('Answer with your voice', s.voiceAnswers, (v) => set({ voiceAnswers: v }), 'Say the button\'s colour: Red, Yellow, Green or Blue. Uses the microphone.')
+    : h('div', { class: 'row' }, h('span', { class: 'row-text' }, h('span', { class: 'row-label' }, 'Answer with your voice'), h('span', { class: 'row-sub' }, 'Not available in this browser. It works in the iPhone app and in Safari or Chrome.')));
 
   const section = (title: string, ...rows: (HTMLElement | null)[]) =>
     h('section', { class: 'settings-section' }, h('h2', null, title), h('div', { class: 'card' }, ...rows));
@@ -115,7 +125,13 @@ export function settingsScreen(): Screen {
       ),
       section(
         '🎮 Game',
-        h('div', { class: 'row column' }, h('span', { class: 'row-label' }, 'After each answer'), autoSeg),
+        h(
+          'div',
+          { class: 'row column' },
+          h('span', { class: 'row-text' }, h('span', { class: 'row-label' }, 'Countdown to the next question'), h('span', { class: 'row-sub' }, 'Starts when Poppy has finished the fun fact')),
+          autoSeg,
+        ),
+        voiceRow,
         toggle('Show fun facts', s.showFacts, (v) => set({ showFacts: v })),
         toggle('Hints and 50:50', s.lifelines, (v) => set({ lifelines: v }), 'Helpers you can use once or twice per game'),
       ),
@@ -124,7 +140,8 @@ export function settingsScreen(): Screen {
         toggle('Calm motion', s.reduceMotion, (v) => set({ reduceMotion: v }), 'Less spinning, shaking and confetti'),
         toggle('Bigger text', s.bigText, (v) => set({ bigText: v })),
       ),
-      section('📶 Offline', offlineRow),
+      // The iPhone app carries every clip inside it, so there is nothing to download.
+      native ? null : section('📶 Offline', offlineRow),
       h('section', { class: 'settings-section' }, h('h2', null, '👨‍👩‍👧 Grown-ups'), grownups),
       h(
         'section',
@@ -134,7 +151,7 @@ export function settingsScreen(): Screen {
           'div',
           { class: 'card' },
           h('p', null, h('b', null, 'Globe Hopper'), ' is a maps and flags quiz for curious kids.'),
-          h('p', null, 'To install on iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”.'),
+          native ? null : h('p', null, 'To install on iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”.'),
           h(
             'p',
             { class: 'credits' },
@@ -144,10 +161,10 @@ export function settingsScreen(): Screen {
       ),
     ),
   );
-  return { el, captions: 'bottom' };
+  return { el, captions: 'bottom', leave: () => synth?.removeEventListener?.('voiceschanged', fillVoices) };
 }
 
-function serviceWorkerMessage(msg: object, onMessage: (data: { type: string; done: number; total: number }) => void): boolean {
+function serviceWorkerMessage(msg: object, onMessage: (data: { type: string; done: number; total: number; failed?: number }) => void): boolean {
   const ctl = navigator.serviceWorker?.controller;
   if (!ctl) return false;
   const ch = new MessageChannel();
@@ -164,8 +181,9 @@ function queryVoices(status: HTMLElement): void {
 
 function downloadVoices(status: HTMLElement): void {
   const ok = serviceWorkerMessage({ type: 'cache-voices' }, (d) => {
-    if (d.type === 'voice-done') status.textContent = '✅ Saved on this device';
-    else status.textContent = `Downloading… ${Math.round((d.done / Math.max(1, d.total)) * 100)}%`;
+    if (d.type === 'voice-done') {
+      status.textContent = d.done >= d.total ? '✅ Saved on this device' : `${d.done} of ${d.total} clips saved. Tap Download to try again.`;
+    } else status.textContent = `Downloading… ${Math.round((d.done / Math.max(1, d.total)) * 100)}%`;
   });
   if (!ok) toast('Install the app first (Share → Add to Home Screen).');
 }
