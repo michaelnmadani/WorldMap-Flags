@@ -179,12 +179,38 @@ test('answers by voice: say a colour, then "next"', async ({ page }) => {
   }).toPass({ timeout: 30_000 });
 });
 
-test('the community opens from Home (and waits politely until it is switched on)', async ({ page }) => {
+// The community database is a real service, so the tests answer for it.
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+
+test('the community shows the world board to a player who has not joined', async ({ page }) => {
+  let asked: Record<string, unknown> | null = null;
+  await page.route('**/rest/v1/rpc/gh_leaderboard', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    asked = route.request().postDataJSON();
+    return route.fulfill({
+      headers: CORS,
+      json: [
+        { place: 1, explorer_id: 'e1', nickname: 'Brave Otter 42', avatar: '🦊', color: '#ff8800', score: 1500, stars: 3, played_at: new Date().toISOString(), mine: false },
+        { place: 2, explorer_id: 'e2', nickname: 'Mighty Penguin 77', avatar: '🐼', color: '#00aaff', score: 1200, stars: 2, played_at: new Date().toISOString(), mine: false },
+      ],
+    });
+  });
   await newPlayer(page, 'Zoe');
   await tap(page, '.community-tile');
   await expect(page.locator('.screen-community')).toBeVisible();
-  // The test build has no community database configured.
-  await expect(page.locator('.screen-community .empty')).toContainText('Coming soon');
+  await expect(page.locator('.screen-community .score-name')).toHaveText(['Brave Otter 42', 'Mighty Penguin 77']);
+  expect(asked).toMatchObject({ p_mode: 'map', p_level: 'easy', p_length: '10', p_period: 'week', p_club: null });
+  // Nothing of Zoe's is online until a grown-up switches it on.
+  await expect(page.locator('.community-ask')).toContainText('Ask a grown-up');
+  await tap(page, '[aria-label=Back]');
+  await expect(page.locator('.home-hello')).toBeVisible();
+});
+
+test('the community says so kindly when it cannot be reached', async ({ page }) => {
+  await page.route('**/rest/v1/rpc/gh_leaderboard', (route) => route.abort('internetdisconnected'));
+  await newPlayer(page, 'Zoe');
+  await tap(page, '.community-tile');
+  await expect(page.locator('.screen-community .empty')).toContainText('No internet connection');
   await tap(page, '[aria-label=Back]');
   await expect(page.locator('.home-hello')).toBeVisible();
 });

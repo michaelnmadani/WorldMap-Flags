@@ -205,8 +205,8 @@ grown-ups gate, collects nothing by default, and offers in-app account deletion.
 ## Community (optional)
 
 A world scoreboard, private clubs (joined with a 6-letter code) and cloud backup, stored in
-[Supabase](https://supabase.com/). It is switched off until a project is connected; the Community
-screen then says "Coming soon".
+[Supabase](https://supabase.com/). The connection is set in `.env.production`; without that file
+the Community screen says "Coming soon" and the rest of the game is unaffected.
 
 Built for children:
 
@@ -224,12 +224,12 @@ only has to pick its own prefix. What cannot be separated is the sign-in: one pr
 of accounts, so a grown-up's email is the same account in every game there, and "Delete account"
 removes that account for all of them.
 
-To switch it on:
+To connect a different project:
 
 1. Create a Supabase project and run `supabase/migrations/*.sql` in it.
 2. In *Authentication → Emails*, put `{{ .Token }}` in the Magic Link and Confirm Signup
    templates, so the email contains a 6-digit code rather than only a link.
-3. Create `.env.production` with the project's URL and publishable key (both are safe to publish):
+3. Put the project's URL and publishable key in `.env.production` (both are safe to publish):
 
    ```
    VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
@@ -237,6 +237,11 @@ To switch it on:
    ```
 
 4. Build and deploy as usual.
+
+Supabase's built-in email only delivers to members of the Supabase organisation, a few messages an
+hour. For other families to sign in, connect an email service under *Authentication → SMTP Settings*.
+
+The browser tests never call the real database: they answer the community's requests themselves.
 
 ## Credits
 

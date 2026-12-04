@@ -65,7 +65,7 @@ describe('score limits', () => {
     }
     expect(LEVEL_MULT).toEqual({ easy: 1, medium: 1.5, hard: 2 });
     expect(MAX_SURVIVAL_QUESTIONS).toBe(150);
-    expect(sql).toContain("(200 + case when p_timer > 0 then 50 else 0 end)");
+    expect(sql).toContain("(200 + (case when p_timer > 0 then 50 else 0 end))");
     expect(sql).toContain("when p_length = 'survival' then 150");
   });
 });

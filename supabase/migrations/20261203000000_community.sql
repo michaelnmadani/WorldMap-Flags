@@ -148,17 +148,21 @@ create or replace function public.gh_submit_score(
 language plpgsql security definer set search_path = '' as $$
 declare
   v_id bigint;
-  -- The most one question can be worth: 100, plus 100 for a long streak, plus 50 for speed when
-  -- the timer is on, times the level (see pointsFor in src/core/quiz.ts).
-  v_cap numeric := (200 + case when p_timer > 0 then 50 else 0 end)
-                   * case p_level when 'easy' then 1 when 'medium' then 1.5 else 2 end;
+  v_cap numeric;
+  v_most int;
 begin
   if not exists (select 1 from public.gh_explorers where id = p_explorer and owner = (select auth.uid())) then
     raise exception 'not your explorer';
   end if;
+  -- The most one question can be worth: 100, plus 100 for a long streak, plus 50 for speed when
+  -- the timer is on, times the level (see pointsFor in src/core/quiz.ts).
+  -- (Worked out here rather than inside an IF: plpgsql would take a CASE's THEN for the IF's own.)
+  v_cap := (200 + (case when p_timer > 0 then 50 else 0 end))
+           * (case p_level when 'easy' then 1 when 'medium' then 1.5 else 2 end);
+  v_most := (case when p_length = 'survival' then 150 else p_length::int end);
   -- Sanity checks: nobody can score more than the game allows.
   if p_correct > p_total or p_score > p_correct * v_cap then raise exception 'impossible score'; end if;
-  if p_total > case when p_length = 'survival' then 150 else p_length::int end then raise exception 'impossible score'; end if;
+  if p_total > v_most then raise exception 'impossible score'; end if;
   if (select count(*) from public.gh_scores where explorer_id = p_explorer and created_at > now() - interval '1 day') >= 300 then
     raise exception 'too many scores today';
   end if;
