@@ -1,3 +1,5 @@
+import { canSignIn } from '../../community/api';
+import { challengesOpen, isApp } from '../../core/platform';
 import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator } from '../../audio/voice';
@@ -71,7 +73,7 @@ export function homeScreen(params: { greet?: boolean }): Screen {
     'button',
     { class: 'home-link advanced-tile', type: 'button' },
     h('span', { class: 'mini-icon', 'aria-hidden': 'true' }, '🎯'),
-    h('span', { class: 'home-link-text' }, h('b', null, 'Challenges'), h('span', null, 'Beat the Clock and Pin Drop')),
+    h('span', { class: 'home-link-text' }, h('b', null, 'Challenges'), h('span', null, challengesOpen() ? 'Beat the Clock and Pin Drop' : '🔒 In the Globe Hopper app')),
     h('span', { class: 'tile-chevron', 'aria-hidden': 'true' }, '›'),
   );
   onTap(advancedBtn, () => {
@@ -83,7 +85,7 @@ export function homeScreen(params: { greet?: boolean }): Screen {
     'button',
     { class: 'home-link community-tile', type: 'button' },
     h('span', { class: 'mini-icon', 'aria-hidden': 'true' }, '🌐'),
-    h('span', { class: 'home-link-text' }, h('b', null, 'Community'), h('span', null, player.cloud ? `You are ${nickname(player.cloud)}` : 'World scoreboard and clubs')),
+    h('span', { class: 'home-link-text' }, h('b', null, 'Community'), h('span', null, player.cloud && canSignIn() ? `You are ${nickname(player.cloud)}` : isApp() ? 'World scoreboard and clubs' : 'World scoreboard')),
     h('span', { class: 'tile-chevron', 'aria-hidden': 'true' }, '›'),
   );
   onTap(communityBtn, () => {

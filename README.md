@@ -33,7 +33,8 @@ Persia, Zaire and the 13-star US flag. Their shapes are drawn on the globe from 
 - **Helpers**: one ✂️ 50:50 and two 💡 hints per game.
 - **Scoring**: points, streak bonuses 🔥, difficulty multipliers and 1–3 stars per game.
 
-**Challenges** (🎯 on the home screen)
+**Challenges** (🎯 on the home screen; in the iPhone and Android apps only. The website is the free
+version: it shows Challenges locked, and has no community sign-in.)
 
 - ⏱️ **Beat the Clock**: a 1, 3 or 5 minute run of the Map Quiz or the Flag Quiz, always at the
   **Hard** level with all 197 countries. There are no fun facts, helpers or Next button: after a 3-2-1
@@ -200,8 +201,44 @@ switch, and the layout around the notch and home bar.
 
 **App Store notes for a children's game**: Apple's Kids category requires a privacy policy, no
 third-party analytics or advertising, and a parental gate in front of anything that leaves the app
-or creates an account. The game already keeps sign-in, clubs and account deletion behind the
-grown-ups gate, collects nothing by default, and offers in-app account deletion.
+or creates an account. The game already keeps sign-in, clubs, account deletion and grown-up settings behind
+the grown-ups gate (a multiplication question written in words, such as "fourteen times seven"),
+collects nothing by default, and offers in-app account deletion.
+
+**Privacy policy**: `public/privacy.html`, published at
+<https://michaelnmadani.github.io/WorldMap-Flags/privacy.html> (use this link in App Store Connect
+and Google Play). The app shows the same page inside *Settings → About*, so nobody is sent out of
+the app. Update it whenever what is stored changes (for example when the paywall is added).
+
+## Website and apps
+
+`src/core/platform.ts` decides what each version offers:
+
+| | Website (free) | iPhone and Android apps |
+| --- | --- | --- |
+| Everyday games, Explore, Passport, Stickers | ✅ | ✅ |
+| Challenges (Beat the Clock, Pin Drop) | Shown, locked | ✅ (paid once the paywall is added) |
+| Community | World board, read only | Sign in, world board, clubs, backup |
+
+The browser tests try the app's screens by setting `window.__GH_APP__` (see `asApp` in
+`tests/e2e/game.spec.ts`).
+
+## Paywall (not built yet)
+
+Plan: Challenges become a one-time purchase in the apps, through
+[RevenueCat](https://www.revenuecat.com/) so there is no payment server to run:
+
+1. App Store Connect: sign the Paid Apps Agreement (bank and tax), then create a **non-consumable**
+   in-app purchase `challenges_unlock`, $0.99, with Family Sharing on. Apply to the App Store Small
+   Business Program (15% commission).
+2. Google Play Console: set up a payments profile, then create a one-time product `challenges_unlock`
+   at $0.99.
+3. RevenueCat: one project with the iOS and Android apps, an entitlement `challenges` attached to
+   both products, and an offering holding them. Its public SDK keys go in `.env.production`.
+4. In the app: `@revenuecat/purchases-capacitor`; `challengesOpen()` asks RevenueCat for the
+   `challenges` entitlement; the Challenges screen shows "Unlock for $0.99" behind the grown-ups gate,
+   plus "Restore purchases".
+
 
 ## Community (optional)
 
@@ -211,7 +248,11 @@ the Community screen says "Coming soon" and the rest of the game is unaffected.
 
 Built for children:
 
-- A grown-up signs in with a code sent by email. Children never have accounts.
+- A grown-up signs in with a code sent by email (in the apps only). Children never have accounts.
+- One sign-in covers every player on the device, children and grown-ups: the grown-ups' page lists
+  them all, each with their own nickname (up to 8 per account), and can add the whole family to a
+  club. On a new phone, signing in with the same email brings the players back.
+- Deleting a player in Settings also deletes their nickname, scores and backup online.
 - Nothing a child types is ever shown to others. Nicknames ("Brave Otter 42") and club names
   ("The Golden Puffins") are put together by the database from fixed word lists, and the picture
   must be one of the game's own. There is no chat.

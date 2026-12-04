@@ -1,8 +1,11 @@
 // The community: a world leaderboard, private clubs and cloud backup.
 // Children only ever see safe, generated nicknames. Signing in, joining clubs and anything
-// to do with the account sits behind the grown-ups gate.
+// to do with the account sits behind the grown-ups gate. One grown-up's sign-in covers every
+// player on the device, children and grown-ups alike. On the website (the free version) the
+// world board is read-only: nobody signs in there.
 import {
   backupPlayer,
+  canSignIn,
   createClub,
   deleteAccount,
   explain,
@@ -19,7 +22,7 @@ import {
   type BoardRow,
 } from '../../community/api';
 import { communityReady } from '../../community/config';
-import { ADJECTIVES, ANIMALS, clubName, nickname, randomNick, type NickParts } from '../../community/names';
+import { ADJECTIVES, ANIMALS, clubName, nickname, randomNick } from '../../community/names';
 import { isClockLength, store, type BoardLength, type Level, type Mode, type Player } from '../../core/store';
 import { app, type Screen } from '../app';
 import { avatarBadge, button, confirmSheet, iconButton, parentGate, segmented, sheet, stars, toast } from '../components';
@@ -68,9 +71,12 @@ export function communityScreen(): Screen {
   // Beat the Clock is always played at Hard, so its boards have no level to pick.
   const levelWrap = h('div', { class: 'filter-wrap' });
 
+  const signIn = canSignIn();
   const renderMe = () => {
     me.replaceChildren();
-    if (player.cloud) {
+    if (!signIn) {
+      me.append(h('span', { class: 'community-ask' }, 'This is the world board. To put your scores on it, play in the Globe Hopper app for iPhone and Android.'));
+    } else if (player.cloud) {
       me.append(avatarBadge(player.avatar, player.color, 'sm'), h('span', null, 'You are ', h('b', null, nickname(player.cloud))));
     } else {
       me.append(
@@ -147,7 +153,7 @@ export function communityScreen(): Screen {
   const el = h(
     'div',
     null,
-    top(button('', openGrownups, { class: 'icon-btn', icon: '🔒', aria: 'Grown-ups: account and clubs', sound: 'select' })),
+    top(signIn ? button('', openGrownups, { class: 'icon-btn', icon: '🔒', aria: 'Grown-ups: account and clubs', sound: 'select' }) : null),
     h(
       'div',
       { class: 'scroll community scores' },
@@ -155,7 +161,8 @@ export function communityScreen(): Screen {
       h(
         'div',
         { class: 'filters' },
-        pick<Tab>([{ value: 'world', label: 'World', icon: '🌍' }, { value: 'club', label: 'My club', icon: '👥' }], tab, (v) => (tab = v), 'Scoreboard'),
+        // Clubs need a sign-in, so the website only has the world board.
+        signIn ? pick<Tab>([{ value: 'world', label: 'World', icon: '🌍' }, { value: 'club', label: 'My club', icon: '👥' }], tab, (v) => (tab = v), 'Scoreboard') : null,
         pick<'week' | 'all'>([{ value: 'week', label: 'This week' }, { value: 'all', label: 'All time' }], period, (v) => (period = v), 'When'),
         pick<Mode>(
           [
@@ -206,7 +213,6 @@ export function communityScreen(): Screen {
 // ---------------------------------------------------------------- grown-ups: account, nickname, club, backup
 function grownupsSheet(player: Player, changed: () => void): void {
   const body = h('div', { class: 'grownups community-grownups' });
-  let nick: NickParts = player.cloud ?? randomNick();
   let pendingEmail = '';
   let open = true;
 
@@ -260,46 +266,58 @@ function grownupsSheet(player: Player, changed: () => void): void {
     ];
   };
 
-  const nickView = () => {
-    const shown = h('b', { class: 'nick-preview' }, nickname(nick));
-    if (player.cloud) {
-      return [
-        h('h3', null, `${player.name}'s nickname`),
-        h('div', { class: 'manage-row' }, shown),
-        h(
-          'div',
-          { class: 'row-buttons' },
-          button('New nickname', () => void busy(document.createElement('button'), async () => {
-            nick = randomNick();
-            await linkPlayer(player, nick);
-          }), { class: 'btn-small btn-ghost', icon: '🎲' }),
-          button('Leave the community', () =>
-            confirmSheet(`Take ${player.name} off the boards?`, 'Their online scores will be deleted. Progress on this device stays.', 'Remove', () => {
-              void unlinkPlayer(player).then(() => { if (open) void render(); }, (err) => toast(explain(err)));
-            }), { class: 'btn-small btn-danger' }),
-        ),
-      ];
-    }
-    const join = button(`Join as ${nickname(nick)}`, () => void busy(join, () => linkPlayer(player, nick)), { class: 'btn-primary' });
+  // Every player on this device, children and grown-ups, shares the one sign-in.
+  const playersView = () => {
+    const linked = store.data.players.filter((p) => p.cloud).length;
+    const rows = store.data.players.map((p) => {
+      const status = p.cloud ? h('span', { class: 'family-nick' }, nickname(p.cloud)) : h('span', { class: 'family-off' }, 'Not on the boards');
+      const actions = p.cloud
+        ? [
+            button('', () => void busy(document.createElement('button'), () => linkPlayer(p, randomNick())), { class: 'btn-small btn-ghost', icon: '🎲', aria: `New nickname for ${p.name}` }),
+            button('Remove', () =>
+              confirmSheet(`Take ${p.name} off the boards?`, 'Their online scores and backup will be deleted. Progress on this device stays.', 'Remove', () => {
+                void unlinkPlayer(p).then(() => { if (open) void render(); }, (err) => toast(explain(err)));
+              }), { class: 'btn-small btn-ghost' }),
+          ]
+        : [button('Join', () => void busy(document.createElement('button'), () => linkPlayer(p, randomNick())), { class: 'btn-small btn-primary' })];
+      return h(
+        'div',
+        { class: `family-row ${p.id === player.id ? 'me' : ''}` },
+        avatarBadge(p.avatar, p.color, 'sm'),
+        h('div', { class: 'family-who' }, h('b', null, p.name), status),
+        h('div', { class: 'family-actions' }, ...actions),
+      );
+    });
     return [
-      h('h3', null, `Pick a nickname for ${player.name}`),
-      h('p', { class: 'note' }, 'Nicknames are made from a list of friendly words, so no real names are shared.'),
-      h('div', { class: 'manage-row' }, shown, button('Another', () => {
-        nick = randomNick();
-        void render();
-      }, { class: 'btn-small btn-ghost', icon: '🎲' })),
-      join,
+      h('h3', null, 'Players'),
+      h(
+        'p',
+        { class: 'note' },
+        `One sign-in covers everyone who plays on this device, children and grown-ups. Each player gets their own made-up nickname (up to 8 per account${linked ? `, ${linked} so far` : ''}).`,
+      ),
+      h('div', { class: 'family-list' }, ...rows),
     ];
   };
 
   const clubView = () => {
-    if (!player.cloud) return [];
+    if (!player.cloud) return [h('h3', null, 'Club'), h('p', { class: 'note' }, `Join ${player.name} above to start or join a club.`)];
     const club = player.cloud.club;
     if (club) {
+      // The rest of the family can join the same club in one tap.
+      const others = store.data.players.filter((p) => p !== player && p.cloud && p.cloud.club?.id !== club.id);
       return [
-        h('h3', null, 'Club'),
+        h('h3', null, `${player.name}'s club`),
         h('p', null, h('b', null, club.name), ' · share this code with friends: ', h('b', { class: 'club-code' }, club.code)),
-        button('Leave this club', () => void busy(document.createElement('button'), () => leaveClub(player)), { class: 'btn-small btn-ghost' }),
+        h(
+          'div',
+          { class: 'row-buttons' },
+          others.length
+            ? button(`Add ${others.map((p) => p.name).join(', ')}`, () => void busy(document.createElement('button'), async () => {
+                for (const p of others) await joinClub(p, club.code);
+              }), { class: 'btn-small btn-ghost', icon: '👥' })
+            : null,
+          button('Leave this club', () => void busy(document.createElement('button'), () => leaveClub(player)), { class: 'btn-small btn-ghost' }),
+        ),
       ];
     }
     const code = input({ type: 'text', placeholder: 'Club code', 'aria-label': 'Club code', maxlength: '6', autocapitalize: 'characters' });
@@ -309,7 +327,7 @@ function grownupsSheet(player: Player, changed: () => void): void {
       toast(`${c.name} is ready. Code: ${c.code}`, 5000);
     }), { class: 'btn-ghost', icon: '✨' });
     return [
-      h('h3', null, 'Club'),
+      h('h3', null, `${player.name}'s club`),
       h('p', { class: 'note' }, `A private scoreboard for family, a class or friends. Club names are made up for you, like “${clubName(25, 16)}”.`),
       h('div', { class: 'row-buttons' }, code, join),
       start,
@@ -318,12 +336,13 @@ function grownupsSheet(player: Player, changed: () => void): void {
 
   const backupView = async () => {
     const out: HTMLElement[] = [h('h3', null, 'Backup')];
-    if (player.cloud) {
-      const b = button(`Back up ${player.name} now`, () => void busy(b, async () => {
-        await backupPlayer(player);
+    const linked = store.data.players.filter((p) => p.cloud);
+    if (linked.length) {
+      const b = button(linked.length > 1 ? 'Back up everyone now' : `Back up ${linked[0].name} now`, () => void busy(b, async () => {
+        for (const p of linked) await backupPlayer(p);
         toast('Backed up ✅');
       }), { class: 'btn-ghost', icon: '☁️' });
-      out.push(h('p', { class: 'note' }, 'Progress is backed up after every game.'), b);
+      out.push(h('p', { class: 'note' }, 'Progress is backed up after every game. On a new phone, sign in with the same email to bring players back.'), b);
     }
     try {
       const here = new Set(store.data.players.map((p) => p.id));
@@ -377,7 +396,7 @@ function grownupsSheet(player: Player, changed: () => void): void {
     if (!email) {
       body.replaceChildren(...signInView());
     } else {
-      body.replaceChildren(...nickView(), ...clubView(), ...(await backupView()), ...accountView(email));
+      body.replaceChildren(...playersView(), ...clubView(), ...(await backupView()), ...accountView(email));
     }
     changed();
   }

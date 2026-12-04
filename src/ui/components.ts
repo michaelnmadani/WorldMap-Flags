@@ -159,53 +159,70 @@ export function avatarBadge(avatar: string, color: string, size: 'sm' | 'md' | '
   return h('span', { class: `avatar avatar-${size}`, style: { background: color } }, avatar);
 }
 
-/** "Grown-ups only" gate: hold the button for 2 seconds. */
+const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+const TEENS = ['ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+
+/** A grown-ups question: a multiplication written in words, e.g. "fourteen times seven". */
+export function gateQuestion(rng: () => number = Math.random): { text: string; answer: number } {
+  const a = 12 + Math.floor(rng() * 8);
+  const b = 3 + Math.floor(rng() * 7);
+  return { text: `${TEENS[a - 10]} times ${ONES[b]}`, answer: a * b };
+}
+
+/**
+ * "Grown-ups only" gate, in front of anything a child should not do alone (signing in,
+ * buying, settings). The app stores ask for a question a young child can't answer, so it is a
+ * multiplication written in words. Three wrong answers close it.
+ */
 export function parentGate(onPass: () => void): void {
-  const bar = h('div', { class: 'hold-fill' });
-  const hold = h('button', { class: 'btn btn-hold', type: 'button' }, bar, h('span', { class: 'btn-label' }, 'Press and hold'));
-  let timer = 0;
-  let raf = 0;
-  let start = 0;
-  const reset = () => {
-    window.clearTimeout(timer);
-    cancelAnimationFrame(raf);
-    bar.style.width = '0%';
+  let q = gateQuestion();
+  let tries = 0;
+  const ask = h('p', { class: 'gate-q' });
+  const input = h('input', {
+    class: 'name-input text-input gate-input',
+    type: 'text',
+    inputmode: 'numeric',
+    autocomplete: 'off',
+    'aria-label': 'Answer',
+    maxlength: '4',
+  }) as HTMLInputElement;
+  const note = h('p', { class: 'note gate-note' });
+  const show = () => {
+    ask.replaceChildren('What is ', h('b', null, q.text), '?');
+    input.value = '';
   };
-  const content = h(
-    'div',
-    { class: 'gate' },
-    h('p', null, 'This part is for grown-ups. Press and hold the button for 2 seconds.'),
-    hold,
-  );
-  const close = sheet(content, { title: '👨‍👩‍👧 Grown-ups only' });
-  let pointer = -1;
-  hold.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    // One finger at a time: a second touch must not leave an old timer running.
-    reset();
-    pointer = e.pointerId;
-    start = performance.now();
-    const anim = () => {
-      const k = Math.min(1, (performance.now() - start) / 2000);
-      bar.style.width = `${k * 100}%`;
-      if (k < 1) raf = requestAnimationFrame(anim);
-    };
-    raf = requestAnimationFrame(anim);
-    timer = window.setTimeout(() => {
-      reset();
-      if (!hold.isConnected) return;
+  let close = () => {};
+  const check = () => {
+    if (Number(input.value.trim()) === q.answer) {
       sfx.select();
       close();
       onPass();
-    }, 2000);
-  });
-  const release = (e: PointerEvent) => {
-    if (e.pointerId === pointer) reset();
+      return;
+    }
+    tries++;
+    if (tries >= 3) {
+      close();
+      return;
+    }
+    note.textContent = 'Not quite. Try this one.';
+    q = gateQuestion();
+    show();
+    input.focus();
   };
-  hold.addEventListener('pointerup', release);
-  hold.addEventListener('pointerleave', release);
-  hold.addEventListener('pointercancel', release);
-  hold.addEventListener('contextmenu', (e) => e.preventDefault());
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') check();
+  });
+  const content = h(
+    'div',
+    { class: 'gate' },
+    h('p', null, 'This part is for grown-ups. Type the answer in numbers.'),
+    ask,
+    h('div', { class: 'row-buttons' }, input, button('OK', check, { class: 'btn-primary', sound: 'none' })),
+    note,
+  );
+  show();
+  close = sheet(content, { title: '👨‍👩‍👧 Grown-ups only' });
+  setTimeout(() => input.focus(), 350);
 }
 
 export function confirmSheet(title: string, message: string, confirmLabel: string, onConfirm: () => void): void {

@@ -3,9 +3,10 @@ import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator } from '../../audio/voice';
 import { sfx } from '../../audio/sfx';
+import { challengesOpen } from '../../core/platform';
 import { CLOCK_MINUTES, clockPrefs, store, type ClockMinutes, type ClockMode } from '../../core/store';
 import { app, type Screen } from '../app';
-import { iconButton, segmented } from '../components';
+import { iconButton, segmented, toast } from '../components';
 import { formatNumber, h, onTap } from '../dom';
 
 const CLOCK_COLOR: Record<ClockMinutes, string> = { 1: '#f08c00', 3: '#e64980', 5: '#7048e8' };
@@ -16,6 +17,13 @@ export function advancedScreen(): Screen {
     queueMicrotask(() => app.go('players', {}, { replace: true }));
     return { el: h('div') };
   }
+
+  // On the website Challenges are shown, but locked: they come with the app.
+  const open = challengesOpen();
+  const locked = () => {
+    sfx.back();
+    toast('Challenges are in the Globe Hopper app for iPhone and Android.', 3500);
+  };
 
   // ---------------------------------------------------------------- Beat the Clock
   let clockMode: ClockMode = player.prefs.mode === 'flag' ? 'flag' : 'map';
@@ -31,12 +39,13 @@ export function advancedScreen(): Screen {
       );
       const tile = h(
         'button',
-        { class: 'mode-tile clock-tile', type: 'button', style: { '--tile': CLOCK_COLOR[minutes] } as Partial<CSSStyleDeclaration> },
+        { class: `mode-tile clock-tile ${open ? '' : 'locked'}`, type: 'button', style: { '--tile': CLOCK_COLOR[minutes] } as Partial<CSSStyleDeclaration> },
         h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, '⏱️'),
         h('span', { class: 'mode-title' }, `${minutes} min`),
-        h('span', { class: 'mode-sub' }, best > 0 ? `⭐ Best ${formatNumber(best)}` : minutes === 1 ? 'Quick!' : minutes === 3 ? 'Keep going!' : 'Marathon!'),
+        h('span', { class: 'mode-sub' }, !open ? '🔒 In the app' : best > 0 ? `⭐ Best ${formatNumber(best)}` : minutes === 1 ? 'Quick!' : minutes === 3 ? 'Keep going!' : 'Marathon!'),
       );
       onTap(tile, () => {
+        if (!open) return locked();
         sfx.pop();
         app.go('game', { prefs: clockPrefs(clockMode, minutes) });
       });
@@ -61,16 +70,17 @@ export function advancedScreen(): Screen {
   const pinBest = Math.max(0, ...store.data.scores.filter((s) => s.playerId === player.id && s.advanced === 'pin').map((s) => s.score));
   const pinTile = h(
     'button',
-    { class: 'mode-tile pin-tile', type: 'button', style: { '--tile': '#12b886' } as Partial<CSSStyleDeclaration> },
+    { class: `mode-tile pin-tile ${open ? '' : 'locked'}`, type: 'button', style: { '--tile': '#12b886' } as Partial<CSSStyleDeclaration> },
     h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, '📍'),
     h(
       'span',
       { class: 'pin-tile-text' },
       h('span', { class: 'mode-title' }, 'Play Pin Drop'),
-      h('span', { class: 'mode-sub' }, pinBest > 0 ? `⭐ Best ${formatNumber(pinBest)}` : 'Which country is it?'),
+      h('span', { class: 'mode-sub' }, !open ? '🔒 In the app' : pinBest > 0 ? `⭐ Best ${formatNumber(pinBest)}` : 'Which country is it?'),
     ),
   );
   onTap(pinTile, () => {
+    if (!open) return locked();
     sfx.pop();
     app.go('setup', { mode: player.prefs.mode, pin: true });
   });
@@ -88,6 +98,19 @@ export function advancedScreen(): Screen {
     h(
       'div',
       { class: 'scroll advanced' },
+      open
+        ? null
+        : h(
+            'section',
+            { class: 'card advanced-card app-only' },
+            h('span', { class: 'advanced-tip-icon', 'aria-hidden': 'true' }, '📱'),
+            h(
+              'div',
+              null,
+              h('h2', { class: 'advanced-h' }, 'In the app'),
+              h('p', { class: 'advanced-p' }, 'Challenges come with the Globe Hopper app for iPhone and Android. Every everyday game here on the website is free.'),
+            ),
+          ),
       h(
         'section',
         { class: 'card advanced-card clock-card' },

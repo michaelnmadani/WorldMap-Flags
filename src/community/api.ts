@@ -3,6 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BoardLength, Level, Mode, Player, ScoreEntry } from '../core/store';
 import { clockLength, store } from '../core/store';
+import { isApp } from '../core/platform';
 import { SUPABASE_KEY, SUPABASE_URL, communityReady } from './config';
 import type { NickParts } from './names';
 
@@ -57,8 +58,16 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
 }
 
 // ---------------------------------------------------------------- grown-up sign in (email code)
+/**
+ * Signing in is only offered in the iPhone and Android apps. The website is the free version:
+ * it shows the world board, but nobody signs in and nothing is sent.
+ */
+export function canSignIn(): boolean {
+  return communityReady && isApp();
+}
+
 export async function signedInEmail(): Promise<string | null> {
-  if (!communityReady) return null;
+  if (!canSignIn()) return null;
   const { data } = await (await client()).auth.getSession();
   return data.session?.user.email ?? null;
 }
@@ -156,7 +165,7 @@ export async function submitScore(player: Player, e: ScoreEntry): Promise<void> 
 
 /** After a game: send the score and refresh the backup. Never interrupts play if it fails. */
 export function afterGame(player: Player, entry: ScoreEntry): Promise<boolean> {
-  if (!communityReady || !player.cloud) return Promise.resolve(false);
+  if (!canSignIn() || !player.cloud) return Promise.resolve(false);
   return (async () => {
     try {
       if (!(await signedInEmail())) return false;

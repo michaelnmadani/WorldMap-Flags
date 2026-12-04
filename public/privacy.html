@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Globe Hopper Privacy</title>
+<meta name="description" content="How Globe Hopper, a maps and flags quiz for children, handles information.">
+<style>
+  :root {
+    --bg: #f6f8ff;
+    --text: #1b2a6b;
+    --muted: #4a5785;
+    --card: #ffffff;
+    --line: #dbe1f5;
+    --accent: #ff4f81;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111a40;
+      --text: #eef1ff;
+      --muted: #b8c1e8;
+      --card: #1b2a6b;
+      --line: #2e3d85;
+      --accent: #ff7aa0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 28px 0 8px; }
+  p, li { color: var(--text); }
+  .updated { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .card p { margin: 0; }
+  ul { padding-left: 1.2em; }
+  li { margin: 4px 0; }
+  b { color: var(--text); }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 0.95rem; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Globe Hopper privacy policy</h1>
+  <p class="updated">Last updated 4 December 2026</p>
+
+  <div class="card">
+    <p><b>In short:</b> Globe Hopper is a maps and flags quiz for children. It has no ads, no tracking, no
+    analytics and no chat, and we never sell information. Everything stays on your device unless a grown-up
+    chooses to join the online community in the app. Even then, other players only ever see a made-up nickname,
+    a picture and scores.</p>
+  </div>
+
+  <h2>Where Globe Hopper runs</h2>
+  <ul>
+    <li><b>The website</b> is the free version. Nobody signs in there and nothing about players is sent anywhere.
+    Showing the world scoreboard loads it from our database provider, which, like any web server, sees the
+    device's internet address.</li>
+    <li><b>The iPhone and Android apps</b> add Challenges and the optional online community described below.</li>
+  </ul>
+
+  <h2>What stays on your device</h2>
+  <p>Players' first names (or any name you type), their pictures and colours, progress, stamps, stickers, high
+  scores and settings are saved on the device only. Deleting a player in <i>Settings → Grown-ups</i>, or deleting
+  the app, removes them.</p>
+
+  <h2>Voice answers (optional, off until switched on)</h2>
+  <p>If you turn on voice answers, the microphone listens only during a question, for answers like "Red" or
+  "Blue". The words are turned into text by the device's own speech service (Apple's in the iPhone app; on the
+  website, the browser's, for example Google's in Chrome), which may send the audio to that company to be
+  recognised under its own privacy policy. Globe Hopper never records, keeps or receives the audio.</p>
+
+  <h2>The online community (apps only, optional)</h2>
+  <p>The community has a world scoreboard, private clubs and an online backup of progress. Only a grown-up can
+  switch it on, behind a grown-ups question, by signing in with their own email address. One sign-in covers every
+  player on that device, children and grown-ups.</p>
+  <table>
+    <tr><th>What is stored online</th><th>Why</th><th>Who can see it</th></tr>
+    <tr><td>The grown-up's email address</td><td>To email a one-time sign-in code (there is no password)</td><td>Nobody else. It is never shown to other players.</td></tr>
+    <tr><td>Each joined player's made-up nickname (like "Brave Otter 42"), picture and colour</td><td>To show on scoreboards</td><td>Other players</td></tr>
+    <tr><td>Scores, with the game settings and date, and the number of stamps and stickers</td><td>Scoreboards</td><td>Other players, next to the nickname</td></tr>
+    <tr><td>Club membership</td><td>Private club scoreboards</td><td>Members of the same club</td></tr>
+    <tr><td>A backup of each joined player's progress, which includes the name typed on the device</td><td>To bring players back on a new device</td><td>Only the signed-in grown-up</td></tr>
+  </table>
+  <p>Nicknames and club names are built from a list of friendly words, and pictures come from the game's own set,
+  so players cannot type anything that others see. There is no chat and no messaging.</p>
+  <p>This information is stored by our database provider, Supabase, on servers in South Korea. It is used only to
+  run the community, and is kept until it is deleted as described below.</p>
+
+  <h2>Deleting information</h2>
+  <ul>
+    <li><b>Remove a player</b> from the boards in <i>Community → 🔒 → Players</i>: their nickname, scores and backup are deleted.</li>
+    <li><b>Delete account</b> in the same place deletes the email address and everything stored online for every player.</li>
+    <li>Deleting a player in <i>Settings</i> also deletes their online information.</li>
+  </ul>
+
+  <h2>Purchases</h2>
+  <p>In the apps, any purchase is made through Apple's App Store or Google Play behind a grown-ups question. They
+  handle the payment; Globe Hopper never sees card or payment details.</p>
+
+  <h2>Children</h2>
+  <p>Globe Hopper is made for children. We do not knowingly collect personal information from children: the only
+  contact detail we hold is the email address of a grown-up who chooses to sign in, and a child's typed name is
+  never shown to anyone else. A parent or guardian can delete everything at any time as described above.</p>
+
+  <h2>Changes and questions</h2>
+  <p>If this policy changes, the new version will be posted here with a new date. For questions or requests, use
+  the contact link on Globe Hopper's App Store or Google Play page.</p>
+</main>
+</body>
+</html>

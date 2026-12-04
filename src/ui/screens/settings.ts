@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { canSignIn, unlinkPlayer } from '../../community/api';
 import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator, englishVoices } from '../../audio/voice';
@@ -152,6 +153,7 @@ export function settingsScreen(): Screen {
           { class: 'card' },
           h('p', null, h('b', null, 'Globe Hopper'), ' is a maps and flags quiz for curious kids.'),
           native ? null : h('p', null, 'To install on iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”.'),
+          button('Privacy policy', () => privacySheet(), { class: 'btn-small btn-ghost', icon: '🔏' }),
           h(
             'p',
             { class: 'credits' },
@@ -162,6 +164,12 @@ export function settingsScreen(): Screen {
     ),
   );
   return { el, captions: 'bottom', leave: () => synth?.removeEventListener?.('voiceschanged', fillVoices) };
+}
+
+/** The privacy policy, shown inside the app (children's apps must not send them off to a website). */
+function privacySheet(): void {
+  const frame = h('iframe', { class: 'privacy-frame', src: `${import.meta.env.BASE_URL}privacy.html`, title: 'Privacy policy' });
+  sheet(h('div', { class: 'privacy' }, frame), { title: '🔏 Privacy policy' });
 }
 
 function serviceWorkerMessage(msg: object, onMessage: (data: { type: string; done: number; total: number; failed?: number }) => void): boolean {
@@ -207,7 +215,9 @@ function openGrownups(): void {
               render();
             }), { class: 'btn-small btn-ghost' }),
           button('Delete', () =>
-            confirmSheet(`Delete ${p.name}?`, 'This removes the player and all of their scores.', 'Delete', () => {
+            confirmSheet(`Delete ${p.name}?`, p.cloud ? 'This removes the player, all of their scores, and their nickname, scores and backup online.' : 'This removes the player and all of their scores.', 'Delete', () => {
+              // Online data goes too. If that fails (offline, signed out), "Delete account" still clears it.
+              if (p.cloud && canSignIn()) void unlinkPlayer(p).catch(() => {});
               store.deletePlayer(p.id);
               toast('Player deleted');
               render();

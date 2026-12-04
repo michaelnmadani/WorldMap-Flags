@@ -7,6 +7,9 @@ const tap = async (page: Page, selector: string) => {
   await page.waitForTimeout(400);
 };
 
+// The website is the free version; this lets a test try the iPhone and Android app's screens.
+const asApp = (page: Page) => page.addInitScript(() => ((window as unknown as { __GH_APP__: boolean }).__GH_APP__ = true));
+
 async function newPlayer(page: Page, name: string) {
   await page.goto('/');
   await page.waitForTimeout(300);
@@ -198,11 +201,49 @@ test('the community shows the world board to a player who has not joined', async
   await expect(page.locator('.screen-community')).toBeVisible();
   await expect(page.locator('.screen-community .score-name')).toHaveText(['Brave Otter 42', 'Mighty Penguin 77']);
   expect(asked).toMatchObject({ p_mode: 'map', p_level: 'easy', p_length: '10', p_period: 'week', p_club: null });
-  // Nothing of Zoe's is online until a grown-up switches it on.
-  await expect(page.locator('.community-ask')).toContainText('Ask a grown-up');
+  // The website is the free version: the world board only, no signing in and no clubs.
+  await expect(page.locator('.community-ask')).toContainText('Globe Hopper app');
+  await expect(page.locator('[aria-label="Grown-ups: account and clubs"]')).toHaveCount(0);
+  await expect(page.locator('.seg-btn:has-text("My club")')).toHaveCount(0);
   await tap(page, '[aria-label=Back]');
   await expect(page.locator('.home-hello')).toBeVisible();
 });
+
+test('the website shows Challenges, but they are played in the app', async ({ page }) => {
+  await newPlayer(page, 'Wes');
+  await expect(page.locator('.advanced-tile')).toContainText('In the Globe Hopper app');
+  await tap(page, '.advanced-tile');
+  await expect(page.locator('.app-only')).toContainText('iPhone and Android');
+  await expect(page.locator('.clock-tile.locked')).toHaveCount(3);
+  await tap(page, '.clock-tile:has-text("1 min")');
+  await expect(page.locator('.toast')).toContainText('in the Globe Hopper app');
+  await tap(page, '.pin-tile');
+  await expect(page.locator('.screen-advanced')).toBeVisible();
+  await expect(page.locator('.screen-game, .screen-setup')).toHaveCount(0);
+});
+
+test('in the app, the community is behind a grown-ups question', async ({ page }) => {
+  await asApp(page);
+  await page.route('**/rest/v1/rpc/gh_leaderboard', (route) =>
+    route.request().method() === 'OPTIONS' ? route.fulfill({ status: 204, headers: CORS }) : route.fulfill({ headers: CORS, json: [] }),
+  );
+  await newPlayer(page, 'Ivy');
+  await tap(page, '.community-tile');
+  await expect(page.locator('.community-ask')).toContainText('Ask a grown-up');
+  await tap(page, '[aria-label="Grown-ups: account and clubs"]');
+  const words: Record<string, number> = { three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+  // A wrong answer asks another question; the right one opens the grown-ups' page.
+  await page.locator('.gate-input').fill('1');
+  await tap(page, '.gate .btn:has-text("OK")');
+  await expect(page.locator('.gate-note')).toContainText('Try this one');
+  const q = (await page.locator('.gate-q b').textContent())!;
+  const [a, , b] = q.split(' ');
+  await page.locator('.gate-input').fill(String(words[a] * words[b]));
+  await tap(page, '.gate .btn:has-text("OK")');
+  await expect(page.locator('.community-grownups input[type=email]')).toBeVisible();
+  await expect(page.locator('.community-grownups')).toContainText('Email me a code');
+});
+
 
 test('the community says so kindly when it cannot be reached', async ({ page }) => {
   await page.route('**/rest/v1/rpc/gh_leaderboard', (route) => route.abort('internetdisconnected'));
@@ -239,6 +280,7 @@ test('every setting shows at once, with "Let\'s fly!" after "How hard?"', async 
 });
 
 test('Beat the Clock: as many as you can in a minute, then the score goes on its own board', async ({ page }) => {
+  await asApp(page);
   await page.clock.install();
   await newPlayer(page, 'Bea');
   await tap(page, '.advanced-tile');
@@ -303,6 +345,7 @@ test('hard level: "Rotate the map" turns each map, then shows the answer the rig
 });
 
 test('advanced modes: Pin Drop says how far the mystery country is from a pin', async ({ page }) => {
+  await asApp(page);
   await newPlayer(page, 'Pip');
   await tap(page, '.advanced-tile');
   await tap(page, '.pin-tile');
