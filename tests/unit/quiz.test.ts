@@ -5,6 +5,7 @@ import { CLOCK_MINUTES, boardFor, boardKey, clockPrefs, spins, type GamePrefs } 
 import { allLines, entityLines } from '../../src/audio/lines';
 import { COUNTRIES } from '../../src/data/countries';
 import { HISTORICAL } from '../../src/data/historical';
+import { FLAG_LOOKALIKES } from '../../src/data/lookalikes';
 import { existsSync, readFileSync } from 'node:fs';
 
 const root = new URL('../../', import.meta.url).pathname;
@@ -63,7 +64,10 @@ describe('data', () => {
   });
 
   it('has historical entities with flags and shapes that exist', () => {
-    expect(HISTORICAL.length).toBeGreaterThanOrEqual(24);
+    expect(HISTORICAL.length).toBeGreaterThanOrEqual(52);
+    expect(HISTORICAL.filter((h) => h.flag).length).toBeGreaterThanOrEqual(45);
+    expect(new Set(HISTORICAL.map((h) => h.code)).size).toBe(HISTORICAL.length);
+    expect(new Set(HISTORICAL.filter((h) => h.flag).map((h) => h.flag)).size).toBe(HISTORICAL.filter((h) => h.flag).length);
     const ids = new Set(historicalGeo.features.map((f) => String(f.id)));
     for (const h of HISTORICAL) {
       expect(h.code.startsWith('H-')).toBe(true);
@@ -71,6 +75,25 @@ describe('data', () => {
       if (h.hasMap) expect(ids.has(h.code), `${h.code} shape`).toBe(true);
       for (const c of [...(h.sameMapAs ?? []), ...(h.sameFlagAs ?? [])]) expect(BY_CODE.has(c), `${h.code} -> ${c}`).toBe(true);
     }
+  });
+
+  it('only names real entities in the look-alike flag groups', () => {
+    for (const group of FLAG_LOOKALIKES) for (const c of group) expect(BY_CODE.get(c)?.flag, c).toBeTruthy();
+  });
+
+  it('asks about an old flag only with a way to tell it from the modern one', () => {
+    for (const h of HISTORICAL.filter((x) => !x.hasMap)) {
+      expect(h.flag, h.code).toBeTruthy();
+      expect(h.sameFlagAs?.length, h.code).toBeGreaterThan(0);
+    }
+  });
+
+  it('gives every historical entity extra fun facts', () => {
+    const extra: Record<string, string[]> = {};
+    for (let i = 1; existsSync(root + `src/data/facts/group${i}.json`); i++) {
+      Object.assign(extra, JSON.parse(readFileSync(root + `src/data/facts/group${i}.json`, 'utf8')));
+    }
+    for (const h of HISTORICAL) expect(extra[h.code]?.length ?? 0, h.code).toBeGreaterThanOrEqual(10);
   });
 
   it('gives every entity a unique set of voice lines', () => {

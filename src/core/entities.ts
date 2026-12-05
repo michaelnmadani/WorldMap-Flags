@@ -146,7 +146,7 @@ export function tierWeight(e: Entity, level: Level): number {
 }
 
 /** "the" in front of names that need it when spoken/written in a sentence. */
-const ARTICLE = /^(United|Republic|Kingdom|Soviet|Ottoman|Russian Empire|Netherlands|Philippines|Bahamas|Gambia|Maldives|Marshall|Solomon|Central African|Dominican Republic|Czech Republic|Comoros|Seychelles|Ivory Coast|Vatican$|Holy|Federal|Democratic|Congo|Austro|Grand Duchy|Republic of)/;
+const ARTICLE = /^(United|Republic|Kingdom|Soviet|Ottoman|Russian Empire|Netherlands|Philippines|Bahamas|Gambia|Maldives|Marshall|Solomon|Central African|Dominican Republic|Czech Republic|Comoros|Seychelles|Ivory Coast|Vatican$|Holy|Federal|Democratic|Congo|Austro|Grand Duchy|Republic of|West Indies|Mali Federation)/;
 
 export function withThe(name: string): string {
   if (/^the /i.test(name)) return name;

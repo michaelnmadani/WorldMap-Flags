@@ -36,7 +36,10 @@ const NUM: Record<string, string> = {
   SK: '703', DE: '276', TR: '792', SY: '760', LB: '422', IL: '376', PS: '275', JO: '400',
   IQ: '368', SA: '682', AT: '040', HU: '348', RO: '642', IT: '380', US: '840', EG: '818',
   VN: '704', TZ: '834', YE: '887', GB: '826', CD: '180', BF: '854', IR: '364', TH: '764',
-  LK: '144', ET: '231', BD: '050',
+  LK: '144', ET: '231', BD: '050', JM: '388', TT: '780', BB: '052', GD: '308', LC: '662',
+  VC: '670', AG: '028', KN: '659', DM: '212', GT: '320', SV: '222', HN: '340', NI: '558',
+  CR: '188', SN: '686', ML: '466', MM: '104', CO: '170', VE: '862', EC: '218', PA: '591',
+  BJ: '204', SZ: '748',
 };
 
 function geometryOf(code: string) {
@@ -255,6 +258,15 @@ const RECIPES: Record<string, [() => MP, number, number]> = {
   'H-CEY': [() => country('LK'), 0.01, 0.002],
   'H-ABY': [() => country('ET'), 0.02, 0.005],
   'H-EPK': [() => country('BD'), 0.01, 0.002],
+  'H-WIF': [() => countriesMP('JM', 'TT', 'BB', 'GD', 'LC', 'VC', 'AG', 'KN', 'DM'), 0.004, 0.0008],
+  'H-CAM': [() => countriesMP('GT', 'SV', 'HN', 'NI', 'CR'), 0.015, 0.004],
+  'H-MLF': [() => countriesMP('SN', 'ML'), 0.02, 0.005],
+  'H-EGK': [() => country('EG'), 0.02, 0.005],
+  'H-IQK': [() => country('IQ'), 0.015, 0.004],
+  'H-BUR': [() => country('MM'), 0.015, 0.004],
+  'H-GCO': [() => countriesMP('CO', 'VE', 'EC', 'PA'), 0.02, 0.005],
+  'H-DAH': [() => country('BJ'), 0.01, 0.002],
+  'H-SWZ': [() => country('SZ'), 0.005, 0.001],
 };
 
 // ---------------------------------------------------------------------------

@@ -21,9 +21,14 @@ and reads out a fun fact about every country.
 - 🦅 **Hard**: all 197 countries. The wrong answers are tricky: neighbouring countries, and look-alike flags such as Chad and Romania, Ireland and Ivory Coast, or Australia and New Zealand.
 
 **Today or long ago.** Today's 197 countries are the default. Switch on **Long ago** (or **Both**) for
-30 historical countries and flags, among them the Soviet Union, Yugoslavia, East and West Germany,
-Czechoslovakia, the Ottoman Empire, Austria-Hungary, the Kingdom of Hawaii, the Republic of Texas,
-Persia, Zaire and the 13-star US flag. Their shapes are drawn on the globe from historical borders.
+52 historical countries and flags (45 flags, 35 map shapes), among them the Soviet Union, Yugoslavia,
+East and West Germany, Czechoslovakia, the Ottoman Empire, Austria-Hungary, the Kingdom of Hawaii, the
+Republic of Texas, the West Indies Federation, the Federal Republic of Central America, the Mali Federation,
+Gran Colombia, Persia, Burma and Zaire. Old flags of countries that still exist are asked as flag questions
+("Spain, long ago"): the 13-star and 48-star US flags, Canada's Red Ensign, Spain's purple-striped flag,
+Greece's cross, China's Five Colors flag, and old flags of Mongolia, Georgia, Iraq, Ghana, Sudan, Malawi,
+Benin, Mauritania, Seychelles, Libya and Italy. Their shapes are drawn on the globe from historical borders.
+Flags that are hard to draw faithfully, or that are now mostly used as symbols of hate, are left out.
 
 **Other options** (all shown on the game's setup screen, with **Let's fly!** right after the level)
 
