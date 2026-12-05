@@ -7,7 +7,7 @@ import { challengesOpen } from '../../core/platform';
 import { CLOCK_MINUTES, clockPrefs, store, type ClockMinutes, type ClockMode } from '../../core/store';
 import { app, type Screen } from '../app';
 import { iconButton, segmented, toast } from '../components';
-import { formatNumber, h, onTap } from '../dom';
+import { formatNumber, h, onTap, replay } from '../dom';
 
 const CLOCK_COLOR: Record<ClockMinutes, string> = { 1: '#f08c00', 3: '#e64980', 5: '#7048e8' };
 
@@ -20,7 +20,8 @@ export function advancedScreen(): Screen {
 
   // On the website Challenges are shown, but locked: they come with the app.
   const open = challengesOpen();
-  const locked = () => {
+  const locked = (tile: HTMLElement) => {
+    replay(tile, 'shake');
     sfx.back();
     toast('Challenges are in the Globe Hopper app for iPhone and Android.', 3500);
   };
@@ -45,7 +46,7 @@ export function advancedScreen(): Screen {
         h('span', { class: 'mode-sub' }, !open ? '🔒 In the app' : best > 0 ? `⭐ Best ${formatNumber(best)}` : minutes === 1 ? 'Quick!' : minutes === 3 ? 'Keep going!' : 'Marathon!'),
       );
       onTap(tile, () => {
-        if (!open) return locked();
+        if (!open) return locked(tile);
         sfx.pop();
         app.go('game', { prefs: clockPrefs(clockMode, minutes) });
       });
@@ -80,7 +81,7 @@ export function advancedScreen(): Screen {
     ),
   );
   onTap(pinTile, () => {
-    if (!open) return locked();
+    if (!open) return locked(pinTile);
     sfx.pop();
     app.go('setup', { mode: player.prefs.mode, pin: true });
   });

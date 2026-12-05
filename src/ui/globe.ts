@@ -32,9 +32,31 @@ interface Highlight {
 /** A map pin, with an optional distance ring around it and a line to another place. */
 interface Pin {
   point: [number, number];
+  ringDeg: number;
   ring: ReturnType<ReturnType<typeof geoCircle>> | null;
+  lineTo: [number, number] | null;
   line: { type: 'LineString'; coordinates: [number, number][] } | null;
+  /** when the pin lands (it drops in and bounces, then the ring spreads out from it) */
+  born: number;
+  /** when the line to the answer started drawing itself */
+  lineBorn: number;
 }
+
+// Pin animation timings (ms after the pin's `born` time).
+const PIN_DROP_MS = 520;
+const RING_FROM_MS = 380;
+const RING_MS = 750;
+const LINE_MS = 700;
+const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+/** A dropped ball: falls, then two small bounces. */
+const easeOutBounce = (t: number) => {
+  const n = 7.5625;
+  const d = 2.75;
+  if (t < 1 / d) return n * t * t;
+  if (t < 2 / d) return n * (t -= 1.5 / d) * t + 0.75;
+  if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + 0.9375;
+  return n * (t -= 2.625 / d) * t + 0.984375;
+};
 
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -147,16 +169,38 @@ export class Globe {
   /**
    * Stick a pin in the globe (null takes it out). `ringDeg` draws a circle that many
    * degrees of arc around it; `lineTo` draws the shortest path from the pin to a place.
+   * A new pin drops in `delay` ms from now and bounces, then its ring spreads out; a line added
+   * to the same pin draws itself from the pin to the place.
    */
-  setPin(point: [number, number] | null, opts: { ringDeg?: number; lineTo?: [number, number] | null } = {}): void {
-    this.pin = point
-      ? {
-          point,
-          ring: opts.ringDeg ? geoCircle().center(point).radius(opts.ringDeg).precision(1)() : null,
-          line: opts.lineTo ? { type: 'LineString', coordinates: [point, opts.lineTo] } : null,
-        }
-      : null;
+  setPin(point: [number, number] | null, opts: { ringDeg?: number; lineTo?: [number, number] | null; delay?: number } = {}): void {
+    if (!point) {
+      this.pin = null;
+      this.dirty = true;
+      return;
+    }
+    const now = performance.now();
+    const calm = store.settings.reduceMotion;
+    const same = this.pin && this.pin.point[0] === point[0] && this.pin.point[1] === point[1];
+    const born = same ? this.pin!.born : calm ? now - 10_000 : now + (opts.delay ?? 0);
+    const lineTo = opts.lineTo ?? null;
+    const hadLine = !!(same && this.pin!.lineTo);
+    this.pin = {
+      point,
+      ringDeg: opts.ringDeg ?? 0,
+      ring: opts.ringDeg ? geoCircle().center(point).radius(opts.ringDeg).precision(1)() : null,
+      lineTo,
+      line: lineTo ? { type: 'LineString', coordinates: [point, lineTo] } : null,
+      born,
+      lineBorn: hadLine ? this.pin!.lineBorn : calm ? now - 10_000 : now,
+    };
     this.dirty = true;
+  }
+
+  /** True while the pin is still dropping, its ring spreading or its line drawing. */
+  private pinMoving(t: number): boolean {
+    const p = this.pin;
+    if (!p) return false;
+    return t < p.born + RING_FROM_MS + RING_MS || (!!p.line && t < p.lineBorn + LINE_MS);
   }
 
   setHighlightColor(color: string): void {
@@ -403,7 +447,7 @@ export class Globe {
       this.rotation[0] += 0.12;
       this.dirty = true;
     }
-    const pulsing = !!this.highlight?.pulse || (this.flash && this.flash.until > t);
+    const pulsing = !!this.highlight?.pulse || (this.flash && this.flash.until > t) || this.pinMoving(t);
     if (this.dirty || pulsing) {
       this.render(t);
       this.dirty = false;
@@ -577,8 +621,20 @@ export class Globe {
     }
 
     // Pin Drop: the distance ring and the line to the answer go under the pin itself.
-    const pin = this.pin;
-    if (pin && (pin.ring || pin.line)) {
+    const pin = this.pin && t >= this.pin.born ? this.pin : null;
+    // While it spreads, the ring is drawn smaller; while it draws itself, the line is shorter.
+    let ring = pin?.ring ?? null;
+    let line = pin?.line ?? null;
+    if (pin && ring) {
+      const k = (t - pin.born - RING_FROM_MS) / RING_MS;
+      if (k <= 0) ring = null;
+      else if (k < 1) ring = geoCircle().center(pin.point).radius(pin.ringDeg * easeOutCubic(k)).precision(2)();
+    }
+    if (pin && line && pin.lineTo) {
+      const k = (t - pin.lineBorn) / LINE_MS;
+      if (k < 1) line = { type: 'LineString', coordinates: [pin.point, geoInterpolate(pin.point, pin.lineTo)(easeOutCubic(Math.max(0.001, k)))] };
+    }
+    if (pin && (ring || line)) {
       ctx.save();
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
@@ -590,14 +646,14 @@ export class Globe {
         ctx.strokeStyle = color;
         ctx.lineWidth = width;
         ctx.setLineDash(dash ? [...dash] : []);
-        if (pin.ring) {
+        if (ring) {
           ctx.beginPath();
-          path(pin.ring);
+          path(ring);
           ctx.stroke();
         }
-        if (pin.line) {
+        if (line) {
           ctx.beginPath();
-          path(pin.line);
+          path(line);
           ctx.stroke();
         }
       }
@@ -628,13 +684,18 @@ export class Globe {
 
     // The pin stands on top of everything, its tip on the exact spot.
     const tip = pin ? this.project(pin.point) : null;
-    if (tip) {
+    if (pin && tip) {
       const s = this.opts.mini ? 0.55 : 1;
-      const [x, y] = tip;
+      // Dropping in: the pin falls from above and bounces; its shadow grows as it lands.
+      const drop = Math.min(1, (t - pin.born) / PIN_DROP_MS);
+      const fall = (1 - easeOutBounce(drop)) * 70 * s;
+      const [x, ground] = tip;
+      const y = ground - fall;
       ctx.save();
       ctx.beginPath();
-      ctx.ellipse(x, y, 7 * s, 3 * s, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0, 10, 50, 0.35)';
+      const shadow = 0.4 + 0.6 * drop;
+      ctx.ellipse(x, ground, 7 * s * shadow, 3 * s * shadow, 0, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(0, 10, 50, ${0.35 * shadow})`;
       ctx.fill();
       // Teardrop: a round head 26px above the tip.
       const hy = y - 26 * s;

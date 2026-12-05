@@ -162,6 +162,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   );
 
   // ---------------------------------------------------------------- helpers
+  let lastStreak = 0;
   const updateHud = () => {
     const counting = engine.survival || clock;
     progressText.textContent = counting ? `${engine.correct} right` : `${Math.min(engine.asked, engine.total)} / ${engine.total}`;
@@ -172,12 +173,16 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       );
     }
     if (engine.streak >= 2) {
-      streakEl.textContent = `🔥 ${engine.streak} in a row`;
+      streakEl.replaceChildren(h('span', { class: 'streak-flame', 'aria-hidden': 'true' }, '🔥'), ` ${engine.streak} in a row`);
       streakEl.classList.add('on');
+      // The flame flickers from 3 in a row; each new answer bumps the pill, a milestone makes it glow.
+      streakEl.classList.toggle('hot', engine.streak >= 3);
+      if (engine.streak > lastStreak) replay(streakEl, engine.streak % 5 === 0 ? 'streak-burst' : 'pop');
     } else {
       streakEl.textContent = '';
-      streakEl.classList.remove('on');
+      streakEl.classList.remove('on', 'hot');
     }
+    lastStreak = engine.streak;
     fiftyBtn.disabled = engine.fiftyLeft <= 0 || engine.usedFifty || locked;
     hintBtn.disabled = engine.hintLeft <= 0 || engine.usedHint || locked;
     fiftyBtn.dataset.count = String(engine.fiftyLeft);
@@ -245,6 +250,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       timerFill.style.transform = `scaleX(${left / runMs})`;
       timerBar.classList.toggle('warn', left < 20_000 && left >= 10_000);
       timerBar.classList.toggle('danger', left < 10_000);
+      // The last ten seconds: the clock beats like a heart.
+      timerNum.classList.toggle('danger', left < 10_000);
       timerNum.textContent = clockText(left);
       const secs = Math.ceil(left / 1000);
       if (secs !== runTick && secs <= 5 && secs > 0) {
@@ -261,7 +268,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const banner = (text: string, cls = '') => {
     clockBanner.textContent = text;
     clockBanner.className = `clock-banner ${cls}`;
-    replay(clockBanner, 'pop-in');
+    // Each number zooms in from big; "Time's up!" drops in.
+    replay(clockBanner, cls === 'end' ? 'pop-in' : 'count-in');
   };
 
   /** "3, 2, 1, Go!", then the clock starts. */
@@ -296,6 +304,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     sfx.timeUp();
     mascot.setMood('cheer');
     banner("⏰ Time's up!", 'end');
+    shake(stage);
     await wait(1600);
     if (!destroyed) void endGame();
   };
@@ -456,10 +465,11 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
         // Never so close that only empty sea is left around a pin near small islands.
         const zoom = Math.max(1, Math.min(3, 0.62 / Math.sin(arc)));
         globe.setHighlight(null, null);
-        globe.setPin(q.pin.point, { ringDeg: (arc * 180) / Math.PI });
+        // The pin drops in as the globe arrives, then its ring spreads out.
+        globe.setPin(q.pin.point, { ringDeg: (arc * 180) / Math.PI, delay: 900 });
         if (mini) {
           mini.setHighlight(null, null);
-          mini.setPin(q.pin.point);
+          mini.setPin(q.pin.point, { delay: 900 });
           mini.jumpTo(q.pin.point, 1);
           miniSlot.classList.toggle('hidden', zoom < 1.3);
         }

@@ -33,6 +33,8 @@ export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
       return;
     }
     rows.forEach((s, i) => {
+      // Rows slide in one after another.
+      const delay = { '--i': String(i) } as Partial<CSSStyleDeclaration>;
       const medal = ['🥇', '🥈', '🥉'][i] ?? `${i + 1}`;
       const d = new Date(s.date);
       const where = s.advanced === 'continent' ? `🎓 All of ${s.region}` : s.advanced === 'clock' ? '' : s.region !== 'world' ? s.region : '';
@@ -40,7 +42,7 @@ export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
       list.appendChild(
         h(
           'div',
-          { class: `score-row ${p && s.playerId === p.id ? 'mine' : ''}` },
+          { class: `score-row ${p && s.playerId === p.id ? 'mine' : ''}`, style: delay },
           h('span', { class: 'score-rank' }, medal),
           avatarBadge(s.avatar, s.color, 'sm'),
           h(

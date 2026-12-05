@@ -1,6 +1,6 @@
 // Reusable UI pieces: buttons, segmented pickers, toggles, sheets, toasts, flags.
 import { sfx } from '../audio/sfx';
-import { h, onTap } from './dom';
+import { h, onTap, replay } from './dom';
 
 export function button(
   label: string | Node | (string | Node)[],
@@ -63,6 +63,9 @@ export function segmented<T>(
     onTap(b, () => {
       sfx.select();
       select(o.value);
+      // The picked option's icon gives a little hop.
+      const icon = b.querySelector('.seg-icon');
+      if (icon) replay(icon, 'hop');
       onChange(o.value);
     });
     buttons.push(b);
@@ -200,6 +203,7 @@ export function parentGate(onPass: () => void): void {
       return;
     }
     tries++;
+    replay(input, 'shake');
     if (tries >= 3) {
       close();
       return;

@@ -6,7 +6,7 @@ import { MODERN } from '../../core/entities';
 import { store, type Player } from '../../core/store';
 import { app, type Screen } from '../app';
 import { avatarBadge, button, iconButton, sheet } from '../components';
-import { h, onTap } from '../dom';
+import { h, onTap, replay } from '../dom';
 import { Mascot } from '../mascot';
 import { AVATARS } from '../../community/names';
 
@@ -40,6 +40,7 @@ export function playerSheet(existing: Player | null, onDone: (p: Player) => void
       avatar = a;
       avatarGrid.querySelectorAll('.avatar-pick').forEach((x) => x.classList.remove('on'));
       b.classList.add('on');
+      replay(b, 'hop');
       renderPreview();
     });
     avatarGrid.appendChild(b);

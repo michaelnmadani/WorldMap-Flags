@@ -121,10 +121,11 @@ export function communityScreen(): Screen {
     if (!alive || mine !== request) return;
     if (!rows.length) return message('🎈', period === 'week' ? 'No scores this week yet. Be the first!' : 'No scores here yet. Be the first!');
     list.replaceChildren(
-      ...rows.map((r) =>
+      ...rows.map((r, i) =>
         h(
           'div',
-          { class: `score-row ${r.explorer_id === player.cloud?.explorerId ? 'mine' : ''}` },
+          // Rows slide in one after another (the first dozen; the rest are below the fold).
+          { class: `score-row ${r.explorer_id === player.cloud?.explorerId ? 'mine' : ''}`, style: { '--i': String(Math.min(i, 12)) } as Partial<CSSStyleDeclaration> },
           h('span', { class: 'score-rank' }, ['🥇', '🥈', '🥉'][r.place - 1] ?? String(r.place)),
           avatarBadge(r.avatar, r.color, 'sm'),
           h('div', { class: 'score-who' }, h('div', { class: 'score-name' }, r.nickname), h('div', { class: 'score-extra' }, new Date(r.played_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))),
