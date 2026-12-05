@@ -160,6 +160,11 @@ export interface SaveData {
   activePlayerId: string | null;
   settings: Settings;
   scores: ScoreEntry[];
+  /**
+   * Set while the signed-in grown-up's account has Challenges unlocked without buying them
+   * (the family's own account, gifts: the gh_unlocks table). Kept so it also works offline.
+   */
+  accountUnlock?: string | null;
 }
 
 const KEY = 'globe-hopper.save.v1';
@@ -276,6 +281,7 @@ class Store {
         activePlayerId: parsed.activePlayerId ?? null,
         settings: parsed.settings ? migrateSettings(parsed.settings) : base.settings,
         scores: parsed.scores ?? [],
+        accountUnlock: parsed.accountUnlock ?? null,
       };
     } catch {
       // Never silently throw away a save we couldn't read: keep a copy for recovery.

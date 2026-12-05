@@ -2,10 +2,10 @@
 // it is first needed, so players who never open the community pay nothing for it.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BoardLength, Level, Mode, Player, ScoreEntry } from '../core/store';
-import { clockLength, store } from '../core/store';
+import { clockLength, defaultPrefs, emptyStats, store } from '../core/store';
 import { isApp } from '../core/platform';
 import { SUPABASE_KEY, SUPABASE_URL, communityReady } from './config';
-import type { NickParts } from './names';
+import { ADJECTIVES, ANIMALS, type NickParts } from './names';
 
 export interface BoardRow {
   place: number;
@@ -84,6 +84,20 @@ export async function verifyCode(email: string, code: string): Promise<void> {
 
 export async function signOut(): Promise<void> {
   await (await client()).auth.signOut();
+  store.data.accountUnlock = null;
+  store.save();
+}
+
+/** Ask whether this account has Challenges for free (gh_unlocks), and remember the answer. */
+export async function refreshUnlock(): Promise<boolean> {
+  const { data, error } = await (await client()).from('gh_unlocks').select('reason').maybeSingle();
+  if (error) throw error;
+  const reason = (data as { reason: string } | null)?.reason ?? null;
+  if (store.data.accountUnlock !== reason) {
+    store.data.accountUnlock = reason;
+    store.save();
+  }
+  return reason !== null;
 }
 
 /** Deletes the account and everything stored for it online. Players on this device are unlinked. */
@@ -91,6 +105,7 @@ export async function deleteAccount(): Promise<void> {
   await rpc('gh_delete_my_account', {});
   await (await client()).auth.signOut().catch(() => {});
   for (const p of store.data.players) delete p.cloud;
+  store.data.accountUnlock = null;
   store.save();
 }
 
@@ -141,6 +156,28 @@ export async function familyExplorers(): Promise<CloudExplorer[]> {
   const { data, error } = await c.from('gh_explorers').select('id, local_id, nickname, updated_at, save').order('updated_at', { ascending: false });
   if (error) throw error;
   return (data ?? []) as CloudExplorer[];
+}
+
+/** Put a player saved online back on this device (a new phone, or the app reinstalled). */
+export function restorePlayer(e: CloudExplorer): Player {
+  const [adj, animal, num] = e.nickname.split(' ');
+  const p: Player = {
+    ...e.save!,
+    prefs: { ...defaultPrefs(), ...(e.save!.prefs ?? {}) },
+    stats: { ...emptyStats(), ...(e.save!.stats ?? {}) },
+    stickers: e.save!.stickers ?? {},
+    id: e.local_id,
+    cloud: { explorerId: e.id, adj: Math.max(0, ADJECTIVES.indexOf(adj as never)), animal: Math.max(0, ANIMALS.indexOf(animal as never)), num: Number(num) || 10, club: null },
+  };
+  store.data.players.push(p);
+  store.save();
+  return p;
+}
+
+/** The family's players saved online that are not on this device yet. */
+export async function missingPlayers(): Promise<CloudExplorer[]> {
+  const here = new Set(store.data.players.map((p) => p.id));
+  return (await familyExplorers()).filter((e) => e.save && !here.has(e.local_id));
 }
 
 // ---------------------------------------------------------------- scores

@@ -236,7 +236,7 @@ Plan: Challenges become a one-time purchase in the apps, through
 3. RevenueCat: one project with the iOS and Android apps, an entitlement `challenges` attached to
    both products, and an offering holding them. Its public SDK keys go in `.env.production`.
 4. In the app: `@revenuecat/purchases-capacitor`; `challengesOpen()` asks RevenueCat for the
-   `challenges` entitlement; the Challenges screen shows "Unlock for $0.99" behind the grown-ups gate,
+   `challenges` entitlement, or an account unlock from `gh_unlocks`; the Challenges screen shows "Unlock for $0.99" behind the grown-ups gate,
    plus "Restore purchases".
 
 
@@ -253,6 +253,11 @@ Built for children:
   them all, each with their own nickname (up to 8 per account), and can add the whole family to a
   club. On a new phone, signing in with the same email brings the players back.
 - Deleting a player in Settings also deletes their nickname, scores and backup online.
+- **Free unlocks**: an account listed in the `gh_unlocks` table has Challenges for free (the
+  family's own account, testers, gifts). Add one in the Supabase SQL editor:
+  `insert into public.gh_unlocks (owner, reason) select id, 'gift' from auth.users where email = '…';`
+  The app checks it when the grown-up signs in or opens the grown-ups' page, and remembers it
+  offline; signing out or deleting the account removes it from the device.
 - Nothing a child types is ever shown to others. Nicknames ("Brave Otter 42") and club names
   ("The Golden Puffins") are put together by the database from fixed word lists, and the picture
   must be one of the game's own. There is no chat.

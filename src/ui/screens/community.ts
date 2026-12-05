@@ -9,11 +9,13 @@ import {
   createClub,
   deleteAccount,
   explain,
-  familyExplorers,
   joinClub,
   leaderboard,
   leaveClub,
   linkPlayer,
+  missingPlayers,
+  refreshUnlock,
+  restorePlayer,
   sendCode,
   signedInEmail,
   signOut,
@@ -237,6 +239,10 @@ function grownupsSheet(player: Player, changed: () => void): void {
       const go = button('Sign in', () => void busy(go, async () => {
         await verifyCode(pendingEmail, code.value);
         pendingEmail = '';
+        // Signing in on a new phone brings the whole family back at once.
+        void refreshUnlock().catch(() => {});
+        const back = (await missingPlayers().catch(() => [])).map((e) => restorePlayer(e).name);
+        if (back.length) toast(`${back.join(', ')} ${back.length > 1 ? 'are' : 'is'} back!`, 4000);
       }), { class: 'btn-primary' });
       return [
         h('p', null, `We sent a code to ${pendingEmail}. Type it here.`),
@@ -345,17 +351,10 @@ function grownupsSheet(player: Player, changed: () => void): void {
       out.push(h('p', { class: 'note' }, 'Progress is backed up after every game. On a new phone, sign in with the same email to bring players back.'), b);
     }
     try {
-      const here = new Set(store.data.players.map((p) => p.id));
-      const missing = (await familyExplorers()).filter((e) => e.save && !here.has(e.local_id));
-      for (const e of missing) {
+      for (const e of await missingPlayers()) {
         out.push(
           button(`Bring back ${e.save!.name} (${e.nickname})`, () => {
-            const [adj, animal, num] = e.nickname.split(' ');
-            store.data.players.push({
-              ...e.save!,
-              cloud: { explorerId: e.id, adj: Math.max(0, ADJECTIVES.indexOf(adj as never)), animal: Math.max(0, ANIMALS.indexOf(animal as never)), num: Number(num) || 10, club: null },
-            });
-            store.save();
+            restorePlayer(e);
             toast(`${e.save!.name} is back!`);
             void render();
           }, { class: 'btn-ghost', icon: '📥' }),
@@ -370,6 +369,7 @@ function grownupsSheet(player: Player, changed: () => void): void {
   const accountView = (email: string) => [
     h('h3', null, 'Account'),
     h('p', null, 'Signed in as ', h('b', null, email)),
+    ...(store.data.accountUnlock ? [h('p', { class: 'unlock-note' }, '✨ Challenges are unlocked on this account.')] : []),
     h(
       'div',
       { class: 'row-buttons' },
@@ -396,6 +396,9 @@ function grownupsSheet(player: Player, changed: () => void): void {
     if (!email) {
       body.replaceChildren(...signInView());
     } else {
+      // Check the unlock in the background; the page updates if it changed.
+      const before = store.data.accountUnlock ?? null;
+      void refreshUnlock().then(() => { if (open && (store.data.accountUnlock ?? null) !== before) void render(); }, () => {});
       body.replaceChildren(...playersView(), ...clubView(), ...(await backupView()), ...accountView(email));
     }
     changed();

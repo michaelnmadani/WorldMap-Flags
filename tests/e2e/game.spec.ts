@@ -245,6 +245,49 @@ test('in the app, the community is behind a grown-ups question', async ({ page }
 });
 
 
+test('in the app, a grown-up signs in once and the whole family comes back, unlocked', async ({ page }) => {
+  await asApp(page);
+  const json = (body: unknown) => ({ headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const pre = (route: import('@playwright/test').Route) => route.request().method() === 'OPTIONS';
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const user = { id: '00000000-0000-4000-8000-000000000001', email: 'parent@example.com', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() };
+  const token = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: user.id, exp, role: 'authenticated', aud: 'authenticated', email: user.email })}.sig`;
+  const kid = (id: string, name: string, avatar: string) => ({
+    id: `cloud-${id}`, local_id: id, nickname: 'Brave Turtle 98', updated_at: new Date().toISOString(),
+    save: { id, name, avatar, color: '#5b7cfa', created: 1, prefs: {}, stats: {}, stickers: {} },
+  });
+  await page.route('**/auth/v1/otp**', (route) => (pre(route) ? route.fulfill({ status: 204, headers: CORS }) : route.fulfill(json({}))));
+  await page.route('**/auth/v1/verify**', (route) =>
+    pre(route) ? route.fulfill({ status: 204, headers: CORS }) : route.fulfill(json({ access_token: token, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r', user })),
+  );
+  await page.route('**/rest/v1/gh_unlocks**', (route) => {
+    if (pre(route)) return route.fulfill({ status: 204, headers: CORS });
+    const one = (route.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
+    return route.fulfill(json(one ? { reason: 'family' } : [{ reason: 'family' }]));
+  });
+  await page.route('**/rest/v1/gh_explorers**', (route) =>
+    pre(route) ? route.fulfill({ status: 204, headers: CORS }) : route.fulfill(json([kid('mike0001', 'Mike', '🦁'), kid('rosie001', 'Rosie', '🦄'), kid('jasper01', 'Jasper', '🦖')])),
+  );
+  await page.route('**/rest/v1/rpc/gh_leaderboard', (route) => (pre(route) ? route.fulfill({ status: 204, headers: CORS }) : route.fulfill(json([]))));
+
+  await newPlayer(page, 'Dad');
+  await tap(page, '.community-tile');
+  await tap(page, '[aria-label="Grown-ups: account and clubs"]');
+  const words: Record<string, number> = { three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+  const [a, , b] = (await page.locator('.gate-q b').textContent())!.split(' ');
+  await page.locator('.gate-input').fill(String(words[a] * words[b]));
+  await tap(page, '.gate .btn:has-text("OK")');
+  await page.locator('.community-grownups input[type=email]').fill('parent@example.com');
+  await tap(page, 'text=Email me a code');
+  await page.locator('.community-grownups input[inputmode=numeric]').fill('123456');
+  await tap(page, '.community-grownups .btn:has-text("Sign in")');
+  await expect(page.locator('.toast')).toContainText('Mike, Rosie, Jasper are back!');
+  await expect(page.locator('.family-row')).toHaveCount(4);
+  await expect(page.locator('.family-list')).toContainText('Rosie');
+  await expect(page.locator('.unlock-note')).toContainText('Challenges are unlocked');
+});
+
 test('the community says so kindly when it cannot be reached', async ({ page }) => {
   await page.route('**/rest/v1/rpc/gh_leaderboard', (route) => route.abort('internetdisconnected'));
   await newPlayer(page, 'Zoe');
