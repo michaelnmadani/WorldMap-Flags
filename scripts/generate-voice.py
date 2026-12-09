@@ -52,6 +52,36 @@ def line_hash(text, voice, speed, extra=""):
     return hashlib.sha1(f"{voice}|{speed}|{text}{extra}".encode("utf-8")).hexdigest()[:16]
 
 
+# espeak reads "1957" as "nineteen hundred fifty seven" and "1880s" as "one thousand
+# eight hundred eighty z", so years and decades are written out the way people say them.
+_ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+_TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def _two(n):
+    if n < 20:
+        return _ONES[n]
+    return _TENS[n // 10] + ("" if n % 10 == 0 else "-" + _ONES[n % 10])
+
+
+def _plural(word):
+    return word[:-1] + "ies" if word.endswith("y") else word + "s"
+
+
+def _year(y, plural=False):
+    hi, lo = divmod(y, 100)
+    if lo == 0:
+        return _two(hi) + (" hundreds" if plural else " hundred")
+    if plural:
+        return _two(hi) + " " + _plural(_two(lo))
+    return _two(hi) + " " + ("oh " + _ONES[lo] if lo < 10 else _two(lo))
+
+
+def say_years(text):
+    text = re.sub(r"\b(1[1-9]\d0)s\b", lambda m: _year(int(m.group(1)), True), text)
+    return re.sub(r"(?<![\d,.])(1[1-9]\d\d)(?![\d,.]\d|\d|s\b)", lambda m: _year(int(m.group(1))), text)
+
+
 # any letter in any alphabet (so names like Gdańsk stay whole)
 LETTER = r"[^\W\d_]"
 
@@ -75,7 +105,7 @@ class Pronouncer:
     def plan(self, line_id, text):
         """-> (spoken text, {word: ipa} that apply, speed, pitch, excite)."""
         opts = self.lines.get(line_id, {})
-        text = opts.get("text", text)
+        text = say_years(opts.get("text", text))
         words = dict(self.words)
         words.update({k.lower(): v for k, v in opts.get("words", {}).items()})
         rx = self._compile(words) if opts.get("words") else self._global_re
