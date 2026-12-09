@@ -12,7 +12,7 @@ export const TERRITORIES: Record<string, { name: string; note: string }> = {
   'Hong Kong': { name: 'Hong Kong', note: 'Hong Kong is a big, busy city with tall skyscrapers. It is part of China.' },
   Macao: { name: 'Macau', note: 'Macau is a small city on the south coast of China.' },
   Bermuda: { name: 'Bermuda', note: 'Bermuda is a British island in the Atlantic Ocean with pink sand beaches.' },
-  Antarctica: { name: 'Antarctica', note: 'Antarctica is the icy continent at the bottom of the world. No country owns it, but scientists and penguins live there!' },
+  Antarctica: { name: 'Antarctica', note: 'Antarctica is the icy continent at the bottom of the world. Countries agreed to keep it for peace and science, and scientists and penguins live there!' },
   Aruba: { name: 'Aruba', note: 'Aruba is a sunny Caribbean island that is part of the Kingdom of the Netherlands.' },
   'Curaçao': { name: 'Curaçao', note: 'Curaçao is a Caribbean island that is part of the Kingdom of the Netherlands.' },
 };
