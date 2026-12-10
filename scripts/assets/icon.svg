@@ -30,21 +30,132 @@
     <path d="M300 760c30-20 90-20 120 10 24 24 10 60 40 80 30 20 30 60 0 80-60 40-160 0-190-50-20-36 0-100 30-120Z" fill="#f4a261"/>
   </g>
   <circle cx="470" cy="600" r="330" fill="url(#shade)"/>
-  <g stroke="#8a5a36" stroke-width="10" stroke-linecap="round">
-    <path d="M730 452 742 520M790 452 778 520"/>
+  <svg x="520" y="40" width="440" height="557" viewBox="0 0 120 152" overflow="visible">
+  <defs>
+    <clipPath id="icon-env"><path d="M60 4C27 4 9 29 9 56c0 23 16 37 30 47 8 6 11 12 11 12h20s3-6 11-12c14-10 30-24 30-47C111 29 93 4 60 4Z"></path></clipPath>
+    <radialGradient id="icon-shine" cx="32%" cy="24%" r="78%">
+      <stop offset="0" stop-color="#fff" stop-opacity=".6"></stop>
+      <stop offset=".42" stop-color="#fff" stop-opacity="0"></stop>
+      <stop offset=".8" stop-color="#3a0b52" stop-opacity=".12"></stop>
+      <stop offset="1" stop-color="#3a0b52" stop-opacity=".3"></stop>
+    </radialGradient>
+    <linearGradient id="icon-basket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e7a35c"></stop>
+      <stop offset="1" stop-color="#b8692c"></stop>
+    </linearGradient>
+    <radialGradient id="icon-iris" cx="45%" cy="35%" r="65%">
+      <stop offset="0" stop-color="#5a3fa0"></stop>
+      <stop offset="1" stop-color="#1f1640"></stop>
+    </radialGradient>
+  </defs>
+
+  <!-- arms that sit behind the balloon -->
+  <g>
+    
+  <g>
+    <path d="M20 74q-9 9-7 21" fill="none" stroke="#6a3bd1" stroke-width="8.2" stroke-linecap="round" stroke-linejoin="round"></path>
+    <circle cx="13.5" cy="96" r="6.6" fill="#8f63ff"></circle>
+    <circle cx="11.5" cy="93.8" r="2.1" fill="#fff" opacity=".55"></circle>
   </g>
-  <rect x="722" y="512" width="76" height="56" rx="14" fill="#d08a45"/>
-  <rect x="714" y="506" width="92" height="16" rx="8" fill="#a8612a"/>
-  <g clip-path="url(#env)">
-    <rect x="600" y="100" width="330" height="360" fill="#ff5d8f"/>
-    <path d="M760 120c-60 0-92 64-92 150 0 70 32 128 58 168h20c-26-44-44-98-44-168 0-86 20-150 58-150Z" fill="#33c6b8"/>
-    <path d="M760 120c60 0 92 64 92 150 0 70-32 128-58 168h-20c26-44 44-98 44-168 0-86-20-150-58-150Z" fill="#33c6b8"/>
-    <path d="M760 120c-34 0-56 64-56 150 0 66 26 122 42 168h28c16-46 42-102 42-168 0-86-22-150-56-150Z" fill="#ffd23f"/>
-    <rect x="600" y="404" width="330" height="60" fill="#7b3fe4"/>
+    
+  <g>
+    <path d="M100 74q9 9 7 21" fill="none" stroke="#6a3bd1" stroke-width="8.2" stroke-linecap="round" stroke-linejoin="round"></path>
+    <circle cx="106.5" cy="96" r="6.6" fill="#8f63ff"></circle>
+    <circle cx="104.5" cy="93.8" r="2.1" fill="#fff" opacity=".55"></circle>
   </g>
-  <ellipse cx="730" cy="270" rx="18" ry="22" fill="#fff"/><ellipse cx="792" cy="270" rx="18" ry="22" fill="#fff"/>
-  <circle cx="733" cy="276" r="11" fill="#2b2140"/><circle cx="795" cy="276" r="11" fill="#2b2140"/>
-  <circle cx="737" cy="271" r="4" fill="#fff"/><circle cx="799" cy="271" r="4" fill="#fff"/>
-  <path d="M734 310q27 30 54 0q-27 12-54 0Z" fill="#7a1f3d"/>
-  <ellipse cx="708" cy="304" rx="16" ry="10" fill="#ff8fb0" opacity=".8"/><ellipse cx="814" cy="304" rx="16" ry="10" fill="#ff8fb0" opacity=".8"/>
+    
+  
+    
+  
+    
+  
+    
+  
+  </g>
+
+  <!-- ropes and basket -->
+  <g stroke="#7d4f2b" stroke-width="2" stroke-linecap="round">
+    <path d="M50 114l4 13M70 114l-4 13M60 115v12"></path>
+  </g>
+  <g>
+    <path d="M45 127h30l-3 18a4 4 0 01-4 3.5H52a4 4 0 01-4-3.5z" fill="url(#icon-basket)"></path>
+    <path d="M47.5 133.5h25M48.5 140h23" stroke="#9a5422" stroke-width="1.6" stroke-linecap="round"></path>
+    <path d="M54 128v19M60 128v20M66 128v19" stroke="#c97a3a" stroke-width="1.3" opacity=".8"></path>
+    <rect x="42.5" y="123.5" width="35" height="6" rx="3" fill="#8f4d1d"></rect>
+    <rect x="44" y="124.2" width="18" height="1.6" rx=".8" fill="#fff" opacity=".25"></rect>
+  </g>
+
+  <!-- the balloon -->
+  <g clip-path="url(#icon-env)">
+    <rect x="0" y="0" width="120" height="120" fill="#ff5d8f"></rect>
+    <path d="M60 4C38 4 22 29 22 56c0 26 13 45 24 59h7C44 99 35 80 35 56 35 29 46 4 60 4Z" fill="#2ec4b6"></path>
+    <path d="M60 4c22 0 38 25 38 52 0 26-13 45-24 59h-7c9-16 18-35 18-59 0-27-11-52-25-52Z" fill="#2ec4b6"></path>
+    <path d="M60 4C47 4 35 29 35 56c0 24 11 44 18 59h14c7-15 18-35 18-59C85 29 73 4 60 4Z" fill="#ffd23f"></path>
+    <g fill="none" stroke="#7a1f5a" stroke-opacity=".16" stroke-width="1.4">
+      <path d="M60 4C38 4 22 29 22 56c0 26 13 45 24 59"></path>
+      <path d="M60 4c22 0 38 25 38 52 0 26-13 45-24 59"></path>
+      <path d="M60 4C47 4 35 29 35 56c0 24 11 44 18 59"></path>
+      <path d="M60 4c13 0 25 25 25 52 0 24-11 44-18 59"></path>
+    </g>
+    <path d="M0 98q30 6 60 0t60 0v22H0z" fill="#7b3fe4"></path>
+    <path d="M0 98q30 6 60 0t60 0" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"></path>
+    <g fill="#ffd23f">
+      <circle cx="22" cy="104" r="2"></circle><circle cx="41" cy="106.5" r="2"></circle><circle cx="60" cy="105" r="2"></circle>
+      <circle cx="79" cy="106.5" r="2"></circle><circle cx="98" cy="104" r="2"></circle>
+    </g>
+    <rect x="0" y="0" width="120" height="120" fill="url(#icon-shine)"></rect>
+    <path d="M30 26q8-12 22-16" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linecap="round"></path>
+  </g>
+  <ellipse cx="60" cy="5.5" rx="8" ry="3.2" fill="#7b3fe4"></ellipse>
+
+  <!-- face -->
+  <g fill="#ff7fa5" opacity=".75">
+    <ellipse cx="36" cy="73" rx="7.5" ry="4.6"></ellipse>
+    <ellipse cx="84" cy="73" rx="7.5" ry="4.6"></ellipse>
+  </g>
+  <g>
+    <g>
+      <ellipse cx="46" cy="58" rx="8.2" ry="9.6" fill="#fff"></ellipse>
+      <ellipse cx="74" cy="58" rx="8.2" ry="9.6" fill="#fff"></ellipse>
+      <g>
+        <circle cx="47" cy="60" r="5.6" fill="url(#icon-iris)"></circle>
+        <circle cx="75" cy="60" r="5.6" fill="url(#icon-iris)"></circle>
+        <circle cx="49.2" cy="57.4" r="2" fill="#fff"></circle>
+        <circle cx="77.2" cy="57.4" r="2" fill="#fff"></circle>
+        <circle cx="45.4" cy="62.6" r=".9" fill="#fff" opacity=".8"></circle>
+        <circle cx="73.4" cy="62.6" r=".9" fill="#fff" opacity=".8"></circle>
+      </g>
+      <path d="M38.6 51.5l-3.4-2.2M81.4 51.5l3.4-2.2" stroke="#2b2140" stroke-width="1.6" stroke-linecap="round"></path>
+    </g>
+    
+    
+  </g>
+  <g fill="none" stroke="#2b2140" stroke-width="2.8" stroke-linecap="round">
+    
+    
+  </g>
+  <g>
+    <path d="M49 72q11 13 22 0q-11 5-22 0Z" fill="#7a1f3d"></path>
+    
+    
+    
+    
+  </g>
+
+  <!-- arms in front of the balloon -->
+  <g>
+    
+  
+    
+  
+    
+  
+  </g>
+
+  <!-- little extras for some poses -->
+  
+  
+  
+  
+</svg>
 </svg>

@@ -27,6 +27,8 @@ export function homeScreen(params: { greet?: boolean }): Screen {
     return { el: h('div') };
   }
   const mascot = new Mascot('md');
+  let dozeTimer = 0;
+  let wake: (() => void) | null = null;
   const stamps = Object.keys(player.stats.stamps).filter((c) => !c.startsWith('H-')).length;
   const stickerCount = Object.keys(player.stickers).length;
 
@@ -121,9 +123,24 @@ export function homeScreen(params: { greet?: boolean }): Screen {
     captions: 'bottom',
     enter() {
       if (params.greet) {
-        mascot.setMood('cheer', 1500);
+        mascot.setMood('wave', 2600);
         void narrator.say(phrase(player.stats.games > 0 ? 'hello' : 'choose'));
       }
+      // Left alone for a while, Poppy dozes off; any tap wakes her with a wave.
+      const doze = () => {
+        window.clearTimeout(dozeTimer);
+        dozeTimer = window.setTimeout(() => mascot.setMood('sleep'), 45_000);
+      };
+      wake = () => {
+        if (mascot.el.classList.contains('mood-sleep')) mascot.setMood('wave', 1800);
+        doze();
+      };
+      el.addEventListener('pointerdown', wake);
+      doze();
+    },
+    leave() {
+      window.clearTimeout(dozeTimer);
+      if (wake) el.removeEventListener('pointerdown', wake);
     },
   };
 }

@@ -90,7 +90,7 @@ export function playerSheet(existing: Player | null, onDone: (p: Player) => void
 
 export function playersScreen(params: { add?: boolean }): Screen {
   const list = h('div', { class: 'player-grid' });
-  const mascot = new Mascot('sm');
+  const mascot = new Mascot('sm', 'wave');
   const total = MODERN.length;
 
   const choose = (p: Player) => {

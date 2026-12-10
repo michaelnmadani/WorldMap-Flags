@@ -681,6 +681,19 @@ export class Globe {
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
+    // Soft glossy highlight and a crisp rim of light, like a real desk globe.
+    const gloss = ctx.createRadialGradient(cx - r * 0.42, cy - r * 0.5, 0, cx - r * 0.42, cy - r * 0.5, r * 0.42);
+    gloss.addColorStop(0, 'rgba(255,255,255,0.22)');
+    gloss.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = gloss;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 0.75, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(200,235,255,0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
 
     // The pin stands on top of everything, its tip on the exact spot.
     const tip = pin ? this.project(pin.point) : null;

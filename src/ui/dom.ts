@@ -1,4 +1,5 @@
 // Tiny DOM helpers (hyperscript style) so screens stay readable without a framework.
+import { withArt } from './art';
 
 type Child = Node | string | number | false | null | undefined | Child[];
 type Props = Record<string, unknown> & {
@@ -42,7 +43,9 @@ export function append(parent: Node, children: Child[]): void {
   for (const c of children) {
     if (c === null || c === undefined || c === false) continue;
     if (Array.isArray(c)) append(parent, c);
-    else parent.appendChild(typeof c === 'object' ? c : document.createTextNode(String(c)));
+    else if (typeof c === 'object') parent.appendChild(c);
+    // Emoji in on-screen text become Globe Hopper's own drawings (see art.ts).
+    else for (const part of withArt(String(c))) parent.appendChild(typeof part === 'string' ? document.createTextNode(part) : part);
   }
 }
 

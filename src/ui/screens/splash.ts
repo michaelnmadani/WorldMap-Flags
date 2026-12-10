@@ -11,7 +11,7 @@ import { Mascot } from '../mascot';
 import { loadWorld } from '../world';
 
 export function splashScreen(): Screen {
-  const mascot = new Mascot('lg');
+  const mascot = new Mascot('lg', 'wave');
   const globeSlot = h('div', { class: 'splash-globe' });
   let globe: Globe | null = null;
 

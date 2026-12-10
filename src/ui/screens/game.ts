@@ -18,6 +18,7 @@ import { balloons, centerOf, confetti, floatText, shake } from '../effects';
 import { geoInterpolate } from 'd3-geo';
 import { Globe } from '../globe';
 import { Mascot } from '../mascot';
+import { withArt } from '../art';
 import { loadWorld, pointOf, shapeOf, worldIfLoaded, type WorldData } from '../world';
 
 const CHOICE_COLORS = ['c0', 'c1', 'c2', 'c3'];
@@ -266,7 +267,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   };
 
   const banner = (text: string, cls = '') => {
-    clockBanner.textContent = text;
+    clockBanner.replaceChildren(...withArt(text));
     clockBanner.className = `clock-banner ${cls}`;
     // Each number zooms in from big; "Time's up!" drops in.
     replay(clockBanner, cls === 'end' ? 'pop-in' : 'count-in');

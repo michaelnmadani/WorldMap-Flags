@@ -7,6 +7,7 @@ import { voiceInput } from '../../audio/listen';
 import { store, type NarratorMode } from '../../core/store';
 import { app, type Screen } from '../app';
 import { avatarBadge, button, confirmSheet, iconButton, parentGate, segmented, sheet, slider, toast, toggle } from '../components';
+import { withArt } from '../art';
 import { h } from '../dom';
 import { playerSheet } from './players';
 
@@ -183,14 +184,14 @@ function serviceWorkerMessage(msg: object, onMessage: (data: { type: string; don
 
 function queryVoices(status: HTMLElement): void {
   serviceWorkerMessage({ type: 'voice-status' }, (d) => {
-    status.textContent = d.done >= d.total ? '✅ Saved on this device' : `${d.done} of ${d.total} clips saved`;
+    status.replaceChildren(...withArt(d.done >= d.total ? '✅ Saved on this device' : `${d.done} of ${d.total} clips saved`));
   });
 }
 
 function downloadVoices(status: HTMLElement): void {
   const ok = serviceWorkerMessage({ type: 'cache-voices' }, (d) => {
     if (d.type === 'voice-done') {
-      status.textContent = d.done >= d.total ? '✅ Saved on this device' : `${d.done} of ${d.total} clips saved. Tap Download to try again.`;
+      status.replaceChildren(...withArt(d.done >= d.total ? '✅ Saved on this device' : `${d.done} of ${d.total} clips saved. Tap Download to try again.`));
     } else status.textContent = `Downloading… ${Math.round((d.done / Math.max(1, d.total)) * 100)}%`;
   });
   if (!ok) toast('Install the app first (Share → Add to Home Screen).');

@@ -377,6 +377,23 @@ img {
   font-size: 50px;
 }
 
+/* ---------------------------------------------------------------- drawings (art.ts) */
+/* Globe Hopper's own pictures stand in for emoji: 1em square, so they size like the text. */
+.art {
+  display: inline-block;
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: -0.24em;
+  line-height: 0;
+  flex: none;
+}
+.art > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
 /* ---------------------------------------------------------------- Poppy */
 .poppy {
   position: relative;
@@ -404,35 +421,144 @@ img {
     transform: translateY(-8px) rotate(1.5deg);
   }
 }
+/* Every pose is in the drawing; the mood class picks which arms, eyes, brows and mouth show. */
+.poppy .pp-arm,
 .poppy .pp-eye-happy,
-.poppy .pp-open,
-.poppy .pp-o,
-.poppy .pp-brows {
+.poppy .pp-eye-shut,
+.poppy .pp-brows path,
+.poppy .pp-mouth > *,
+.poppy .pp-extra {
   display: none;
 }
+.poppy .pp-smile,
+.poppy .arm-l-down,
+.poppy .arm-r-down {
+  display: inline;
+}
+/* wave: right hand up, waving */
+.poppy.mood-wave .arm-r-down {
+  display: none;
+}
+.poppy.mood-wave .arm-r-wave {
+  display: inline;
+  transform-origin: 103px 74px;
+  animation: pp-wave 0.9s ease-in-out infinite alternate;
+}
+@keyframes pp-wave {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+/* cheer: both arms up, happy eyes, big smile, sparkles */
+.poppy.mood-cheer .arm-l-down,
+.poppy.mood-cheer .arm-r-down,
 .poppy.mood-cheer .pp-eye-open,
 .poppy.mood-cheer .pp-smile {
   display: none;
 }
+.poppy.mood-cheer .arm-l-up,
+.poppy.mood-cheer .arm-r-up,
 .poppy.mood-cheer .pp-eye-happy,
-.poppy.mood-cheer .pp-open {
+.poppy.mood-cheer .pp-open,
+.poppy.mood-cheer .pp-sparkles {
   display: inline;
 }
+.poppy.mood-cheer .pp-sparkles {
+  transform-origin: 60px 20px;
+  animation: pp-twinkle 0.8s ease-in-out infinite alternate;
+}
+@keyframes pp-twinkle {
+  from {
+    opacity: 0.45;
+    transform: scale(0.9);
+  }
+}
+/* oops: hands on cheeks, worried brows, little O */
+.poppy.mood-oops .arm-l-down,
+.poppy.mood-oops .arm-r-down,
 .poppy.mood-oops .pp-smile {
   display: none;
 }
+.poppy.mood-oops .arm-l-cheek,
+.poppy.mood-oops .arm-r-cheek,
+.poppy.mood-oops .brow-worry,
 .poppy.mood-oops .pp-o,
-.poppy.mood-oops .pp-brows {
+.poppy.mood-oops .pp-sweat {
   display: inline;
 }
-.poppy.mood-think .pp-pupil {
-  transform: translate(1px, -3px);
-}
-.poppy.talking:not(.mood-cheer):not(.mood-oops) .pp-smile {
+/* think: hand on chin, eyes up, wavy mouth, thought bubbles */
+.poppy.mood-think .arm-r-down,
+.poppy.mood-think .pp-smile {
   display: none;
 }
-.poppy.talking:not(.mood-cheer):not(.mood-oops) .pp-open {
+.poppy.mood-think .arm-r-chin,
+.poppy.mood-think .brow-up,
+.poppy.mood-think .pp-hmm,
+.poppy.mood-think .pp-thought {
   display: inline;
+}
+.poppy.mood-think .pp-pupils {
+  transform: translate(1.5px, -3.5px);
+}
+/* point: left arm points at the question */
+.poppy.mood-point .arm-l-down {
+  display: none;
+}
+.poppy.mood-point .arm-l-point {
+  display: inline;
+  transform-origin: 18px 72px;
+  animation: pp-point 1.2s ease-in-out infinite alternate;
+}
+@keyframes pp-point {
+  to {
+    transform: translateX(-2px) rotate(-4deg);
+  }
+}
+.poppy.mood-point .pp-pupils {
+  transform: translate(-2.5px, 0.5px);
+}
+/* sleep: eyes shut, tiny snore, Zzz */
+.poppy.mood-sleep .pp-eye-open,
+.poppy.mood-sleep .pp-smile {
+  display: none;
+}
+.poppy.mood-sleep .pp-eye-shut,
+.poppy.mood-sleep .pp-snore,
+.poppy.mood-sleep .pp-zzz {
+  display: inline;
+}
+.poppy.mood-sleep .pp-zzz {
+  animation: pp-zzz 2.4s ease-in-out infinite;
+}
+@keyframes pp-zzz {
+  0% {
+    opacity: 0;
+    transform: translate(-4px, 6px);
+  }
+  40%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(4px, -6px);
+  }
+}
+.poppy.mood-sleep .pp-eyes {
+  animation: none;
+}
+/* talking: open mouth that chatters (not while cheering, oops or asleep) */
+.poppy.talking:not(.mood-cheer):not(.mood-oops):not(.mood-sleep):not(.mood-think) .pp-smile {
+  display: none;
+}
+.poppy.talking:not(.mood-cheer):not(.mood-oops):not(.mood-sleep):not(.mood-think) .pp-open {
+  display: inline;
+}
+.poppy .pp-pupils {
+  transition: transform 0.25s ease;
 }
 .poppy.talking .pp-mouth {
   transform-origin: 60px 72px;
@@ -1344,12 +1470,16 @@ img {
   z-index: 2;
 }
 .choice.correct::before {
-  content: '✓';
+  content: '';
   position: absolute;
-  right: 10px;
+  right: 12px;
   top: 50%;
+  width: 24px;
+  height: 24px;
   transform: translateY(-50%);
-  font-size: 1.5rem;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 12.5l5 5 10-11' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 12.5l5 5 10-11' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .choice.wrong {
   background: linear-gradient(180deg, #f87171, var(--red)) !important;
@@ -1357,12 +1487,16 @@ img {
   color: #fff !important;
 }
 .choice.wrong::before {
-  content: '✗';
+  content: '';
   position: absolute;
-  right: 10px;
+  right: 12px;
   top: 50%;
+  width: 22px;
+  height: 22px;
   transform: translateY(-50%);
-  font-size: 1.4rem;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' fill='none' stroke='%23000' stroke-width='3.6' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .choice.dim {
   opacity: 0.4;
