@@ -211,9 +211,18 @@ the grown-ups gate (a multiplication question written in words, such as "fourtee
 collects nothing by default, and offers in-app account deletion.
 
 **Privacy policy**: `public/privacy.html`, published at
-<https://michaelnmadani.github.io/WorldMap-Flags/privacy.html> (use this link in App Store Connect
-and Google Play). The app shows the same page inside *Settings → About*, so nobody is sent out of
+<https://mike-madani-ai.vercel.app/privacy.html> once the Vercel project below is set up (use this
+link in App Store Connect and Google Play; the GitHub Pages copy at
+<https://michaelnmadani.github.io/WorldMap-Flags/privacy.html> keeps working). The app shows the same page inside *Settings → About*, so nobody is sent out of
 the app. Update it whenever what is stored changes (for example when the paywall is added).
+
+## Website hosting
+
+The website is built to be served from Vercel as the project **mike-madani-ai**
+(<https://mike-madani-ai.vercel.app/>). `vercel.json` holds the build settings, so setting it up is:
+Vercel → *Add New… → Project* → import `michaelnmadani/WorldMap-Flags` → name it `mike-madani-ai`
+→ *Deploy*. Every push to the default branch then updates the site. A custom domain can be added
+later under the project's *Settings → Domains*. GitHub Pages keeps deploying too, as a backup.
 
 ## Website and apps
 

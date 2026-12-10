@@ -14,8 +14,8 @@ import { Mascot } from '../mascot';
 import { nickname } from '../../community/names';
 
 export const MODES: { mode: Mode; icon: string; title: string; sub: string; color: string }[] = [
-  { mode: 'map', icon: '🌍', title: 'Map Quiz', sub: 'Which country is glowing?', color: '#33c6b8' },
-  { mode: 'flag', icon: '🚩', title: 'Flag Quiz', sub: 'Whose flag is this?', color: '#ff5d8f' },
+  { mode: 'map', icon: '🌍', title: 'Map Quiz', sub: 'Which country is glowing?', color: '#0f9a8b' },
+  { mode: 'flag', icon: '🚩', title: 'Flag Quiz', sub: 'Whose flag is this?', color: '#f0457c' },
   { mode: 'finder', icon: '🔍', title: 'Flag Finder', sub: 'Tap the right flag!', color: '#e8590c' },
   { mode: 'mix', icon: '🎲', title: 'Mix It Up', sub: 'A bit of everything!', color: '#a06cd5' },
 ];

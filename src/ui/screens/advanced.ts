@@ -9,7 +9,7 @@ import { app, type Screen } from '../app';
 import { iconButton, segmented, toast } from '../components';
 import { formatNumber, h, onTap, replay } from '../dom';
 
-const CLOCK_COLOR: Record<ClockMinutes, string> = { 1: '#f08c00', 3: '#e64980', 5: '#7048e8' };
+const CLOCK_COLOR: Record<ClockMinutes, string> = { 1: '#e67700', 3: '#e64980', 5: '#7048e8' };
 
 export function advancedScreen(): Screen {
   const player = store.player;
@@ -71,7 +71,7 @@ export function advancedScreen(): Screen {
   const pinBest = Math.max(0, ...store.data.scores.filter((s) => s.playerId === player.id && s.advanced === 'pin').map((s) => s.score));
   const pinTile = h(
     'button',
-    { class: `mode-tile pin-tile ${open ? '' : 'locked'}`, type: 'button', style: { '--tile': '#12b886' } as Partial<CSSStyleDeclaration> },
+    { class: `mode-tile pin-tile ${open ? '' : 'locked'}`, type: 'button', style: { '--tile': '#0ca678' } as Partial<CSSStyleDeclaration> },
     h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, '📍'),
     h(
       'span',

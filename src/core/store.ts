@@ -131,6 +131,8 @@ export interface Settings {
   lifelines: boolean;
   reduceMotion: boolean;
   bigText: boolean;
+  /** a little vibration on taps and answers (phones that can) */
+  haptics: boolean;
 }
 
 export interface ScoreEntry {
@@ -204,6 +206,7 @@ export function defaultSettings(): Settings {
     lifelines: true,
     reduceMotion: prefersReducedMotion(),
     bigText: false,
+    haptics: true,
   };
 }
 

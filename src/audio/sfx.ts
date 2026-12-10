@@ -1,5 +1,6 @@
 // Cartoon sound effects synthesised with Web Audio (no audio files needed).
 import { audio } from './engine';
+import { buzz } from '../core/haptics';
 
 interface ToneOpts {
   freq: number;
@@ -98,9 +99,11 @@ function bell(midi: number, at = 0, gain = 0.2, dur = 0.5): void {
 
 export const sfx = {
   tap(): void {
+    buzz('tap');
     tone({ freq: 520, to: 780, type: 'sine', dur: 0.08, gain: 0.18 });
   },
   select(): void {
+    buzz('tap');
     tone({ freq: 880, type: 'triangle', dur: 0.07, gain: 0.12 });
     tone({ freq: 1320, type: 'sine', at: 0.03, dur: 0.06, gain: 0.08 });
   },
@@ -108,6 +111,7 @@ export const sfx = {
     tone({ freq: 660, to: 440, type: 'triangle', dur: 0.1, gain: 0.12 });
   },
   correct(): void {
+    buzz('success');
     bell(84, 0, 0.22, 0.45);
     bell(88, 0.09, 0.22, 0.45);
     bell(91, 0.18, 0.24, 0.7);
@@ -120,11 +124,13 @@ export const sfx = {
     [0, 4, 7, 12].forEach((s, i) => bell(base + s, 0.35 + i * 0.06, 0.12, 0.3));
   },
   wrong(): void {
+    buzz('error');
     tone({ freq: 392, to: 330, type: 'triangle', dur: 0.22, gain: 0.22, vibrato: 6 });
     tone({ freq: 311, to: 233, type: 'triangle', at: 0.2, dur: 0.38, gain: 0.22, vibrato: 8 });
     tone({ freq: 196, to: 117, type: 'square', at: 0.2, dur: 0.35, gain: 0.04, filter: 600 });
   },
   timeUp(): void {
+    buzz('error');
     tone({ freq: 880, to: 220, type: 'sawtooth', dur: 0.45, gain: 0.08, filter: 1400 });
     noise({ at: 0.05, dur: 0.35, freq: 700, to: 200, gain: 0.08 });
   },
@@ -150,14 +156,17 @@ export const sfx = {
     tone({ freq: NOTE(91 + i * 4), type: 'sine', at: 0.05, dur: 0.4, gain: 0.06 });
   },
   stamp(): void {
+    buzz('bump');
     tone({ freq: 160, to: 60, type: 'sine', dur: 0.18, gain: 0.35 });
     noise({ dur: 0.08, type: 'lowpass', freq: 1500, gain: 0.2 });
   },
   heart(): void {
+    buzz('error');
     tone({ freq: 523, to: 494, type: 'triangle', dur: 0.15, gain: 0.15 });
     tone({ freq: 392, to: 262, type: 'triangle', at: 0.14, dur: 0.35, gain: 0.15 });
   },
   sticker(): void {
+    buzz('success');
     [72, 76, 79, 84, 88, 91, 96].forEach((n, i) => tone({ freq: NOTE(n), type: 'sine', at: i * 0.05, dur: 0.35, gain: 0.1 }));
     noise({ at: 0.3, dur: 0.6, type: 'highpass', freq: 6000, gain: 0.04 });
   },

@@ -1,3 +1,4 @@
+import { canBuzz } from '../../core/haptics';
 import { Capacitor } from '@capacitor/core';
 import { canSignIn, unlinkPlayer } from '../../community/api';
 import { ICONS } from '../icons';
@@ -141,6 +142,7 @@ export function settingsScreen(): Screen {
         '✨ Display',
         toggle('Calm motion', s.reduceMotion, (v) => set({ reduceMotion: v }), 'Less spinning, shaking and confetti'),
         toggle('Bigger text', s.bigText, (v) => set({ bigText: v })),
+        canBuzz() ? toggle('Vibration', s.haptics, (v) => set({ haptics: v }), 'A little buzz on taps and answers') : null,
       ),
       // The iPhone app carries every clip inside it, so there is nothing to download.
       native ? null : section('📶 Offline', offlineRow),

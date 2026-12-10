@@ -6,10 +6,16 @@ import { store } from '../core/store';
 export type Palette = 'quiz' | 'explore';
 
 const PALETTES: Record<Palette, string[]> = {
-  explore: ['#8ed081', '#f6d55c', '#f4a261', '#b5e48c', '#f7a8b8', '#c3aed6'],
+  explore: ['#9bd394', '#f3da7a', '#f1b07c', '#c0e3a0', '#f3b5c2', '#cbbbe0'],
   quiz: ['#cfe9c4', '#f1e6b5', '#f1d4bb', '#e1efca', '#f1d2d9', '#e0d5ea'],
 };
 const ANTARCTICA = '010';
+
+/** Soft clouds that drift slowly around the explore globe: [longitude, latitude, size in degrees]. */
+const CLOUDS: [number, number, number][] = [
+  [-150, 35, 7], [-95, -20, 6], [-40, 48, 8], [10, -35, 6], [55, 20, 7], [100, 55, 6], [140, -10, 8], [175, 30, 5], [-10, 5, 5],
+];
+const PUFFS: [number, number, number][] = [[0, 0, 1], [1.1, 0.25, 0.75], [-1.05, 0.3, 0.7], [0.4, -0.45, 0.65]];
 
 export interface GlobeOptions {
   palette?: Palette;
@@ -447,11 +453,40 @@ export class Globe {
       this.rotation[0] += 0.12;
       this.dirty = true;
     }
-    const pulsing = !!this.highlight?.pulse || (this.flash && this.flash.until > t) || this.pinMoving(t);
+    const drifting = this.hasClouds() && !store.settings.reduceMotion && t - this.cloudFrame > 50;
+    if (drifting) this.cloudFrame = t;
+    const pulsing = !!this.highlight?.pulse || (this.flash && this.flash.until > t) || this.pinMoving(t) || drifting;
     if (this.dirty || pulsing) {
       this.render(t);
       this.dirty = false;
     }
+  }
+
+  private cloudFrame = 0;
+  private hasClouds(): boolean {
+    return this.opts.palette === 'explore' && !this.opts.mini;
+  }
+
+  /** Clouds float above the land; they drift east slowly (still when motion is reduced). */
+  private renderClouds(ctx: CanvasRenderingContext2D, path: ReturnType<typeof geoPath>, t: number): void {
+    const drift = store.settings.reduceMotion ? 0 : (t / 1000) * 1.2;
+    const circle = geoCircle().precision(12);
+    ctx.save();
+    for (const [lon, lat, size] of CLOUDS) {
+      ctx.beginPath();
+      for (const [dx, dy, k] of PUFFS) {
+        path(circle.center([lon + drift + dx * size, lat + dy * size]).radius(size * k)());
+      }
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.fill();
+      ctx.beginPath();
+      for (const [dx, dy, k] of PUFFS) {
+        path(circle.center([lon + drift + dx * size, lat + dy * size - size * 0.08]).radius(size * k * 0.72)());
+      }
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   private configure(): void {
@@ -479,9 +514,10 @@ export class Globe {
 
     // Ocean
     const ocean = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
-    ocean.addColorStop(0, '#5cc2ff');
-    ocean.addColorStop(0.7, '#2a86e0');
-    ocean.addColorStop(1, '#1a5bb8');
+    ocean.addColorStop(0, '#62c8ff');
+    ocean.addColorStop(0.55, '#2f8fe6');
+    ocean.addColorStop(0.85, '#1f68c4');
+    ocean.addColorStop(1, '#174a9c');
     ctx.fillStyle = ocean;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -493,6 +529,21 @@ export class Globe {
     ctx.strokeStyle = 'rgba(255,255,255,0.13)';
     ctx.lineWidth = 0.7;
     ctx.stroke();
+
+    // Shallow water: a pale band around every coast, under the land.
+    if (!this.opts.mini) {
+      ctx.save();
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      path(this.world.coasts);
+      ctx.strokeStyle = 'rgba(160, 228, 255, 0.28)';
+      ctx.lineWidth = Math.min(14, 5 + this.zoom * 2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(190, 238, 255, 0.35)';
+      ctx.lineWidth = Math.min(7, 2.5 + this.zoom);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Land, grouped by colour
     const palette = PALETTES[this.opts.palette];
@@ -671,6 +722,8 @@ export class Globe {
       ctx.fill();
       ctx.restore();
     }
+
+    if (this.hasClouds()) this.renderClouds(ctx, path, t);
 
     // 3D shading
     const shade = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.05, cx, cy, r);
