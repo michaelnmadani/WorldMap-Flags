@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BoardLength, Level, Mode, Player, ScoreEntry } from '../core/store';
 import { clockLength, defaultPrefs, emptyStats, store } from '../core/store';
 import { isApp } from '../core/platform';
-import { SUPABASE_KEY, SUPABASE_URL, communityReady } from './config';
+import { SUPABASE_KEY, SUPABASE_URL, communityReady, communityShown } from './config';
 import { ADJECTIVES, ANIMALS, type NickParts } from './names';
 
 export interface BoardRow {
@@ -63,7 +63,7 @@ async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
  * it shows the world board, but nobody signs in and nothing is sent.
  */
 export function canSignIn(): boolean {
-  return communityReady && isApp();
+  return communityShown() && communityReady && isApp();
 }
 
 export async function signedInEmail(): Promise<string | null> {

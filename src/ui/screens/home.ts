@@ -1,4 +1,5 @@
 import { canSignIn } from '../../community/api';
+import { communityShown } from '../../community/config';
 import { isApp } from '../../core/platform';
 import { freeClockLeft, hasPass } from '../../core/pass';
 import { ICONS } from '../icons';
@@ -116,7 +117,8 @@ export function homeScreen(params: { greet?: boolean }): Screen {
       small('🏆', 'Scores', '', () => app.go('scores')),
       small('⭐', 'Stickers', `${stickerCount}/${STICKERS.length}`, () => app.go('stickers')),
     ),
-    h('div', { class: 'home-row' }, advancedBtn, communityBtn),
+    // The community is switched off for now (see communityShown), so Challenges takes the whole row.
+    communityShown() ? h('div', { class: 'home-row' }, advancedBtn, communityBtn) : advancedBtn,
   );
 
   return {

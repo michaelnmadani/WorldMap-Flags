@@ -132,37 +132,27 @@ because version 1 is iPhone-only.
 
 **App Review information**
 
-- Sign-in required: **No** (the community features are optional and the games work without them)
+- Sign-in required: **No** (the app has no accounts)
 - Contact email: mike.madani.ai@gmail.com
 - Notes:
 
-> Globe Hopper is a geography game for children. Everything works without an account.
+> Globe Hopper is a geography game for children. There are no accounts, and the app collects no data.
 >
 > Explorer Pass (non-consumable, explorer_pass): tap any locked item (🔒), or Settings → Explorer
 > Pass. Purchases and Restore are behind a grown-ups question; the sum to solve is shown on screen.
 >
 > One Beat the Clock round is free each day; after that it shows "Free again tomorrow".
 >
-> Community (optional, Settings → Community): a grown-up signs in with a one-time code sent to any
-> email address. Children can only pick from fixed, pre-written names and see scores; there is no
-> free text, chat or images between users.
->
 > Voice answers are optional and use Apple's on-device speech recognition; nothing is recorded or kept.
 
 ## 7. App Privacy (the "nutrition label")
 
 App Store Connect → your app → **App Privacy → Get Started**. "Do you or your third-party partners
-collect data from this app?" **Yes**, then tick:
+collect data from this app?" **No**. The label then reads **Data Not Collected**.
 
-| Data type | Linked to the user? | Used for tracking? | Purpose |
-| --- | --- | --- | --- |
-| Contact Info → Email Address | Yes | No | App Functionality |
-| Identifiers → User ID | Yes | No | App Functionality |
-| User Content → Gameplay Content | Yes | No | App Functionality |
-
-These are only collected when a grown-up signs in to the community. Everything else (progress,
-settings) stays on the phone and does not count as collected. Purchases go through Apple and are not
-collected by the app. This matches `ios/App/App/PrivacyInfo.xcprivacy` and `public/privacy.html`.
+That is accurate because everything stays on the phone: there is no sign-in, and purchases go through
+Apple, not the app. This matches `ios/App/App/PrivacyInfo.xcprivacy` and `public/privacy.html`. If the
+community is ever switched back on, this answer has to change.
 
 ## 8. Submit
 

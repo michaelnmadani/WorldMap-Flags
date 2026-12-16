@@ -10,6 +10,8 @@ const tap = async (page: Page, selector: string) => {
 // The website is the free version; this lets a test try the iPhone and Android app's screens.
 const asApp = (page: Page) => page.addInitScript(() => ((window as unknown as { __GH_APP__: boolean }).__GH_APP__ = true));
 // As if the Explorer Pass had been bought (Hard, Long ago and Challenges open).
+// The community is switched off for version 1; these tests switch it back on to keep testing it.
+const withCommunity = (page: Page) => page.addInitScript(() => ((window as unknown as { __GH_COMMUNITY__: boolean }).__GH_COMMUNITY__ = true));
 const withPass = (page: Page) => page.addInitScript(() => ((window as unknown as { __GH_PASS__: boolean }).__GH_PASS__ = true));
 
 async function newPlayer(page: Page, name: string) {
@@ -183,10 +185,18 @@ test('answers by voice: say a colour, then "next"', async ({ page }) => {
   }).toPass({ timeout: 30_000 });
 });
 
+test('the community is switched off: no Community tile, in the app or on the website', async ({ page }) => {
+  await asApp(page);
+  await newPlayer(page, 'Ava');
+  await expect(page.locator('.community-tile')).toHaveCount(0);
+  await expect(page.locator('.home-link').filter({ hasText: 'Challenges' })).toBeVisible();
+});
+
 // The community database is a real service, so the tests answer for it.
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 
 test('the community shows the world board to a player who has not joined', async ({ page }) => {
+  await withCommunity(page);
   let asked: Record<string, unknown> | null = null;
   await page.route('**/rest/v1/rpc/gh_leaderboard', (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
@@ -260,6 +270,7 @@ test('without the Explorer Pass: Hard and Long ago are locked, and the free roun
 });
 
 test('in the app, the community is behind a grown-ups question', async ({ page }) => {
+  await withCommunity(page);
   await asApp(page);
   await page.route('**/rest/v1/rpc/gh_leaderboard', (route) =>
     route.request().method() === 'OPTIONS' ? route.fulfill({ status: 204, headers: CORS }) : route.fulfill({ headers: CORS, json: [] }),
@@ -283,6 +294,7 @@ test('in the app, the community is behind a grown-ups question', async ({ page }
 
 
 test('in the app, a grown-up signs in once and the whole family comes back, unlocked', async ({ page }) => {
+  await withCommunity(page);
   await asApp(page);
   const json = (body: unknown) => ({ headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const pre = (route: import('@playwright/test').Route) => route.request().method() === 'OPTIONS';
@@ -326,6 +338,7 @@ test('in the app, a grown-up signs in once and the whole family comes back, unlo
 });
 
 test('the community says so kindly when it cannot be reached', async ({ page }) => {
+  await withCommunity(page);
   await page.route('**/rest/v1/rpc/gh_leaderboard', (route) => route.abort('internetdisconnected'));
   await newPlayer(page, 'Zoe');
   await tap(page, '.community-tile');

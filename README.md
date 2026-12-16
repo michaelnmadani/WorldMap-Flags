@@ -39,14 +39,13 @@ Flags that are hard to draw faithfully, or that are now mostly used as symbols o
 - **Scoring**: points, streak bonuses 🔥, difficulty multipliers and 1–3 stars per game.
 
 **Challenges** (🎯 on the home screen; in the iPhone and Android apps only. The website is the free
-version: it shows Challenges locked, and has no community sign-in.)
+version: it gives one free Beat the Clock round a day; the rest comes with the Explorer Pass in the app.)
 
 - ⏱️ **Beat the Clock**: a 1, 3 or 5 minute run of the Map Quiz or the Flag Quiz, always at the
   **Hard** level with all 197 countries. There are no fun facts, helpers or Next button: after a 3-2-1
   countdown each answer leads straight to the next question, and you answer as many as you can before
   time runs out (wrong answers just cost time and your streak). Stars come at 5, 10 and 15 right
-  answers a minute. Each game and length has its own high-score board, here and on the community's
-  world board.
+  answers a minute. Each game and length has its own high-score board.
 - 📍 **Pin Drop**: a pin lands somewhere in the world and the game says how far away the mystery
   country is, in km and miles ("Which country is 2,400 km from the pin?"). A dashed ring on the
   globe shows that distance all round the pin, and exactly one of the answers sits on it. The
@@ -240,7 +239,7 @@ later under the project's *Settings → Domains*. GitHub Pages keeps deploying t
 | Everyday games on Easy and Medium, today's countries, every region, Explore, Passport, Stickers | ✅ | ✅ |
 | One Beat the Clock round a day | ✅ | ✅ |
 | Explorer Pass: Hard level, Long ago, every Beat the Clock round, Pin Drop | Described only | One-time purchase |
-| Community | World board, read only | Sign in, world board, clubs, backup |
+| Community | Switched off for now | Switched off for now |
 
 The browser tests try the app's screens by setting `window.__GH_APP__` (see `asApp` in
 `tests/e2e/game.spec.ts`), and the Explorer Pass with `window.__GH_PASS__` (`withPass`).
@@ -256,12 +255,19 @@ no payment server and no third-party service, which keeps the app within the Kid
   purchase" are behind the grown-ups question; the pass is also under *Settings → Explorer Pass*.
 - At launch the app asks StoreKit what this Apple Account owns, so refunds lock it again and Family
   Sharing and "Ask to Buy" unlock it when they come through. The answer is remembered on the device.
-- A grown-up's community account can unlock it for free (`accountUnlocked()`, the `gh_unlocks`
-  table) for the family's own account and gifts. Never sell the pass on the website: Apple does not
+- To give the pass away, use Apple's promo codes for in-app purchases (App Store Connect → the
+  Explorer Pass → Promo Codes). Never sell the pass on the website: Apple does not
   allow unlocking with something bought outside the App Store.
 - To change what the pass opens, edit `levelLocked`, `eraLocked`, `freeClockLeft` and `PASS_PERKS`.
 
-## Community (optional)
+## Community (switched off)
+
+**Switched off for version 1**, on the website and in the apps, so the app collects no data and its
+App Store privacy label can say "Data Not Collected". The code is kept: `communityShown()` in
+`src/community/config.ts` switches it back on. Before doing that, add the community back to
+`public/privacy.html`, `ios/App/App/PrivacyInfo.xcprivacy` and the App Store privacy answers. While it is
+on, a grown-up's account can also unlock the Explorer Pass for free (`accountUnlocked()`, the
+`gh_unlocks` table).
 
 A world scoreboard, private clubs (joined with a 6-letter code) and cloud backup, stored in
 [Supabase](https://supabase.com/). The connection is set in `.env.production`; without that file
