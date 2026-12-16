@@ -9,6 +9,8 @@ const tap = async (page: Page, selector: string) => {
 
 // The website is the free version; this lets a test try the iPhone and Android app's screens.
 const asApp = (page: Page) => page.addInitScript(() => ((window as unknown as { __GH_APP__: boolean }).__GH_APP__ = true));
+// As if the Explorer Pass had been bought (Hard, Long ago and Challenges open).
+const withPass = (page: Page) => page.addInitScript(() => ((window as unknown as { __GH_PASS__: boolean }).__GH_PASS__ = true));
 
 async function newPlayer(page: Page, name: string) {
   await page.goto('/');
@@ -50,6 +52,7 @@ test('create a player and finish a 10-question map quiz', async ({ page }) => {
 });
 
 test('flag quiz with a timer, history mode and lifelines', async ({ page }) => {
+  await withPass(page);
   await newPlayer(page, 'Leo');
   await tap(page, 'text=Flag Quiz');
   await tap(page, '.seg-btn:has-text("Medium")');
@@ -209,17 +212,51 @@ test('the community shows the world board to a player who has not joined', async
   await expect(page.locator('.home-hello')).toBeVisible();
 });
 
-test('the website shows Challenges, but they are played in the app', async ({ page }) => {
+test('the website: one free Beat the Clock round a day; the Explorer Pass is described, not sold', async ({ page }) => {
   await newPlayer(page, 'Wes');
-  await expect(page.locator('.advanced-tile')).toContainText('In the Globe Hopper app');
+  await expect(page.locator('.advanced-tile')).toContainText('free Beat the Clock round today');
   await tap(page, '.advanced-tile');
-  await expect(page.locator('.app-only')).toContainText('iPhone and Android');
-  await expect(page.locator('.clock-tile.locked')).toHaveCount(3);
-  await tap(page, '.clock-tile:has-text("1 min")');
-  await expect(page.locator('.toast')).toContainText('in the Globe Hopper app');
+  await expect(page.locator('.pass-card')).toContainText('Explorer Pass');
+  await expect(page.locator('.clock-tile.locked')).toHaveCount(0);
+  await expect(page.locator('.clock-tile').first()).toContainText('Free round today');
+  // Pin Drop is in the pass; on the website the pass screen only describes it.
   await tap(page, '.pin-tile');
-  await expect(page.locator('.screen-advanced')).toBeVisible();
-  await expect(page.locator('.screen-game, .screen-setup')).toHaveCount(0);
+  await expect(page.locator('.screen-pass')).toBeVisible();
+  await expect(page.locator('.pass-web')).toContainText('Globe Hopper app for iPhone');
+  await expect(page.locator('.pass-actions .btn-primary')).toHaveCount(0);
+});
+
+test('without the Explorer Pass: Hard and Long ago are locked, and the free round is used once a day', async ({ page }) => {
+  await asApp(page);
+  await page.clock.install();
+  await newPlayer(page, 'Ola');
+  await tap(page, 'text=Map Quiz');
+  await expect(page.locator('.seg-btn.locked')).toHaveCount(3); // Hard, Long ago, Both
+  await tap(page, '.seg-btn:has-text("Hard")');
+  // Tapping a lock opens the pass, behind the grown-ups question, with Restore.
+  await expect(page.locator('.screen-pass')).toBeVisible();
+  await expect(page.locator('.pass-actions .btn-primary')).toContainText('Get it for $2.99');
+  await expect(page.locator('.pass-actions')).toContainText('Restore purchase');
+  await tap(page, '.pass-actions .btn-primary');
+  await expect(page.locator('.gate')).toBeVisible();
+  await tap(page, '.sheet-backdrop');
+  await tap(page, '[aria-label=Back]');
+  await tap(page, '[aria-label=Back]');
+  // Today's free Beat the Clock round...
+  await tap(page, '.advanced-tile');
+  await tap(page, '.clock-tile:has-text("1 min")');
+  await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
+  await page.clock.fastForward('01:05');
+  await expect(page.locator('.screen-results')).toBeVisible({ timeout: 10_000 });
+  // ...and then it is free again tomorrow.
+  await page.goto('/');
+  await page.locator('text=Tap to Play!').click({ force: true });
+  await tap(page, 'text=Ola');
+  await tap(page, '.advanced-tile');
+  await expect(page.locator('.clock-tile.locked')).toHaveCount(3);
+  await expect(page.locator('.clock-tile').first()).toContainText('Free again tomorrow');
+  await tap(page, '.clock-tile:has-text("1 min")');
+  await expect(page.locator('.screen-pass')).toBeVisible();
 });
 
 test('in the app, the community is behind a grown-ups question', async ({ page }) => {
@@ -285,7 +322,7 @@ test('in the app, a grown-up signs in once and the whole family comes back, unlo
   await expect(page.locator('.toast')).toContainText('Mike, Rosie, Jasper are back!');
   await expect(page.locator('.family-row')).toHaveCount(4);
   await expect(page.locator('.family-list')).toContainText('Rosie');
-  await expect(page.locator('.unlock-note')).toContainText('Challenges are unlocked');
+  await expect(page.locator('.unlock-note')).toContainText('Explorer Pass is unlocked');
 });
 
 test('the community says so kindly when it cannot be reached', async ({ page }) => {
@@ -363,6 +400,7 @@ test('Beat the Clock: as many as you can in a minute, then the score goes on its
 });
 
 test('hard level: "Rotate the map" turns each map, then shows the answer the right way up', async ({ page }) => {
+  await withPass(page);
   await newPlayer(page, 'Kai');
   await tap(page, 'text=Map Quiz');
   // Only offered at the Hard level.
@@ -389,6 +427,7 @@ test('hard level: "Rotate the map" turns each map, then shows the answer the rig
 
 test('advanced modes: Pin Drop says how far the mystery country is from a pin', async ({ page }) => {
   await asApp(page);
+  await withPass(page);
   await newPlayer(page, 'Pip');
   await tap(page, '.advanced-tile');
   await tap(page, '.pin-tile');

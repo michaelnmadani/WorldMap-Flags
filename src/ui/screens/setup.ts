@@ -7,6 +7,8 @@ import { app, type Screen } from '../app';
 import { button, iconButton, segmented, toggle } from '../components';
 import { h } from '../dom';
 import { MODES } from './home';
+import { eraLocked, freePrefs, levelLocked } from '../../core/pass';
+import { showPass } from './pass';
 
 /**
  * Game options, all on one screen. With `pin` it sets up Pin Drop, which has one kind of
@@ -19,7 +21,8 @@ export function setupScreen(params: { mode: Mode; pin?: boolean }): Screen {
     return { el: h('div') };
   }
   const modeInfo = MODES.find((m) => m.mode === params.mode) ?? MODES[0];
-  const prefs: GamePrefs = { ...player.prefs, mode: params.mode };
+  // Without the Explorer Pass, a Hard or long-ago choice from before falls back to what is free.
+  const prefs: GamePrefs = freePrefs({ ...player.prefs, mode: params.mode });
   delete prefs.advanced;
   delete prefs.minutes;
   const pin = !!params.pin;
@@ -41,11 +44,11 @@ export function setupScreen(params: { mode: Mode; pin?: boolean }): Screen {
     [
       { value: 'easy', label: 'Easy', icon: '🐣', sub: 'Famous places' },
       { value: 'medium', label: 'Medium', icon: '🦊', sub: 'More places' },
-      { value: 'hard', label: 'Hard', icon: '🦅', sub: 'Tricky!' },
+      { value: 'hard', label: 'Hard', icon: '🦅', sub: 'Tricky!', locked: levelLocked('hard') },
     ],
     prefs.level,
     pick((v) => (prefs.level = v)),
-    { class: 'seg-cards', name: 'Level' },
+    { class: 'seg-cards', name: 'Level', onLocked: showPass },
   );
 
   // Only the Hard level can turn its maps, and only games that show a map.
@@ -59,12 +62,12 @@ export function setupScreen(params: { mode: Mode; pin?: boolean }): Screen {
   const era = segmented<Era>(
     [
       { value: 'today', label: 'Today', icon: '🌍' },
-      { value: 'history', label: 'Long ago', icon: '🏰' },
-      { value: 'both', label: 'Both', icon: '✨' },
+      { value: 'history', label: 'Long ago', icon: '🏰', locked: eraLocked('history') },
+      { value: 'both', label: 'Both', icon: '✨', locked: eraLocked('both') },
     ],
     prefs.era,
     pick((v) => (prefs.era = v)),
-    { name: 'Countries from' },
+    { name: 'Countries from', onLocked: showPass },
   );
 
   const region = segmented<Region>(

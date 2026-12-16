@@ -370,7 +370,7 @@ function grownupsSheet(player: Player, changed: () => void): void {
   const accountView = (email: string) => [
     h('h3', null, 'Account'),
     h('p', null, 'Signed in as ', h('b', null, email)),
-    ...(store.data.accountUnlock ? [h('p', { class: 'unlock-note' }, '✨ Challenges are unlocked on this account.')] : []),
+    ...(store.data.accountUnlock ? [h('p', { class: 'unlock-note' }, '✨ The Explorer Pass is unlocked on this account.')] : []),
     h(
       'div',
       { class: 'row-buttons' },

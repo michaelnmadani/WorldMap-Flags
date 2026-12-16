@@ -1,3 +1,4 @@
+import { freeClockLeft, freePrefs, hasPass, useFreeClock } from '../../core/pass';
 import { ICONS } from '../icons';
 import { entityLines, factLine, phrase, type Say } from '../../audio/lines';
 import { nextFact } from '../../core/facts';
@@ -43,7 +44,14 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     queueMicrotask(() => app.go('players', {}, { replace: true }));
     return { el: h('div') };
   }
-  const prefs = params.prefs;
+  // The Explorer Pass: Pin Drop needs it; Beat the Clock has one free round a day;
+  // everyday games fall back to the free levels (for example after a refund).
+  if ((params.prefs.advanced === 'pin' && !hasPass()) || (params.prefs.advanced === 'clock' && !freeClockLeft(player))) {
+    queueMicrotask(() => app.go('pass', {}, { replace: true }));
+    return { el: h('div') };
+  }
+  if (params.prefs.advanced === 'clock') useFreeClock(player);
+  const prefs = freePrefs(params.prefs);
   let world: WorldData | null = worldIfLoaded();
   const engine = new QuizEngine(prefs, {
     geo: { point: (e) => pointOf(world, e), radius: (e) => (world ? shapeOf(world, e).meta?.r : undefined) },

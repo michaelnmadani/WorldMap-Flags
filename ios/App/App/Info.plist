@@ -27,9 +27,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Globe Hopper listens for your answer (like "Red" or "Blue") so you can play without touching the screen. Nothing is recorded or saved.</string>
+	<string>Globe Hopper listens for your answer (like "Red" or "Blue") so you can play without touching the screen. Globe Hopper never records or keeps what you say.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Globe Hopper turns what you say into your answer so you can play hands-free. Voice answers are optional and can be turned off in Settings.</string>
+	<string>Globe Hopper turns what you say into your answer so you can play hands-free. Your iPhone may send the sound to Apple to understand it. Voice answers are optional and can be turned off in Settings.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

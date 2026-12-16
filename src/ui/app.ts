@@ -25,7 +25,8 @@ export type ScreenName =
   | 'stickers'
   | 'explore'
   | 'settings'
-  | 'community';
+  | 'community'
+  | 'pass';
 
 type Factory = (params: any) => Screen;
 

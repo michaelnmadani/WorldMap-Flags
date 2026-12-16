@@ -1,0 +1,136 @@
+// The Explorer Pass: what it opens, and (in the app) Apple's purchase sheet behind the grown-ups gate.
+import { ICONS } from '../icons';
+import { sfx } from '../../audio/sfx';
+import { buyPass, canBuyPass, hasPass, onPassChange, passPrice, PASS_PERKS, PASS_PRICE_FALLBACK, restorePass } from '../../core/pass';
+import { app, type Screen } from '../app';
+import { button, iconButton, parentGate, toast } from '../components';
+import { balloons } from '../effects';
+import { h } from '../dom';
+import { Mascot } from '../mascot';
+
+export function passScreen(): Screen {
+  const mascot = new Mascot('md', 'point');
+  const body = h('div', { class: 'scroll pass' });
+  let busy = false;
+
+  const perks = h(
+    'ul',
+    { class: 'card pass-perks' },
+    ...PASS_PERKS.map((p) =>
+      h(
+        'li',
+        { class: 'pass-perk' },
+        h('span', { class: 'pass-perk-icon', 'aria-hidden': 'true' }, p.icon),
+        h('span', { class: 'pass-perk-text' }, h('b', null, p.title), h('span', null, p.sub)),
+      ),
+    ),
+  );
+
+  const render = () => {
+    const owned = hasPass();
+    mascot.setMood(owned ? 'cheer' : 'point');
+    const hero = h(
+      'div',
+      { class: 'pass-hero' },
+      mascot.el,
+      h(
+        'div',
+        null,
+        h('h2', { class: 'pass-title' }, owned ? 'You have the Explorer Pass!' : 'Explorer Pass'),
+        h('p', { class: 'pass-tag' }, owned ? 'Every adventure is open. Thank you!' : 'Open every adventure. Pay once, keep it forever.'),
+      ),
+    );
+
+    let actions: HTMLElement;
+    if (owned) {
+      actions = h('div', { class: 'pass-actions' }, button("Let's play!", () => app.go('home', {}, { replace: true }), { class: 'btn-primary btn-big', icon: '🎈', sound: 'pop' }));
+    } else if (!canBuyPass()) {
+      // The website: the pass is only described. No links out of the game (it is for children).
+      actions = h(
+        'section',
+        { class: 'card pass-web' },
+        h('span', { class: 'advanced-tip-icon', 'aria-hidden': 'true' }, '📱'),
+        h('p', null, 'The Explorer Pass comes with the Globe Hopper app for iPhone. Every everyday game here on the website stays free.'),
+      );
+    } else {
+      const label = h('span', null, `Get it for ${PASS_PRICE_FALLBACK}`);
+      void passPrice().then((p) => (label.textContent = `Get it for ${p}`));
+      const buy = button(label, () => {
+        if (busy) return;
+        parentGate(async () => {
+          busy = true;
+          buy.disabled = true;
+          const r = await buyPass();
+          busy = false;
+          buy.disabled = false;
+          if (r === 'bought') celebrate();
+          else if (r === 'pending') toast('Waiting for a grown-up to say yes. It opens as soon as they do.', 4500);
+          else if (r === 'failed') toast('The App Store did not answer. Please try again in a moment.', 4000);
+        });
+      }, { class: 'btn-primary btn-big', icon: '⭐', sound: 'pop' });
+      const restore = button('Restore purchase', () => {
+        if (busy) return;
+        parentGate(async () => {
+          busy = true;
+          const ok = await restorePass();
+          busy = false;
+          if (ok) celebrate();
+          else toast('No Explorer Pass found for this Apple Account.', 3500);
+        });
+      }, { class: 'btn-ghost btn-small', sound: 'select' });
+      actions = h(
+        'div',
+        { class: 'pass-actions' },
+        h('p', { class: 'pass-ask' }, '👨‍👩‍👧 Ask a grown-up to help.'),
+        buy,
+        h('p', { class: 'pass-note' }, 'One payment, no subscription. Shared with your family through Family Sharing.'),
+        restore,
+      );
+    }
+
+    const free = h(
+      'section',
+      { class: 'card pass-free' },
+      h('h3', null, 'Always free'),
+      h('p', null, 'Map Quiz, Flag Quiz, Flag Finder and Mix It Up on Easy and Medium, every continent, Explore, your Passport and Stickers, and one Beat the Clock round every day.'),
+    );
+    body.replaceChildren(hero, perks, actions, owned ? '' : free);
+  };
+
+  const celebrate = () => {
+    sfx.sticker();
+    balloons(12);
+    render();
+  };
+
+  const el = h(
+    'div',
+    null,
+    h(
+      'header',
+      { class: 'topbar' },
+      iconButton(ICONS.back, 'Back', () => app.back()),
+      h('h1', { class: 'topbar-title' }, h('span', { 'aria-hidden': 'true' }, '⭐'), ' Explorer Pass'),
+      h('div', { class: 'spacer' }),
+    ),
+    body,
+  );
+  render();
+  let off = () => {};
+
+  return {
+    el,
+    captions: 'bottom',
+    enter() {
+      off = onPassChange(render);
+    },
+    leave() {
+      off();
+    },
+  };
+}
+
+/** Opens the pass screen (what tapping anything locked does). */
+export function showPass(): void {
+  app.go('pass', {});
+}

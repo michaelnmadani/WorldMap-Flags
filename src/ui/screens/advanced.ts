@@ -3,10 +3,11 @@ import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator } from '../../audio/voice';
 import { sfx } from '../../audio/sfx';
-import { challengesOpen } from '../../core/platform';
+import { freeClockLeft, hasPass } from '../../core/pass';
+import { showPass } from './pass';
 import { CLOCK_MINUTES, clockPrefs, store, type ClockMinutes, type ClockMode } from '../../core/store';
 import { app, type Screen } from '../app';
-import { iconButton, segmented, toast } from '../components';
+import { button, iconButton, segmented } from '../components';
 import { formatNumber, h, onTap, replay } from '../dom';
 
 const CLOCK_COLOR: Record<ClockMinutes, string> = { 1: '#e67700', 3: '#e64980', 5: '#7048e8' };
@@ -18,12 +19,12 @@ export function advancedScreen(): Screen {
     return { el: h('div') };
   }
 
-  // On the website Challenges are shown, but locked: they come with the app.
-  const open = challengesOpen();
+  // Without the Explorer Pass: one free Beat the Clock round a day; Pin Drop is in the pass.
+  const pass = hasPass();
   const locked = (tile: HTMLElement) => {
     replay(tile, 'shake');
     sfx.back();
-    toast('Challenges are in the Globe Hopper app for iPhone and Android.', 3500);
+    showPass();
   };
 
   // ---------------------------------------------------------------- Beat the Clock
@@ -38,12 +39,24 @@ export function advancedScreen(): Screen {
           .filter((s) => s.playerId === player.id && s.advanced === 'clock' && s.mode === clockMode && s.minutes === minutes)
           .map((s) => s.score),
       );
+      const open = freeClockLeft(player);
+      const sub = !open
+        ? '🔒 Free again tomorrow'
+        : !pass
+          ? '🎁 Free round today'
+          : best > 0
+            ? `⭐ Best ${formatNumber(best)}`
+            : minutes === 1
+              ? 'Quick!'
+              : minutes === 3
+                ? 'Keep going!'
+                : 'Marathon!';
       const tile = h(
         'button',
         { class: `mode-tile clock-tile ${open ? '' : 'locked'}`, type: 'button', style: { '--tile': CLOCK_COLOR[minutes] } as Partial<CSSStyleDeclaration> },
         h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, '⏱️'),
         h('span', { class: 'mode-title' }, `${minutes} min`),
-        h('span', { class: 'mode-sub' }, !open ? '🔒 In the app' : best > 0 ? `⭐ Best ${formatNumber(best)}` : minutes === 1 ? 'Quick!' : minutes === 3 ? 'Keep going!' : 'Marathon!'),
+        h('span', { class: 'mode-sub' }, sub),
       );
       onTap(tile, () => {
         if (!open) return locked(tile);
@@ -71,17 +84,17 @@ export function advancedScreen(): Screen {
   const pinBest = Math.max(0, ...store.data.scores.filter((s) => s.playerId === player.id && s.advanced === 'pin').map((s) => s.score));
   const pinTile = h(
     'button',
-    { class: `mode-tile pin-tile ${open ? '' : 'locked'}`, type: 'button', style: { '--tile': '#0ca678' } as Partial<CSSStyleDeclaration> },
+    { class: `mode-tile pin-tile ${pass ? '' : 'locked'}`, type: 'button', style: { '--tile': '#0ca678' } as Partial<CSSStyleDeclaration> },
     h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, '📍'),
     h(
       'span',
       { class: 'pin-tile-text' },
       h('span', { class: 'mode-title' }, 'Play Pin Drop'),
-      h('span', { class: 'mode-sub' }, !open ? '🔒 In the app' : pinBest > 0 ? `⭐ Best ${formatNumber(pinBest)}` : 'Which country is it?'),
+      h('span', { class: 'mode-sub' }, !pass ? '🔒 Explorer Pass' : pinBest > 0 ? `⭐ Best ${formatNumber(pinBest)}` : 'Which country is it?'),
     ),
   );
   onTap(pinTile, () => {
-    if (!open) return locked(pinTile);
+    if (!pass) return locked(pinTile);
     sfx.pop();
     app.go('setup', { mode: player.prefs.mode, pin: true });
   });
@@ -99,17 +112,18 @@ export function advancedScreen(): Screen {
     h(
       'div',
       { class: 'scroll advanced' },
-      open
+      pass
         ? null
         : h(
             'section',
-            { class: 'card advanced-card app-only' },
-            h('span', { class: 'advanced-tip-icon', 'aria-hidden': 'true' }, '📱'),
+            { class: 'card advanced-card advanced-tip pass-card' },
+            h('span', { class: 'advanced-tip-icon', 'aria-hidden': 'true' }, '⭐'),
             h(
               'div',
               null,
-              h('h2', { class: 'advanced-h' }, 'In the app'),
-              h('p', { class: 'advanced-p' }, 'Challenges come with the Globe Hopper app for iPhone and Android. Every everyday game here on the website is free.'),
+              h('h2', { class: 'advanced-h' }, 'Explorer Pass'),
+              h('p', { class: 'advanced-p' }, 'Play Beat the Clock free once a day. The Explorer Pass opens every round, Pin Drop, the Hard level and countries from long ago.'),
+              button('See the Explorer Pass', showPass, { class: 'btn-primary btn-small', sound: 'select' }),
             ),
           ),
       h(

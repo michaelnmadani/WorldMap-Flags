@@ -172,7 +172,12 @@ The `ios/` folder is a native iPhone app that wraps the same game (built with
 [Capacitor](https://capacitorjs.com/)). Everything, including all of Poppy's voice clips, is inside
 the app, so it works with no internet. Voice answers use Apple's own speech recognition.
 
-You need a Mac with Xcode and an Apple Developer account. On the Mac:
+**Without a Mac:** the "TestFlight upload" workflow (`.github/workflows/testflight.yml`) builds,
+signs and uploads the app to App Store Connect from GitHub. Add the four secrets listed at the top of
+that file, then run it from *Actions → TestFlight upload → Run workflow*. The step-by-step guide to
+publishing, with the store listing text, is in [`store/APP_STORE.md`](store/APP_STORE.md).
+
+**With a Mac** (Xcode and an Apple Developer account):
 
 ```bash
 npm install
@@ -193,7 +198,9 @@ In Xcode, pick your team under *Signing & Capabilities*, choose an iPhone and pr
   project). Change it before the first upload if you want another: it cannot be changed afterwards.
 - The app icon and launch picture are made by `node scripts/make-icons.mjs` from `scripts/assets/icon.svg`.
 - The microphone and speech-recognition permission messages are in `ios/App/App/Info.plist`.
-- Phones are locked to portrait; iPads can rotate.
+- The app is iPhone-only for version 1 (iPads run it in iPhone mode). For a proper iPad layout later, set
+  `TARGETED_DEVICE_FAMILY` back to `"1,2"` and add iPad screenshots.
+- Apple's privacy manifest is `ios/App/App/PrivacyInfo.xcprivacy`; keep it in step with `public/privacy.html`.
 
 Every push also compiles the app on a Mac in GitHub Actions (`.github/workflows/ios.yml`, "iPhone
 app build"). That build is unsigned and for the iOS Simulator only: it proves the project builds in
@@ -230,29 +237,29 @@ later under the project's *Settings → Domains*. GitHub Pages keeps deploying t
 
 | | Website (free) | iPhone and Android apps |
 | --- | --- | --- |
-| Everyday games, Explore, Passport, Stickers | ✅ | ✅ |
-| Challenges (Beat the Clock, Pin Drop) | Shown, locked | ✅ (paid once the paywall is added) |
+| Everyday games on Easy and Medium, today's countries, every region, Explore, Passport, Stickers | ✅ | ✅ |
+| One Beat the Clock round a day | ✅ | ✅ |
+| Explorer Pass: Hard level, Long ago, every Beat the Clock round, Pin Drop | Described only | One-time purchase |
 | Community | World board, read only | Sign in, world board, clubs, backup |
 
 The browser tests try the app's screens by setting `window.__GH_APP__` (see `asApp` in
-`tests/e2e/game.spec.ts`).
+`tests/e2e/game.spec.ts`), and the Explorer Pass with `window.__GH_PASS__` (`withPass`).
 
-## Paywall (not built yet)
+## Explorer Pass (the paywall)
 
-Plan: Challenges become a one-time purchase in the apps, through
-[RevenueCat](https://www.revenuecat.com/) so there is no payment server to run:
+`src/core/pass.ts` holds everything about it. It is a **non-consumable** in-app purchase with the
+product ID `explorer_pass`, bought through Apple's own StoreKit on the phone (the
+[`@capgo/native-purchases`](https://github.com/Cap-go/capacitor-native-purchases) plugin), so there is
+no payment server and no third-party service, which keeps the app within the Kids category rules.
 
-1. App Store Connect: sign the Paid Apps Agreement (bank and tax), then create a **non-consumable**
-   in-app purchase `challenges_unlock`, $0.99, with Family Sharing on. Apply to the App Store Small
-   Business Program (15% commission).
-2. Google Play Console: set up a payments profile, then create a one-time product `challenges_unlock`
-   at $0.99.
-3. RevenueCat: one project with the iOS and Android apps, an entitlement `challenges` attached to
-   both products, and an offering holding them. Its public SDK keys go in `.env.production`.
-4. In the app: `@revenuecat/purchases-capacitor`; `challengesOpen()` asks RevenueCat for the
-   `challenges` entitlement, or an account unlock from `gh_unlocks`; the Challenges screen shows "Unlock for $0.99" behind the grown-ups gate,
-   plus "Restore purchases".
-
+- Tapping anything locked opens the pass screen (`src/ui/screens/pass.ts`). Buying and "Restore
+  purchase" are behind the grown-ups question; the pass is also under *Settings → Explorer Pass*.
+- At launch the app asks StoreKit what this Apple Account owns, so refunds lock it again and Family
+  Sharing and "Ask to Buy" unlock it when they come through. The answer is remembered on the device.
+- A grown-up's community account can unlock it for free (`accountUnlocked()`, the `gh_unlocks`
+  table) for the family's own account and gifts. Never sell the pass on the website: Apple does not
+  allow unlocking with something bought outside the App Store.
+- To change what the pass opens, edit `levelLocked`, `eraLocked`, `freeClockLeft` and `PASS_PERKS`.
 
 ## Community (optional)
 

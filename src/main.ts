@@ -26,6 +26,8 @@ import { stickersScreen } from './ui/screens/stickers';
 import { exploreScreen } from './ui/screens/explore';
 import { settingsScreen } from './ui/screens/settings';
 import { communityScreen } from './ui/screens/community';
+import { passScreen } from './ui/screens/pass';
+import { startPass } from './core/pass';
 
 export function applySettings(): void {
   const s = store.settings;
@@ -55,6 +57,7 @@ function boot(): void {
   app.register('explore', exploreScreen);
   app.register('settings', settingsScreen);
   app.register('community', communityScreen);
+  app.register('pass', passScreen);
 
   installAudioUnlock(() => {
     narrator.unlockDeviceVoice();
@@ -64,6 +67,8 @@ function boot(): void {
   applySettings();
   void narrator.init();
   void loadExtraFacts();
+  // The Explorer Pass: ask the App Store what this Apple Account owns (the app only).
+  void startPass();
   void loadWorld().catch((err) => console.error('map data failed to load', err));
 
   // Phones held sideways get a "turn me upright" card: the game is laid out for portrait.

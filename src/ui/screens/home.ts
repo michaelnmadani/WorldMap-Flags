@@ -1,5 +1,6 @@
 import { canSignIn } from '../../community/api';
-import { challengesOpen, isApp } from '../../core/platform';
+import { isApp } from '../../core/platform';
+import { freeClockLeft, hasPass } from '../../core/pass';
 import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator } from '../../audio/voice';
@@ -75,7 +76,7 @@ export function homeScreen(params: { greet?: boolean }): Screen {
     'button',
     { class: 'home-link advanced-tile', type: 'button' },
     h('span', { class: 'mini-icon', 'aria-hidden': 'true' }, '🎯'),
-    h('span', { class: 'home-link-text' }, h('b', null, 'Challenges'), h('span', null, challengesOpen() ? 'Beat the Clock and Pin Drop' : '🔒 In the Globe Hopper app')),
+    h('span', { class: 'home-link-text' }, h('b', null, 'Challenges'), h('span', null, hasPass() || !freeClockLeft(player) ? 'Beat the Clock and Pin Drop' : '🎁 A free Beat the Clock round today')),
     h('span', { class: 'tile-chevron', 'aria-hidden': 'true' }, '›'),
   );
   onTap(advancedBtn, () => {

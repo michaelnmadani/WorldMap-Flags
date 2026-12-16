@@ -35,13 +35,15 @@ export interface SegOption<T> {
   label: string;
   icon?: string;
   sub?: string;
+  /** shown with a little lock; tapping it calls `onLocked` instead of choosing it */
+  locked?: boolean;
 }
 
 export function segmented<T>(
   options: SegOption<T>[],
   value: T,
   onChange: (v: T) => void,
-  opts: { class?: string; name?: string } = {},
+  opts: { class?: string; name?: string; onLocked?: (v: T) => void } = {},
 ): HTMLElement {
   const wrap = h('div', { class: `seg ${opts.class ?? ''}`, role: 'radiogroup', 'aria-label': opts.name });
   const buttons: HTMLButtonElement[] = [];
@@ -55,12 +57,19 @@ export function segmented<T>(
   for (const o of options) {
     const b = h(
       'button',
-      { class: 'seg-btn', type: 'button', role: 'radio' },
+      { class: `seg-btn ${o.locked ? 'locked' : ''}`, type: 'button', role: 'radio', 'aria-label': o.locked ? `${o.label}, locked` : undefined },
       o.icon ? h('span', { class: 'seg-icon', 'aria-hidden': 'true' }, o.icon) : null,
       h('span', { class: 'seg-label' }, o.label),
       o.sub ? h('span', { class: 'seg-sub' }, o.sub) : null,
+      o.locked ? h('span', { class: 'seg-lock', 'aria-hidden': 'true' }, '🔒') : null,
     );
     onTap(b, () => {
+      if (o.locked) {
+        sfx.back();
+        replay(b, 'shake');
+        opts.onLocked?.(o.value);
+        return;
+      }
       sfx.select();
       select(o.value);
       // The picked option's icon gives a little hop.

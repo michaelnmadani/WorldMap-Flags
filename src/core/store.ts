@@ -100,6 +100,8 @@ export interface Player {
   stickers: Record<string, number>;
   /** set once a grown-up has linked this player to the online community */
   cloud?: CloudLink;
+  /** the day (YYYY-MM-DD) this player last used the free Beat the Clock round */
+  clockFreeDay?: string;
 }
 
 export interface CloudLink {
@@ -167,6 +169,8 @@ export interface SaveData {
    * (the family's own account, gifts: the gh_unlocks table). Kept so it also works offline.
    */
   accountUnlock?: string | null;
+  /** The Explorer Pass was bought (or restored) on this device's Apple Account; see core/pass.ts. */
+  passOwned?: boolean;
 }
 
 const KEY = 'globe-hopper.save.v1';

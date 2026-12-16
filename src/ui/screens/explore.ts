@@ -1,3 +1,5 @@
+import { eraLocked } from '../../core/pass';
+import { showPass } from './pass';
 import { ICONS } from '../icons';
 import { entityLines, phrase, territoryLine } from '../../audio/lines';
 import { TERRITORIES } from '../../data/territories';
@@ -146,7 +148,7 @@ export function exploreScreen(): Screen {
   const eraSeg = segmented<'today' | 'history'>(
     [
       { value: 'today', label: 'Today', icon: '🌍' },
-      { value: 'history', label: 'Long ago', icon: '🏰' },
+      { value: 'history', label: 'Long ago', icon: '🏰', locked: eraLocked('history') },
     ],
     era,
     (v) => {
@@ -159,7 +161,7 @@ export function exploreScreen(): Screen {
       }
       void narrator.say(phrase(v === 'history' ? 'exploreOld' : 'explore'));
     },
-    { name: 'Countries from', class: 'seg-small' },
+    { name: 'Countries from', class: 'seg-small', onLocked: showPass },
   );
 
   const el = h(

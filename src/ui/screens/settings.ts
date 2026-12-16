@@ -1,4 +1,6 @@
 import { canBuzz } from '../../core/haptics';
+import { hasPass } from '../../core/pass';
+import { showPass } from './pass';
 import { Capacitor } from '@capacitor/core';
 import { canSignIn, unlinkPlayer } from '../../community/api';
 import { ICONS } from '../icons';
@@ -146,6 +148,15 @@ export function settingsScreen(): Screen {
       ),
       // The iPhone app carries every clip inside it, so there is nothing to download.
       native ? null : section('📶 Offline', offlineRow),
+      section(
+        '⭐ Explorer Pass',
+        h(
+          'div',
+          { class: 'row' },
+          h('span', { class: 'row-text' }, h('span', { class: 'row-label' }, hasPass() ? 'You have the Explorer Pass' : 'Explorer Pass'), h('span', { class: 'row-sub' }, hasPass() ? 'Every adventure is open' : 'Hard level, Long ago and Challenges')),
+          button(hasPass() ? 'View' : 'See it', showPass, { class: 'btn-small', sound: 'select' }),
+        ),
+      ),
       h('section', { class: 'settings-section' }, h('h2', null, '👨‍👩‍👧 Grown-ups'), grownups),
       h(
         'section',
