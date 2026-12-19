@@ -1,6 +1,6 @@
-import { freeClockLeft, freePrefs, hasPass, useFreeClock } from '../../core/pass';
+import { challengeLocked, freeClockLeft, freePrefs, useFreeClock } from '../../core/pass';
 import { ICONS } from '../icons';
-import { entityLines, factLine, phrase, type Say } from '../../audio/lines';
+import { entityLines, factLine, neighbourLine, phrase, type Say } from '../../audio/lines';
 import { nextFact } from '../../core/facts';
 import { music } from '../../audio/music';
 import { sfx } from '../../audio/sfx';
@@ -8,7 +8,9 @@ import { narrator } from '../../audio/voice';
 import { voiceInput } from '../../audio/listen';
 import { afterGame } from '../../community/api';
 import { COLOUR_NAMES, matchVoice } from '../../core/voiceMatch';
-import { withThe, type Entity } from '../../core/entities';
+import { entity, withThe, type Entity } from '../../core/entities';
+import { neighboursOf } from '../../data/neighbours';
+import { colourChart } from '../colourChart';
 import { finishGame, recordAnswer } from '../../core/progress';
 import { EARTH_KM, QuizEngine, roundDistance, type Question } from '../../core/quiz';
 import { spins, store, type GamePrefs } from '../../core/store';
@@ -16,7 +18,7 @@ import { app, type Screen } from '../app';
 import { button, confirmSheet, flagImg, iconButton, toast } from '../components';
 import { append, formatNumber, h, onTap, replay, wait } from '../dom';
 import { balloons, centerOf, confetti, floatText, shake } from '../effects';
-import { geoInterpolate } from 'd3-geo';
+import { geoDistance, geoInterpolate } from 'd3-geo';
 import { Globe } from '../globe';
 import { Mascot } from '../mascot';
 import { withArt } from '../art';
@@ -44,9 +46,9 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     queueMicrotask(() => app.go('players', {}, { replace: true }));
     return { el: h('div') };
   }
-  // The Explorer Pass: Pin Drop needs it; Beat the Clock has one free round a day;
-  // everyday games fall back to the free levels (for example after a refund).
-  if ((params.prefs.advanced === 'pin' && !hasPass()) || (params.prefs.advanced === 'clock' && !freeClockLeft(player))) {
+  // The Explorer Pass: Pin Drop, Flag Colours and Neighbours need it; Beat the Clock has one
+  // free round a day; everyday games fall back to today's countries (for example after a refund).
+  if (challengeLocked(params.prefs.advanced) || (params.prefs.advanced === 'clock' && !freeClockLeft(player))) {
     queueMicrotask(() => app.go('pass', {}, { replace: true }));
     return { el: h('div') };
   }
@@ -110,6 +112,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const finderName = h('div', { class: 'finder-name' });
   const finderAka = h('div', { class: 'finder-aka' });
   const finderStage = h('div', { class: 'finder-stage hidden' }, h('div', { class: 'finder-label' }, 'Find the flag of'), finderName, finderAka);
+  // Flag Colours: the flag as a pie chart of its colours.
+  const coloursStage = h('div', { class: 'colours-stage hidden' });
   const loadingEl = h('div', { class: 'loading' }, h('div', { class: 'spinner' }), 'Loading the map…');
   const miniSlot = h('div', { class: 'mini-globe hidden', 'aria-hidden': 'true' });
   // Pin Drop: how far the mystery country is from the pin.
@@ -118,7 +122,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const pinChip = h('div', { class: 'pin-chip hidden' }, h('span', { 'aria-hidden': 'true' }, '📍'), pinKm, pinMiles);
   // Beat the Clock: "3, 2, 1, Go!" before the run and "Time's up!" at the end.
   const clockBanner = h('div', { class: 'clock-banner hidden', 'aria-live': 'assertive' });
-  const stage = h('div', { class: 'game-stage' }, globeSlot, flagStage, finderStage, loadingEl, miniSlot, pinChip, clockBanner);
+  const stage = h('div', { class: 'game-stage' }, globeSlot, flagStage, finderStage, coloursStage, loadingEl, miniSlot, pinChip, clockBanner);
 
   const promptText = h('span', { class: 'prompt-text' });
   const hintText = h('div', { class: 'hint-text hidden' });
@@ -353,6 +357,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     if (q.kind === 'finder') return entityLines(q.answer).find;
     if (q.kind === 'map') return phrase(q.answer.historical ? 'qMapOld' : 'qMap');
     if (q.kind === 'pin') return phrase('qPin');
+    if (q.kind === 'colours') return phrase('qColours');
+    if (q.kind === 'neighbour' && q.about) return neighbourLine(q.about);
     return phrase(q.answer.historical ? 'qFlagOld' : 'qFlag');
   };
 
@@ -360,6 +366,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     if (q.kind === 'finder') return `Tap the flag of ${withThe(q.answer.name)}!`;
     if (q.kind === 'map') return q.answer.historical ? 'Which old country is glowing?' : 'Which country is glowing?';
     if (q.kind === 'pin' && q.pin) return `Which ${q.answer.historical ? 'old ' : ''}country is ${km(q.pin.km)} from the pin?`;
+    if (q.kind === 'colours') return 'Whose flag has these colours?';
+    if (q.kind === 'neighbour' && q.about) return `Which country is a neighbour of ${withThe(q.about.name)}?`;
     return q.answer.historical ? 'Whose old flag is this?' : 'Whose flag is this?';
   };
 
@@ -372,10 +380,11 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   };
 
   // ---------------------------------------------------------------- question flow
-  const showStage = (kind: 'map' | 'flag' | 'finder') => {
+  const showStage = (kind: 'map' | 'flag' | 'finder' | 'colours') => {
     globeSlot.classList.toggle('hidden', kind !== 'map');
     flagStage.classList.toggle('hidden', kind !== 'flag');
     finderStage.classList.toggle('hidden', kind !== 'finder');
+    coloursStage.classList.toggle('hidden', kind !== 'colours');
     if (kind !== 'map') miniSlot.classList.add('hidden');
   };
 
@@ -448,7 +457,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     pendingOops = phrase('wrong');
     const fact = nextFact(q.answer);
     pendingFact = factLine(q.answer, fact.index, fact.text);
-    if (!clock) narrator.preload([pendingPraise, pendingOops, lines.correct, lines.answer, pendingFact]);
+    if (!clock) narrator.preload([pendingPraise, pendingOops, lines.correct, lines.answer, pendingFact, ...(q.about ? [neighbourLine(q.about)] : [])]);
 
     // Beat the Clock is played in silence: every second counts.
     const voice: Say[] = [];
@@ -456,7 +465,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       if (q.number === 1) voice.push(engine.survival ? phrase('survival') : spinning ? phrase('spin') : phrase('go'));
       else if (!engine.survival && q.number === engine.total) voice.push(phrase('lastQuestion'));
       else if (!engine.survival && engine.total >= 20 && q.number === engine.total / 2 + 1) voice.push(phrase('halfway'));
-      if (q.number === 1 || q.kind === 'finder') {
+      // Questions that name a country are always read out.
+      if (q.number === 1 || q.kind === 'finder' || q.kind === 'neighbour') {
         lastPrompt = questionPhrase(q);
         voice.push(lastPrompt);
       }
@@ -464,7 +474,31 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     if (voice.length) void narrator.say(voice);
 
     pinChip.classList.toggle('hidden', q.kind !== 'pin');
-    if (q.kind === 'pin' && q.pin) {
+    globe?.setSecond(null);
+    if (q.kind === 'colours') {
+      showStage('colours');
+      coloursStage.replaceChildren(colourChart(q.answer.code));
+      replay(coloursStage, 'pop-in');
+      await wait(450);
+    } else if (q.kind === 'neighbour' && q.about) {
+      showStage('map');
+      const { shape, meta } = world ? shapeOf(world, q.about) : { shape: null, meta: null };
+      if (globe && meta) {
+        globe.setPin(null);
+        mini?.setPin(null);
+        globe.setHighlight(shape, meta, { color: '#ff3b6b' });
+        // Wide enough to see the countries around it.
+        const zoom = Globe.zoomFor(meta.r, 'wide');
+        if (mini) {
+          mini.setHighlight(null, meta, { color: '#ff3b6b' });
+          mini.jumpTo(meta.p, 1);
+          miniSlot.classList.toggle('hidden', zoom < 1.3);
+        }
+        sfx.whoosh();
+        globeSlot.dataset.roll = '0';
+        await Promise.race([globe.flyTo(meta.p, zoom, 1300, 0), wait(1600)]);
+      }
+    } else if (q.kind === 'pin' && q.pin) {
       showStage('map');
       pinKm.textContent = km(q.pin.km);
       pinMiles.textContent = `${formatNumber(roundDistance(q.pin.km * KM_TO_MILES))} miles`;
@@ -528,6 +562,17 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     runTimer();
   };
 
+  /** "France has 8 neighbours: Andorra, Belgium, ..." */
+  const neighbourList = (about: Entity): string => {
+    const names = neighboursOf(about.code)
+      .map((c) => entity(c)?.name)
+      .filter((n): n is string => !!n)
+      .sort((a, b) => a.localeCompare(b));
+    const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+    const name = withThe(about.name);
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)} has ${names.length === 1 ? 'one neighbour' : `${names.length} neighbours`}: ${list}.`;
+  };
+
   const streakPhrase = (streak: number): Say | null => {
     if (streak === 3) return phrase('streak3');
     if (streak === 5) return phrase('streak5');
@@ -559,6 +604,28 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     if (q.kind === 'map' && globe?.roll) {
       void globe.turnTo(0);
       globeSlot.dataset.roll = '0';
+    }
+    if (q.kind === 'colours') {
+      // Now the flag itself.
+      showStage('flag');
+      flagImgEl.src = q.answer.flag!;
+      replay(flagCard, 'flip-in');
+    }
+    if (q.kind === 'neighbour' && q.about && globe && world) {
+      // The country stays lit and its neighbour lights up next to it, with both in view.
+      const about = shapeOf(world, q.about);
+      const next = shapeOf(world, q.answer);
+      if (about.meta && next.meta) {
+        globe.setSecond(about.shape, '#ff3b6b');
+        globe.setHighlight(next.shape, next.meta, { color: '#22c55e' });
+        const half = geoDistance(about.meta.p, next.meta.p) / 2;
+        const zoom = Math.max(1, Math.min(4, 0.3 / Math.sin(Math.min(1.2, half + Math.max(about.meta.r, next.meta.r)))));
+        // Looking a little south of them, so both sit in the top half, clear of the answer card.
+        const mid = geoInterpolate(about.meta.p, next.meta.p)(0.5);
+        const seen = (Math.asin(Math.min(1, 1 / zoom)) * 180) / Math.PI;
+        void globe.flyTo([mid[0], Math.max(-80, mid[1] - Math.min(30, seen * 0.4))], zoom, 900, 0);
+        miniSlot.classList.toggle('hidden', zoom < 1.3);
+      }
     }
     if (q.kind === 'pin' && q.pin && globe && world) {
       // Show where it was: the country lights up, with a line from the pin to its middle.
@@ -690,6 +757,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
           !correct && picked ? h('div', { class: 'fb-picked' }, `You picked ${withThe(picked.name)}.`) : null,
         ),
       ),
+      q.about ? h('div', { class: 'fb-neighbours' }, h('span', { 'aria-hidden': 'true' }, '🏘️ '), neighbourList(q.about)) : null,
       store.settings.showFacts ? h('div', { class: 'fb-fact' }, h('span', { 'aria-hidden': 'true' }, '💡 '), pendingFact?.caption ?? a.fact) : null,
       next,
     ]);

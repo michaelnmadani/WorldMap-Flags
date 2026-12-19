@@ -48,7 +48,7 @@ export function homeScreen(params: { greet?: boolean }): Screen {
 
   const tiles = h('div', { class: 'mode-grid' });
   for (const m of MODES) {
-    const best = Math.max(0, ...store.data.scores.filter((x) => x.playerId === player.id && x.mode === m.mode && x.advanced !== 'pin' && x.advanced !== 'clock').map((x) => x.score));
+    const best = Math.max(0, ...store.data.scores.filter((x) => x.playerId === player.id && x.mode === m.mode && (!x.advanced || x.advanced === 'continent')).map((x) => x.score));
     const t = h(
       'button',
       { class: 'mode-tile', type: 'button', style: { '--tile': m.color } as Partial<CSSStyleDeclaration> },

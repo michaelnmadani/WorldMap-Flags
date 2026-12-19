@@ -18,6 +18,8 @@ export interface GamePrefs {
   /**
    * A challenge. 'pin': Pin Drop, where a pin lands somewhere and the distance to a mystery
    * country is given. 'clock': Beat the Clock, as many answers as possible in `minutes`.
+   * 'colours': Flag Colours, where a flag is shown only as how much of each colour it has.
+   * 'neighbours': which of the choices shares a border with the country shown.
    * ('continent', every country of one continent, was retired; old scores may still carry it.)
    */
   advanced?: Advanced;
@@ -27,7 +29,7 @@ export interface GamePrefs {
   spin?: boolean;
 }
 
-export type Advanced = 'continent' | 'pin' | 'clock';
+export type Advanced = 'continent' | 'pin' | 'clock' | 'colours' | 'neighbours';
 
 /** Beat the Clock: the run lengths, and the games it can be played with (always at Hard). */
 export type ClockMinutes = 1 | 3 | 5;
@@ -53,7 +55,7 @@ export function clockPrefs(mode: ClockMode, minutes: ClockMinutes): GamePrefs {
 
 /** True when this game turns its maps (only ever at the Hard level, and only with map questions). */
 export function spins(prefs: Pick<GamePrefs, 'level' | 'mode' | 'spin' | 'advanced'>): boolean {
-  if (prefs.advanced === 'pin' || prefs.advanced === 'clock') return false;
+  if (prefs.advanced && prefs.advanced !== 'continent') return false;
   return !!prefs.spin && prefs.level === 'hard' && (prefs.mode === 'map' || prefs.mode === 'mix');
 }
 
@@ -289,6 +291,7 @@ class Store {
         settings: parsed.settings ? migrateSettings(parsed.settings) : base.settings,
         scores: parsed.scores ?? [],
         accountUnlock: parsed.accountUnlock ?? null,
+        ...(parsed.passOwned ? { passOwned: true } : {}),
       };
     } catch {
       // Never silently throw away a save we couldn't read: keep a copy for recovery.
@@ -409,17 +412,27 @@ class Store {
 
 export type BoardKey = Pick<ScoreEntry, 'mode' | 'level' | 'length' | 'advanced' | 'minutes'>;
 
-/** Pin Drop and Beat the Clock are games of their own, so they have their own scoreboards. */
+/** The challenges that are set up like an everyday game (level, length, timer). */
+export type Challenge = 'pin' | 'colours' | 'neighbours';
+export const CHALLENGES: readonly Challenge[] = ['pin', 'colours', 'neighbours'];
+export function isChallenge(a: Advanced | undefined): a is Challenge {
+  return a === 'pin' || a === 'colours' || a === 'neighbours';
+}
+/** The everyday game a challenge is built on (which kind of question it counts as). */
+export const CHALLENGE_MODE: Record<Challenge, Mode> = { pin: 'map', colours: 'flag', neighbours: 'map' };
+
+/** The challenges are games of their own, so they have their own scoreboards. */
 export function boardKey(s: BoardKey): string {
   if (s.advanced === 'clock') return `${s.mode}|hard|${clockLength(s.minutes ?? 1)}`;
-  return `${s.advanced === 'pin' ? 'pin' : s.mode}|${s.level}|${s.length}`;
+  return `${isChallenge(s.advanced) ? s.advanced : s.mode}|${s.level}|${s.length}`;
 }
 
-/** The board a score list shows: an everyday game, Pin Drop, or a Beat the Clock run. */
-export function boardFor(mode: Mode | 'pin', level: Level, length: BoardLength): BoardKey {
-  if (isClockLength(length)) return { mode: mode === 'pin' ? 'map' : mode, level: 'hard', length: 10, advanced: 'clock', minutes: Number(length.slice(0, -1)) as ClockMinutes };
-  if (mode === 'pin') return { mode: 'map', advanced: 'pin', level, length };
-  return { mode, level, length };
+/** The board a score list shows: an everyday game, a challenge, or a Beat the Clock run. */
+export function boardFor(mode: Mode | Challenge, level: Level, length: BoardLength): BoardKey {
+  const challenge = mode === 'pin' || mode === 'colours' || mode === 'neighbours' ? mode : null;
+  if (isClockLength(length)) return { mode: challenge ? 'map' : (mode as Mode), level: 'hard', length: 10, advanced: 'clock', minutes: Number(length.slice(0, -1)) as ClockMinutes };
+  if (challenge) return { mode: CHALLENGE_MODE[challenge], advanced: challenge, level, length };
+  return { mode: mode as Mode, level, length };
 }
 
 export function boardScores(scores: ScoreEntry[], key: BoardKey): ScoreEntry[] {

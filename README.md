@@ -53,7 +53,21 @@ version: it gives one free Beat the Clock round a day; the rest comes with the E
   3 or 4 answers as usual; the harder the level, the closer the wrong answers are to the ring.
   Distances are measured to the middle of the country, and the pin lands 400 to 6,000 km away so
   the whole ring fits on the visible side of the globe. Pin Drop has its own high-score boards.
-- 🔄 **Rotate the map**: at the **Hard** level, any game with map questions has a "Rotate the map"
+- 🎨 **Flag Colours**: a pie chart shows how much of each colour a flag has ("Red 34%, Blue 33%,
+  White 33%"), and you pick whose flag it is; then the real flag is shown. Only today's 197 flags are
+  used. The percentages are measured from the flag pictures in the game
+  (`node scripts/build-flag-colours.mjs` writes `src/data/flagColours.ts`). The harder the level, the
+  more alike the wrong answers' colours are; two flags with the same colours in the same amounts
+  (Indonesia and Monaco) are never offered together.
+- 🏘️ **Neighbours**: a country lights up on the globe and you pick which of the answers shares a
+  land border with it ("Which country is a neighbour of Uganda?"). Exactly one answer is a neighbour;
+  the answer card then lists all of them. Only today's countries are used, and the 40 that have no
+  land neighbour (islands such as Japan and Australia) are never the country shown. The borders are in
+  `src/data/neighbours.ts`. Pairs joined only by a bridge, a tunnel, a far-away territory or a narrow
+  strait (France and Brazil, Spain and Morocco) are never offered as wrong answers. On Hard the wrong
+  answers are the nearest countries that do not touch.
+- Flag Colours and Neighbours each have their own high-score boards, like Pin Drop.
+- 🔄 **Rotate the map** (free): at the **Hard** level, any game with map questions has a "Rotate the map"
   switch. Each map then arrives turned a different way (never nearly upright), so north is not at
   the top. When the answer is shown, the map turns back the right way up.
 
@@ -236,9 +250,9 @@ later under the project's *Settings → Domains*. GitHub Pages keeps deploying t
 
 | | Website (free) | iPhone and Android apps |
 | --- | --- | --- |
-| Everyday games on Easy and Medium, today's countries, every region, Explore, Passport, Stickers | ✅ | ✅ |
+| Everyday games on Easy, Medium and Hard, today's countries, every region, Explore, Passport, Stickers | ✅ | ✅ |
 | One Beat the Clock round a day | ✅ | ✅ |
-| Explorer Pass: Hard level, Long ago, every Beat the Clock round, Pin Drop | Described only | One-time purchase |
+| Explorer Pass: Long ago, every Beat the Clock round, Pin Drop, Flag Colours, Neighbours | Described only | One-time purchase |
 | Community | Switched off for now | Switched off for now |
 
 The browser tests try the app's screens by setting `window.__GH_APP__` (see `asApp` in
@@ -258,7 +272,7 @@ no payment server and no third-party service, which keeps the app within the Kid
 - To give the pass away, use Apple's promo codes for in-app purchases (App Store Connect → the
   Explorer Pass → Promo Codes). Never sell the pass on the website: Apple does not
   allow unlocking with something bought outside the App Store.
-- To change what the pass opens, edit `levelLocked`, `eraLocked`, `freeClockLeft` and `PASS_PERKS`.
+- To change what the pass opens, edit `eraLocked`, `challengeLocked`, `freeClockLeft` and `PASS_PERKS`.
 
 ## Community (switched off)
 

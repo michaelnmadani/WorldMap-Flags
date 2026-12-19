@@ -21,8 +21,8 @@ export function recordAnswer(player: Player, answer: Entity, kind: QKind, correc
     s.correct++;
     st.c++;
     st.r++;
-    if (kind === 'map' || kind === 'pin') s.mapCorrect++;
-    else if (kind === 'flag') s.flagCorrect++;
+    if (kind === 'map' || kind === 'pin' || kind === 'neighbour') s.mapCorrect++;
+    else if (kind === 'flag' || kind === 'colours') s.flagCorrect++;
     else s.finderCorrect++;
     if (!s.stamps[answer.code]) {
       s.stamps[answer.code] = Date.now();

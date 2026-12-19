@@ -2,7 +2,7 @@
 // it is first needed, so players who never open the community pay nothing for it.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { BoardLength, Level, Mode, Player, ScoreEntry } from '../core/store';
-import { clockLength, defaultPrefs, emptyStats, store } from '../core/store';
+import { clockLength, defaultPrefs, emptyStats, isChallenge, store } from '../core/store';
 import { isApp } from '../core/platform';
 import { SUPABASE_KEY, SUPABASE_URL, communityReady, communityShown } from './config';
 import { ADJECTIVES, ANIMALS, type NickParts } from './names';
@@ -182,8 +182,8 @@ export async function missingPlayers(): Promise<CloudExplorer[]> {
 
 // ---------------------------------------------------------------- scores
 export async function submitScore(player: Player, e: ScoreEntry): Promise<void> {
-  // The world scoreboards have no Pin Drop board, and its scores must not land on the Map Quiz one.
-  if (!player.cloud || e.score <= 0 || e.advanced === 'pin') return;
+  // The world scoreboards have no boards for these challenges, and their scores must not land on the everyday ones.
+  if (!player.cloud || e.score <= 0 || isChallenge(e.advanced)) return;
   await rpc('gh_submit_score', {
     p_explorer: player.cloud.explorerId,
     p_mode: e.mode,

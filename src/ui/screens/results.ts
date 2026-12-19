@@ -54,6 +54,7 @@ export function resultsScreen(params: {
                 'div',
                 { class: 'review-text' },
                 h('div', { class: 'review-name' }, e.name),
+                r.about && entity(r.about) ? h('div', { class: 'review-sub' }, `A neighbour of ${withThe(entity(r.about)!.name)}`) : null,
                 h('div', { class: 'review-sub' }, p ? `You picked ${withThe(p.name)}` : 'Ran out of time'),
               ),
             );

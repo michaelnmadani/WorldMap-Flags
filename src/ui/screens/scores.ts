@@ -1,7 +1,7 @@
 import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator } from '../../audio/voice';
-import { boardFor, boardScores, clockLength, isClockLength, store, type BoardLength, type GamePrefs, type Level, type Mode } from '../../core/store';
+import { boardFor, boardScores, clockLength, isChallenge, isClockLength, store, type BoardLength, type Challenge, type GamePrefs, type Level, type Mode } from '../../core/store';
 import { app, type Screen } from '../app';
 import { avatarBadge, iconButton, segmented, stars } from '../components';
 import { formatNumber, h } from '../dom';
@@ -11,8 +11,8 @@ const ERA_ICON = { today: '🌍', history: '🏰', both: '✨' } as const;
 export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
   const p = store.player;
   const start = params.prefs ?? p?.prefs;
-  // Pin Drop has boards of its own, next to the four everyday games.
-  let mode: Mode | 'pin' = start?.advanced === 'pin' ? 'pin' : start?.mode ?? 'map';
+  // The challenges have boards of their own, next to the four everyday games.
+  let mode: Mode | Challenge = isChallenge(start?.advanced) ? start.advanced : start?.mode ?? 'map';
   let level: Level = start?.level ?? 'easy';
   // Beat the Clock boards are picked as a length: 1, 3 or 5 minutes (always Hard).
   let length: BoardLength = start?.advanced === 'clock' ? clockLength(start.minutes ?? 1) : start?.length ?? 10;
@@ -57,20 +57,22 @@ export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
     });
   };
 
-  const modeSeg = segmented<Mode | 'pin'>(
+  const modeSeg = segmented<Mode | Challenge>(
     [
       { value: 'map', label: 'Maps', icon: '🌍' },
       { value: 'flag', label: 'Flags', icon: '🚩' },
       { value: 'finder', label: 'Finder', icon: '🔍' },
       { value: 'mix', label: 'Mix', icon: '🎲' },
       { value: 'pin', label: 'Pin', icon: '📍' },
+      { value: 'colours', label: 'Colours', icon: '🎨' },
+      { value: 'neighbours', label: 'Neighbours', icon: '🏘️' },
     ],
     mode,
     (v) => {
       mode = v;
       render();
     },
-    { name: 'Game' },
+    { name: 'Game', class: 'seg-wrap seg-games' },
   );
   const levelSeg = segmented<Level>(
     [

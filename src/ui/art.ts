@@ -599,6 +599,21 @@ const ICON_ART: Record<string, string> = {
 };
 ICON_ART['🔎'] = ICON_ART['🔍'];
 
+// The Flag Colours challenge: a painter's palette.
+const PALETTE_PATH = 'M24 6C13 6 5 13.5 5 23.5S13 41 22 41c3 0 4.6-1.8 4.6-4 0-2.4-1.6-3.2-1.6-5 0-2 1.6-3.4 4-3.4h5c5.5 0 9-3.4 9-8.4C43 12 35 6 24 6z';
+ICON_ART['🎨'] = S(
+  `<path d="${PALETTE_PATH}" fill="#d9a45c" transform="translate(0 2)"/><path d="${PALETTE_PATH}" fill="#f7dba6"/>` +
+    `<circle cx="13.5" cy="19" r="3.8" fill="${RED}"/><circle cx="22.5" cy="13" r="3.8" fill="${YEL}"/><circle cx="32.5" cy="15.5" r="3.8" fill="${GREEN}"/>` +
+    `<circle cx="12" cy="29" r="3.8" fill="${BLUE}"/><circle cx="36" cy="23" r="2.6" fill="#fff"/>`,
+);
+
+// The Neighbours challenge: two houses side by side.
+const house = (x: number, roof: string, shade: string, door: string) =>
+  `<path d="M${x + 2} 24l10-9 10 9v17H${x + 2}z" fill="${shade}" transform="translate(0 1.5)"/><path d="M${x + 2} 24l10-9 10 9v17H${x + 2}z" fill="#fff"/>` +
+  `<path d="M${x} 25l12-11 12 11" fill="none" stroke="${roof}" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>` +
+  `<rect x="${x + 9}" y="30" width="6" height="11" rx="1.6" fill="${door}"/>`;
+ICON_ART['🏘'] = S(house(0, PINK, PINK_D, BLUE) + house(24, TEAL, TEAL_D, PURPLE));
+
 // Poppy's balloon, small: the brand mark.
 ICON_ART['🎈'] = S(
   `<clipPath id="bl"><path d="M24 2C13 2 6 10 6 19c0 8 6 13 11 17 3 2 4 4 4 4h6s1-2 4-4c5-4 11-9 11-17 0-9-7-17-18-17z"/></clipPath>` +

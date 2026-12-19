@@ -92,6 +92,7 @@ export class Globe {
   private highlight: Highlight | null = null;
   private pin: Pin | null = null;
   private outlines: Shape[] = [];
+  private second: { shape: Shape; color: string } | null = null;
   private raf = 0;
   private dirty = true;
   private running = false;
@@ -207,6 +208,12 @@ export class Globe {
     const p = this.pin;
     if (!p) return false;
     return t < p.born + RING_FROM_MS + RING_MS || (!!p.line && t < p.lineBorn + LINE_MS);
+  }
+
+  /** A second country filled in a steady colour, under the main highlight (null clears it). */
+  setSecond(shape: Shape | null, color = '#ff3b6b'): void {
+    this.second = shape ? { shape, color } : null;
+    this.dirty = true;
   }
 
   setHighlightColor(color: string): void {
@@ -626,6 +633,22 @@ export class Globe {
     ctx.drawImage(base, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const path = geoPath(this.projection, ctx);
+
+    // The second highlight (Neighbours: the country the question is about, once it is answered).
+    if (this.second) {
+      ctx.save();
+      ctx.beginPath();
+      path(this.second.shape);
+      ctx.fillStyle = this.second.color;
+      ctx.globalAlpha = 0.9;
+      ctx.fill();
+      ctx.restore();
+      ctx.beginPath();
+      path(this.second.shape);
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
 
     // Highlight
     const hl = this.highlight;

@@ -153,7 +153,7 @@ export function settingsScreen(): Screen {
         h(
           'div',
           { class: 'row' },
-          h('span', { class: 'row-text' }, h('span', { class: 'row-label' }, hasPass() ? 'You have the Explorer Pass' : 'Explorer Pass'), h('span', { class: 'row-sub' }, hasPass() ? 'Every adventure is open' : 'Hard level, Long ago and Challenges')),
+          h('span', { class: 'row-text' }, h('span', { class: 'row-label' }, hasPass() ? 'You have the Explorer Pass' : 'Explorer Pass'), h('span', { class: 'row-sub' }, hasPass() ? 'Every adventure is open' : 'Long ago and the Challenges')),
           button(hasPass() ? 'View' : 'See it', showPass, { class: 'btn-small', sound: 'select' }),
         ),
       ),

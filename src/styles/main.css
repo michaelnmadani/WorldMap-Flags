@@ -3955,3 +3955,98 @@ html.reduce-motion *::after {
 .pass-card .btn {
   margin-top: 8px;
 }
+
+/* ---------------------------------------------------------------- Flag Colours and Neighbours */
+/* Flag Colours: the flag as a pie chart, with how much of each colour next to it. */
+.colours-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+.colour-chart {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 4vw, 26px);
+  max-width: 96%;
+  max-height: 100%;
+  padding: 14px 18px;
+  border-radius: var(--r-lg);
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.colour-pie {
+  flex: none;
+  width: clamp(110px, 34vw, 190px);
+}
+.colour-pie svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 4px 0 rgba(27, 42, 107, 0.18));
+}
+.colour-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.colour-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-fun);
+  font-size: var(--fs-lg);
+  line-height: 1.1;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.colour-swatch {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 2.5px solid var(--ink);
+}
+.colour-name {
+  flex: 1;
+  font-weight: 600;
+}
+.colour-pct {
+  min-width: 3ch;
+  text-align: right;
+  font-weight: 700;
+}
+/* Five or six colours: a little smaller, so the card still fits a small phone. */
+.colour-chart.n5 .colour-row,
+.colour-chart.n6 .colour-row {
+  font-size: var(--fs-md);
+}
+.colour-chart.n5 .colour-legend,
+.colour-chart.n6 .colour-legend {
+  gap: 4px;
+}
+.colour-chart.n5 .colour-swatch,
+.colour-chart.n6 .colour-swatch {
+  width: 18px;
+  height: 18px;
+}
+@media (max-height: 640px) {
+  .colour-pie {
+    width: clamp(90px, 26vw, 140px);
+  }
+}
+/* Neighbours: every neighbour of the country, on the answer card. */
+.fb-neighbours {
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  line-height: 1.3;
+}
+/* Score filters: the four everyday games on one row, the three challenges on the next. */
+.seg-games .seg-btn {
+  flex: 1 1 22%;
+}

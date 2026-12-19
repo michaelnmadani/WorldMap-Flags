@@ -5,7 +5,7 @@ import { narrator } from '../../audio/voice';
 import { sfx } from '../../audio/sfx';
 import { freeClockLeft, hasPass } from '../../core/pass';
 import { showPass } from './pass';
-import { CLOCK_MINUTES, clockPrefs, store, type ClockMinutes, type ClockMode } from '../../core/store';
+import { CLOCK_MINUTES, clockPrefs, store, type Challenge, type ClockMinutes, type ClockMode } from '../../core/store';
 import { app, type Screen } from '../app';
 import { button, iconButton, segmented } from '../components';
 import { formatNumber, h, onTap, replay } from '../dom';
@@ -19,7 +19,7 @@ export function advancedScreen(): Screen {
     return { el: h('div') };
   }
 
-  // Without the Explorer Pass: one free Beat the Clock round a day; Pin Drop is in the pass.
+  // Without the Explorer Pass: one free Beat the Clock round a day; the other challenges are in the pass.
   const pass = hasPass();
   const locked = (tile: HTMLElement) => {
     replay(tile, 'shake');
@@ -80,24 +80,27 @@ export function advancedScreen(): Screen {
   );
   renderClock();
 
-  // ---------------------------------------------------------------- Pin Drop
-  const pinBest = Math.max(0, ...store.data.scores.filter((s) => s.playerId === player.id && s.advanced === 'pin').map((s) => s.score));
-  const pinTile = h(
-    'button',
-    { class: `mode-tile pin-tile ${pass ? '' : 'locked'}`, type: 'button', style: { '--tile': '#0ca678' } as Partial<CSSStyleDeclaration> },
-    h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, '📍'),
-    h(
-      'span',
-      { class: 'pin-tile-text' },
-      h('span', { class: 'mode-title' }, 'Play Pin Drop'),
-      h('span', { class: 'mode-sub' }, !pass ? '🔒 Explorer Pass' : pinBest > 0 ? `⭐ Best ${formatNumber(pinBest)}` : 'Which country is it?'),
-    ),
-  );
-  onTap(pinTile, () => {
-    if (!pass) return locked(pinTile);
-    sfx.pop();
-    app.go('setup', { mode: player.prefs.mode, pin: true });
-  });
+  // ---------------------------------------------------------------- Pin Drop, Flag Colours, Neighbours
+  const challengeCard = (c: Challenge, color: string, icon: string, title: string, about: string, invite: string) => {
+    const best = Math.max(0, ...store.data.scores.filter((s) => s.playerId === player.id && s.advanced === c).map((s) => s.score));
+    const tile = h(
+      'button',
+      { class: `mode-tile pin-tile ${c}-tile ${pass ? '' : 'locked'}`, type: 'button', style: { '--tile': color } as Partial<CSSStyleDeclaration> },
+      h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, icon),
+      h(
+        'span',
+        { class: 'pin-tile-text' },
+        h('span', { class: 'mode-title' }, `Play ${title}`),
+        h('span', { class: 'mode-sub' }, !pass ? '🔒 Explorer Pass' : best > 0 ? `⭐ Best ${formatNumber(best)}` : invite),
+      ),
+    );
+    onTap(tile, () => {
+      if (!pass) return locked(tile);
+      sfx.pop();
+      app.go('setup', { mode: player.prefs.mode, challenge: c });
+    });
+    return h('section', { class: 'card advanced-card' }, h('h2', { class: 'advanced-h' }, h('span', { 'aria-hidden': 'true' }, icon), ` ${title}`), h('p', { class: 'advanced-p' }, about), tile);
+  };
 
   const el = h(
     'div',
@@ -122,7 +125,7 @@ export function advancedScreen(): Screen {
               'div',
               null,
               h('h2', { class: 'advanced-h' }, 'Explorer Pass'),
-              h('p', { class: 'advanced-p' }, 'Play Beat the Clock free once a day. The Explorer Pass opens every round, Pin Drop, the Hard level and countries from long ago.'),
+              h('p', { class: 'advanced-p' }, 'Play Beat the Clock free once a day. The Explorer Pass opens every round, Pin Drop, Flag Colours, Neighbours and countries from long ago.'),
               button('See the Explorer Pass', showPass, { class: 'btn-primary btn-small', sound: 'select' }),
             ),
           ),
@@ -134,13 +137,9 @@ export function advancedScreen(): Screen {
         clockGame,
         clockTiles,
       ),
-      h(
-        'section',
-        { class: 'card advanced-card' },
-        h('h2', { class: 'advanced-h' }, h('span', { 'aria-hidden': 'true' }, '📍'), ' Pin Drop'),
-        h('p', { class: 'advanced-p' }, 'Poppy drops a pin somewhere in the world and tells you how far away the mystery country is.'),
-        pinTile,
-      ),
+      challengeCard('pin', '#0ca678', '📍', 'Pin Drop', 'Poppy drops a pin somewhere in the world and tells you how far away the mystery country is.', 'Which country is it?'),
+      challengeCard('colours', '#d6336c', '🎨', 'Flag Colours', 'No flag, only its colours! See how much of each colour a flag has, then work out whose flag it is.', 'Whose flag is it?'),
+      challengeCard('neighbours', '#7048e8', '🏘️', 'Neighbours', 'Poppy lights up a country. Which of the choices is right next door, sharing a border?', 'Who lives next door?'),
       h(
         'section',
         { class: 'card advanced-card advanced-tip' },

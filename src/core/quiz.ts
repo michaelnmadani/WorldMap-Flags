@@ -1,9 +1,15 @@
 // Quiz engine: picks questions, builds multiple-choice options and keeps score.
 import { FLAG_LOOKALIKES } from '../data/lookalikes';
-import { ALL, BY_CODE, conflicts, inEra, inRegion, questionPool, supports, tierWeight, type Entity } from './entities';
+import { nearlyNeighbours, neighboursOf } from '../data/neighbours';
+import { COLOUR_GAP, colourGap, flagColours } from './colours';
+import { ALL, BY_CODE, MODERN, conflicts, inEra, inRegion, questionPool, supports, tierWeight, type Entity } from './entities';
 import type { EntityStat, GamePrefs, Level } from './store';
 
-export type QKind = 'map' | 'flag' | 'finder' | 'pin';
+/**
+ * 'colours': Flag Colours, a flag shown only as how much of each colour it has.
+ * 'neighbour': Neighbours, where the answer shares a border with the country in `about`.
+ */
+export type QKind = 'map' | 'flag' | 'finder' | 'pin' | 'colours' | 'neighbour';
 
 export interface Question {
   kind: QKind;
@@ -13,6 +19,8 @@ export interface Question {
   number: number;
   /** Pin Drop: where the pin landed and how far it is from the middle of the answer. */
   pin?: { point: [number, number]; km: number };
+  /** Neighbours: the country shown on the map. The answer is one of its neighbours. */
+  about?: Entity;
 }
 
 export interface AnswerResult {
@@ -31,6 +39,8 @@ export interface AnswerRecord {
   correct: boolean;
   timeMs: number;
   points: number;
+  /** Neighbours: the country the question was about. */
+  about?: string;
 }
 
 export interface GeoLookup {
@@ -179,6 +189,7 @@ export class QuizEngine {
   private geo: GeoLookup;
   private stats: Record<string, EntityStat>;
   private lastCode = '';
+  private lastAnswer = '';
 
   constructor(
     cfg: GamePrefs,
@@ -194,9 +205,22 @@ export class QuizEngine {
     this.lives = this.survival ? SURVIVAL_LIVES : Infinity;
     this.choiceCount = CHOICES[cfg.level];
     const pin = cfg.advanced === 'pin';
-    const kinds: ('map' | 'flag')[] = pin || cfg.mode === 'map' ? ['map'] : cfg.mode === 'mix' ? ['map', 'flag'] : ['flag'];
+    const colours = cfg.advanced === 'colours';
+    const neighbours = cfg.advanced === 'neighbours';
+    const kinds: ('map' | 'flag')[] = colours ? ['flag'] : pin || neighbours || cfg.mode === 'map' ? ['map'] : cfg.mode === 'mix' ? ['map', 'flag'] : ['flag'];
     // Pin Drop: the same countries as an everyday game at this level, anywhere in the world.
-    this.pool = questionPool({ era: cfg.era, level: cfg.level, region: pin ? 'world' : cfg.region, kinds });
+    // Flag Colours and Neighbours are about today's countries only.
+    const era = colours || neighbours ? 'today' : cfg.era;
+    let pool = questionPool({ era, level: cfg.level, region: pin ? 'world' : cfg.region, kinds });
+    if (colours) pool = pool.filter((e) => flagColours(e.code).length > 0);
+    if (neighbours) {
+      // Only countries that have a neighbour can be asked about (no islands).
+      const bordered = (e: Entity) => supports(e, 'map') && this.neighbours(e).length > 0;
+      pool = pool.filter(bordered);
+      if (pool.length < 6) pool = MODERN.filter((e) => bordered(e) && inRegion(e, cfg.region));
+      if (pool.length < 6) pool = MODERN.filter(bordered);
+    }
+    this.pool = pool;
     const lifelines = (opts.lifelines ?? true) && !this.clock;
     this.fiftyLeft = lifelines ? (this.survival ? 2 : 1) : 0;
     this.hintLeft = lifelines ? (this.survival ? 3 : 2) : 0;
@@ -229,8 +253,17 @@ export class QuizEngine {
     }
   }
 
+  /** Today's countries that share a land border with this one (and can be shown on the map). */
+  private neighbours(e: Entity): Entity[] {
+    return neighboursOf(e.code)
+      .map((c) => BY_CODE.get(c))
+      .filter((n): n is Entity => !!n && supports(n, 'map'));
+  }
+
   private kindFor(e: Entity): QKind {
     if (this.cfg.advanced === 'pin') return 'pin';
+    if (this.cfg.advanced === 'colours') return 'colours';
+    if (this.cfg.advanced === 'neighbours') return 'neighbour';
     switch (this.cfg.mode) {
       case 'map':
         return 'map';
@@ -253,6 +286,7 @@ export class QuizEngine {
     let answer = this.bag.shift();
     if (!answer) return null;
     let kind = this.kindFor(answer);
+    if (kind === 'neighbour') return this.nextNeighbour(answer);
     // Pin Drop needs to know where the country is; without the map it becomes a plain question.
     const here = kind === 'pin' && supports(answer, 'map') ? this.geo.point(answer) : undefined;
     if (kind === 'pin' && !here) kind = supports(answer, 'map') ? 'map' : 'flag';
@@ -263,7 +297,9 @@ export class QuizEngine {
     const pin = kind === 'pin' && here ? this.dropPin(here) : undefined;
     const distractors = pin
       ? this.pinDistractors(answer, pin, this.choiceCount - 1)
-      : this.distractors(answer, kind, this.choiceCount - 1);
+      : kind === 'colours'
+        ? this.colourDistractors(answer, this.choiceCount - 1)
+        : this.distractors(answer, kind, this.choiceCount - 1);
     this.asked++;
     this.lastCode = answer.code;
     this.usedFifty = false;
@@ -276,6 +312,96 @@ export class QuizEngine {
       ...(pin ? { pin } : {}),
     };
     return this.current;
+  }
+
+  /** Neighbours: `about` is shown on the map; one of its neighbours is the right answer. */
+  private nextNeighbour(about: Entity): Question {
+    let options = this.neighbours(about);
+    // Easy: the best-known neighbours. Never the answer we have just had, when there is a choice.
+    if (this.cfg.level === 'easy') {
+      const famous = Math.min(...options.map((e) => e.tier));
+      options = options.filter((e) => e.tier === famous);
+    }
+    const fresh = options.filter((e) => e.code !== this.lastAnswer);
+    if (fresh.length) options = fresh;
+    const answer = options[Math.floor(this.rng() * options.length)];
+    const distractors = this.neighbourDistractors(about, this.choiceCount - 1);
+    this.asked++;
+    this.lastCode = about.code;
+    this.lastAnswer = answer.code;
+    this.usedFifty = false;
+    this.usedHint = false;
+    this.current = { kind: 'neighbour', answer, about, choices: shuffle([answer, ...distractors], this.rng), number: this.asked };
+    return this.current;
+  }
+
+  /**
+   * Neighbours: wrong answers never touch the country, and are never a pair someone could
+   * argue about (see NEARLY_NEIGHBOURS). Hard: the closest countries that are not neighbours.
+   */
+  private neighbourDistractors(about: Entity, n: number): Entity[] {
+    const level = this.cfg.level;
+    const maxTier = level === 'easy' ? 2 : 3;
+    const next = new Set(neighboursOf(about.code));
+    const eligible = (e: Entity) => e.code !== about.code && supports(e, 'map') && !next.has(e.code) && !nearlyNeighbours(about.code, e.code);
+    let candidates = MODERN.filter((e) => eligible(e) && e.tier <= maxTier);
+    if (candidates.length < n) candidates = MODERN.filter(eligible);
+    const here = this.geo.point(about);
+    const far = (e: Entity) => {
+      const p = this.geo.point(e);
+      return here && p ? distance(here, p) : 9;
+    };
+    const picked: Entity[] = [];
+    const take = (list: Entity[]) => {
+      for (const e of list) {
+        if (picked.length >= n) break;
+        if (!picked.includes(e)) picked.push(e);
+      }
+    };
+    if (level === 'hard') {
+      const near = [...candidates].sort((a, b) => far(a) - far(b)).slice(0, n + 5);
+      take(shuffle(near, this.rng));
+    } else if (level === 'medium') {
+      take(shuffle(candidates.filter((e) => e.continent === about.continent), this.rng));
+    } else {
+      take(shuffle(candidates.filter((e) => e.continent !== about.continent && far(e) > 0.5), this.rng));
+    }
+    take(shuffle(candidates, this.rng));
+    return picked;
+  }
+
+  /**
+   * Flag Colours: wrong answers are flags whose colours are clearly not the ones shown, so
+   * exactly one choice fits. Hard: the flags that come closest without matching.
+   */
+  private colourDistractors(answer: Entity, n: number): Entity[] {
+    const level = this.cfg.level;
+    const maxTier = level === 'easy' ? 2 : 3;
+    const eligible = (e: Entity) => !e.historical && flagColours(e.code).length > 0 && !conflicts(answer, e, 'flag');
+    const ranked = MODERN.filter(eligible)
+      .map((e) => ({ e, gap: colourGap(answer.code, e.code) }))
+      .sort((a, b) => a.gap - b.gap);
+    let min: number = COLOUR_GAP[level];
+    let ok = ranked.filter((x) => x.gap >= min);
+    // (Never needed with today's 197 flags: every flag has plenty of flags unlike it.)
+    while (ok.length < n && min > 4) {
+      min /= 2;
+      ok = ranked.filter((x) => x.gap >= min);
+    }
+    const picked: Entity[] = [];
+    const take = (list: { e: Entity }[]) => {
+      for (const { e } of list) {
+        if (picked.length >= n) break;
+        if (picked.some((p) => p.code === e.code || conflicts(p, e, 'flag'))) continue;
+        picked.push(e);
+      }
+    };
+    const known = ok.filter((x) => x.e.tier <= maxTier);
+    if (level === 'hard') take(shuffle(ok.slice(0, n + 5), this.rng));
+    else if (level === 'medium') take(shuffle(known.filter((x) => x.e.continent === answer.continent || inRegion(x.e, this.cfg.region)).slice(0, 40), this.rng));
+    take(shuffle(known, this.rng));
+    take(shuffle(ok, this.rng));
+    return picked;
   }
 
   /** Pin Drop: a pin in a random direction and at a random distance from the answer. */
@@ -468,6 +594,7 @@ export class QuizEngine {
       correct,
       timeMs,
       points,
+      ...(q.about ? { about: q.about.code } : {}),
     });
     this.current = null;
     return {

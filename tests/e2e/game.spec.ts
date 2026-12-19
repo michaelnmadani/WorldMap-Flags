@@ -9,7 +9,7 @@ const tap = async (page: Page, selector: string) => {
 
 // The website is the free version; this lets a test try the iPhone and Android app's screens.
 const asApp = (page: Page) => page.addInitScript(() => ((window as unknown as { __GH_APP__: boolean }).__GH_APP__ = true));
-// As if the Explorer Pass had been bought (Hard, Long ago and Challenges open).
+// As if the Explorer Pass had been bought (Long ago and the Challenges open).
 // The community is switched off for version 1; these tests switch it back on to keep testing it.
 const withCommunity = (page: Page) => page.addInitScript(() => ((window as unknown as { __GH_COMMUNITY__: boolean }).__GH_COMMUNITY__ = true));
 const withPass = (page: Page) => page.addInitScript(() => ((window as unknown as { __GH_PASS__: boolean }).__GH_PASS__ = true));
@@ -236,13 +236,19 @@ test('the website: one free Beat the Clock round a day; the Explorer Pass is des
   await expect(page.locator('.pass-actions .btn-primary')).toHaveCount(0);
 });
 
-test('without the Explorer Pass: Hard and Long ago are locked, and the free round is used once a day', async ({ page }) => {
+test('without the Explorer Pass: the Hard level is free; Long ago and three challenges are locked; the free round is used once a day', async ({ page }) => {
   await asApp(page);
   await page.clock.install();
   await newPlayer(page, 'Ola');
   await tap(page, 'text=Map Quiz');
-  await expect(page.locator('.seg-btn.locked')).toHaveCount(3); // Hard, Long ago, Both
+  await expect(page.locator('.seg-btn.locked')).toHaveCount(2); // Long ago, Both
+  // Hard is free, and so is "Rotate the map".
+  await expect(page.locator('.seg-btn:has-text("Hard")')).not.toHaveClass(/locked/);
   await tap(page, '.seg-btn:has-text("Hard")');
+  await expect(page.locator('.screen-pass')).toHaveCount(0);
+  await expect(page.locator('.seg-btn.on:has-text("Hard")')).toBeVisible();
+  await expect(page.locator('.setup-toggle')).toBeVisible();
+  await tap(page, '.seg-btn:has-text("Long ago")');
   // Tapping a lock opens the pass, behind the grown-ups question, with Restore.
   await expect(page.locator('.screen-pass')).toBeVisible();
   await expect(page.locator('.pass-actions .btn-primary')).toContainText('Get it for $2.99');
@@ -252,8 +258,21 @@ test('without the Explorer Pass: Hard and Long ago are locked, and the free roun
   await tap(page, '.sheet-backdrop');
   await tap(page, '[aria-label=Back]');
   await tap(page, '[aria-label=Back]');
-  // Today's free Beat the Clock round...
   await tap(page, '.advanced-tile');
+  // Pin Drop, Flag Colours and Neighbours come with the pass.
+  await expect(page.locator('.pin-tile.locked')).toHaveCount(3);
+  for (const c of ['colours', 'neighbours']) {
+    await tap(page, `.${c}-tile`);
+    await expect(page.locator('.screen-pass')).toBeVisible();
+    await tap(page, '[aria-label=Back]');
+  }
+  await expect(page.locator('.pass-card')).toContainText('Flag Colours');
+  await tap(page, '.pass-card .btn-primary');
+  for (const perk of ['Long ago', 'Beat the Clock', 'Pin Drop', 'Flag Colours', 'Neighbours']) await expect(page.locator('.screen-pass')).toContainText(perk);
+  await expect(page.locator('.screen-pass')).not.toContainText('Hard');
+  await expect(page.locator('.pass-free')).toContainText('every level');
+  await tap(page, '[aria-label=Back]');
+  // Today's free Beat the Clock round...
   await tap(page, '.clock-tile:has-text("1 min")');
   await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
   await page.clock.fastForward('01:05');
@@ -472,4 +491,137 @@ test('advanced modes: Pin Drop says how far the mystery country is from a pin', 
   await tap(page, '.seg-btn:has-text("Maps")');
   await expect(page.locator('.score-row')).toHaveCount(0);
   expect(rows).toBeLessThanOrEqual(1);
+});
+
+test('a free player plays a whole game on the Hard level, with the map turned', async ({ page }) => {
+  await asApp(page);
+  await newPlayer(page, 'Hal');
+  await tap(page, 'text=Map Quiz');
+  await tap(page, '.seg-btn:has-text("Hard")');
+  await page.locator('.setup-toggle .toggle').click();
+  await tap(page, "text=Let's fly!");
+  await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
+  await expect(page.locator('.screen-pass')).toHaveCount(0);
+  await expect(page.locator('.choice')).toHaveCount(4);
+  expect(Number(await page.locator('.globe-slot').getAttribute('data-roll'))).toBeGreaterThanOrEqual(60);
+  await playQuestions(page, 10);
+  await expect(page.locator('.screen-results')).toBeVisible();
+  // The choice is still there on the next visit.
+  await page.goto('/');
+  await page.locator('text=Tap to Play!').click({ force: true });
+  await tap(page, 'text=Hal');
+  await tap(page, 'text=Map Quiz');
+  await expect(page.locator('.seg-btn.on:has-text("Hard")')).toBeVisible();
+});
+
+test('Flag Colours: a pie chart of a flag\'s colours, then the flag itself', async ({ page }) => {
+  await asApp(page);
+  await withPass(page);
+  await newPlayer(page, 'Col');
+  await tap(page, '.advanced-tile');
+  await expect(page.locator('.pin-tile.locked')).toHaveCount(0);
+  await tap(page, '.colours-tile');
+  await expect(page.locator('.topbar-title')).toContainText('Flag Colours');
+  // Today's flags only: there is nothing to choose about "long ago", and no map to turn.
+  await expect(page.locator('.setup-section:has-text("Countries from")')).toHaveCount(0);
+  await expect(page.locator('.setup-note')).toContainText("flags of today's countries");
+  await tap(page, '.seg-btn:has-text("Hard")');
+  await expect(page.locator('.setup-note')).toContainText('197 flags');
+  await expect(page.locator('.setup-toggle')).toBeHidden();
+  await tap(page, '.seg-btn:has-text("Easy")');
+  await tap(page, "text=Let's fly!");
+  await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
+
+  await expect(page.locator('.prompt-text')).toContainText('Whose flag has these colours?');
+  await expect(page.locator('.choice')).toHaveCount(3);
+  await expect(page.locator('.colours-stage .colour-pie')).toBeVisible();
+  await expect(page.locator('.flag-card')).toBeHidden();
+  // The legend names each colour with its share, and the shares add up to the whole flag.
+  const rows = await page.locator('.colour-row').count();
+  expect(rows).toBeGreaterThanOrEqual(1);
+  expect(rows).toBeLessThanOrEqual(6);
+  const shares = await page.locator('.colour-pct').allTextContents();
+  expect(shares.every((t) => /^\d+%$/.test(t))).toBe(true);
+  expect(shares.reduce((n, t) => n + parseInt(t, 10), 0)).toBe(100);
+  await expect(page.locator('.colour-name').first()).toHaveText(/^[A-Z][a-z]+( [a-z]+)?$/);
+  await expect(page.locator('.colour-chart')).toHaveAttribute('aria-label', /\d+ percent/);
+
+  // Answering shows the real flag.
+  await page.locator('.choice:not([disabled])').first().click({ force: true });
+  await expect(page.locator('.feedback.show')).toBeVisible();
+  await expect(page.locator('.colours-stage')).toBeHidden();
+  await expect(page.locator('.flag-card img')).toBeVisible();
+  await expect(page.locator('.flag-card img')).toHaveAttribute('src', /flags\/[a-z]{2}\.svg/);
+  await page.locator('.feedback.show .btn-next').click({ force: true });
+  await playQuestions(page, 9);
+  await expect(page.locator('.screen-results')).toBeVisible();
+
+  // Its scores go on a board of their own.
+  await tap(page, 'text=High scores');
+  await expect(page.locator('.seg-btn.on:has-text("Colours")')).toBeVisible();
+  await expect(page.locator('.score-row')).toHaveCount(1);
+  await tap(page, '.seg-btn:has-text("Flags")');
+  await expect(page.locator('.score-row')).toHaveCount(0);
+  await tap(page, '.seg-btn:has-text("Neighbours")');
+  await expect(page.locator('.score-row')).toHaveCount(0);
+});
+
+test('Neighbours: a country lights up, and one answer shares a border with it', async ({ page }) => {
+  await asApp(page);
+  await withPass(page);
+  await newPlayer(page, 'Ned');
+  await tap(page, '.advanced-tile');
+  await tap(page, '.neighbours-tile');
+  await expect(page.locator('.topbar-title')).toContainText('Neighbours');
+  await expect(page.locator('.setup-section:has-text("Countries from")')).toHaveCount(0);
+  await expect(page.locator('.setup-note')).toContainText('countries with a neighbour');
+  await expect(page.locator('.setup-note')).toContainText('share a border on land');
+  // Oceania is nearly all islands, so it is not offered.
+  await expect(page.locator('.seg-btn:has-text("Oceania")')).toHaveCount(0);
+  await tap(page, '.seg-btn:has-text("Hard")');
+  await expect(page.locator('.setup-note')).toContainText('157 countries');
+  await expect(page.locator('.setup-toggle')).toBeHidden();
+  await tap(page, "text=Let's fly!");
+  await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
+
+  await expect(page.locator('.globe-slot canvas')).toBeVisible();
+  await expect(page.locator('.choice')).toHaveCount(4);
+  const prompt = (await page.locator('.prompt-text').textContent()) ?? '';
+  expect(prompt).toMatch(/^Which country is a neighbour of .+\?$/);
+  const about = prompt.replace(/^Which country is a neighbour of (the )?/, '').replace(/\?$/, '');
+  await page.locator('.choice:not([disabled])').first().click({ force: true });
+  await expect(page.locator('.feedback.show')).toBeVisible();
+  // The answer card lists every neighbour of the country that was shown, the answer among them.
+  const list = (await page.locator('.fb-neighbours').textContent()) ?? '';
+  expect(list).toMatch(/has (one neighbour|\d+ neighbours): .+\.$/);
+  expect(list.toLowerCase()).toContain(about.toLowerCase());
+  const answer = (await page.locator('.choice.correct .choice-name').textContent()) ?? '';
+  expect(list).toContain(answer.replace(/^the /i, ''));
+  await page.locator('.feedback.show .btn-next').click({ force: true });
+  await playQuestions(page, 9);
+  await expect(page.locator('.screen-results')).toBeVisible();
+  // Anything missed is listed with the country it was a neighbour of.
+  if (await page.locator('.review-item').count()) await expect(page.locator('.review-item').first()).toContainText('A neighbour of');
+
+  await tap(page, 'text=High scores');
+  await expect(page.locator('.seg-btn.on:has-text("Neighbours")')).toBeVisible();
+  await expect(page.locator('.score-row')).toHaveCount(1);
+  await tap(page, '.seg-btn:has-text("Maps")');
+  await expect(page.locator('.score-row')).toHaveCount(0);
+});
+
+test('the website describes the new challenges but does not open them', async ({ page }) => {
+  await newPlayer(page, 'Web');
+  await tap(page, '.advanced-tile');
+  for (const c of ['colours', 'neighbours']) {
+    await expect(page.locator(`.${c}-tile.locked`)).toHaveCount(1);
+    await tap(page, `.${c}-tile`);
+    await expect(page.locator('.pass-web')).toContainText('Globe Hopper app for iPhone');
+    await tap(page, '[aria-label=Back]');
+  }
+  // On the website too, the Hard level is free.
+  await tap(page, '[aria-label=Back]');
+  await tap(page, 'text=Flag Quiz');
+  await tap(page, '.seg-btn:has-text("Hard")');
+  await expect(page.locator('.seg-btn.on:has-text("Hard")')).toBeVisible();
 });

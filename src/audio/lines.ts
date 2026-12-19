@@ -2,6 +2,7 @@
 // plus the text used for captions and as a fallback for the device's own voice.
 import type { Entity } from '../core/entities';
 import { withThe } from '../core/entities';
+import { neighboursOf } from '../data/neighbours';
 import { TERRITORIES, territoryClipId } from '../data/territories';
 
 export interface Say {
@@ -30,6 +31,9 @@ export const PHRASES = {
   clock: ['Beat the clock! How many can you get?', 'The clock is ticking! Ready?'],
   pin: ["Pin Drop! I'll drop a pin, and tell you how far away the mystery country is."],
   qPin: ['Which country is this far from the pin?', 'The pin has landed! Which country is on the ring?', 'How far is it? Find the country on the ring!'],
+  colours: ["Flag Colours! I'll show you how much of each colour a flag has. Whose flag is it?"],
+  qColours: ['Whose flag has these colours?', 'Which flag is made of these colours?', 'Look at the colours! Whose flag is it?'],
+  neighbours: ["Neighbours! I'll show you a country. Which country is next door?"],
   spin: ['Hold on tight! The map is turning.', 'Twist and turn! North is not always at the top.'],
   go: ['Ready, set, fly!', 'Up, up and away!', 'Here we go!', "Let's take off!"],
   qMap: ['Which country is this?', 'Where in the world are we?', 'Which country is glowing?', 'Do you know this country?'],
@@ -151,6 +155,11 @@ export function entityLines(e: Entity) {
   } satisfies Record<string, Say>;
 }
 
+/** Neighbours: the question about one of today's countries. */
+export function neighbourLine(e: Entity): Say {
+  return { id: `n_${clipKey(e.code)}`, text: `Which country is a neighbour of ${withThe(e.say)}?`, caption: `Which country is a neighbour of ${withThe(e.name)}?` };
+}
+
 export function territoryLine(key: string): Say | null {
   const t = TERRITORIES[key];
   if (!t) return null;
@@ -185,6 +194,10 @@ export function allLines(entities: Entity[], extraFacts: Record<string, string[]
   for (const e of entities) {
     const l = entityLines(e);
     for (const s of Object.values(l)) out.push({ id: s.id, text: s.text });
+    if (!e.historical && neighboursOf(e.code).length) {
+      const s = neighbourLine(e);
+      out.push({ id: s.id, text: s.text });
+    }
     (extraFacts[e.code] ?? []).forEach((text, i) => {
       const s = factLine(e, i + 1, text);
       out.push({ id: s.id, text: s.text });
