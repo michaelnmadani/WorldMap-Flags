@@ -40,6 +40,8 @@ const NUM: Record<string, string> = {
   VC: '670', AG: '028', KN: '659', DM: '212', GT: '320', SV: '222', HN: '340', NI: '558',
   CR: '188', SN: '686', ML: '466', MM: '104', CO: '170', VE: '862', EC: '218', PA: '591',
   BJ: '204', SZ: '748',
+  CN: '156', MN: '496', TW: '158', BR: '076', FR: '250', KR: '410', KP: '408', LA: '418',
+  KH: '116', OM: '512', PT: '620', AF: '004',
 };
 
 function geometryOf(code: string) {
@@ -47,7 +49,7 @@ function geometryOf(code: string) {
     code === 'XK'
       ? countries.geometries.find((x) => x.properties?.name === 'Kosovo')
       : countries.geometries.find((x) => x.id === NUM[code]);
-  if (!g) throw new Error(`No atlas geometry for ${code}`);
+  if (!g || (code !== 'XK' && !NUM[code])) throw new Error(`No atlas geometry for ${code}`);
   return g as Parameters<typeof merge>[1][number];
 }
 
@@ -267,6 +269,17 @@ const RECIPES: Record<string, [() => MP, number, number]> = {
   'H-GCO': [() => countriesMP('CO', 'VE', 'EC', 'PA'), 0.02, 0.005],
   'H-DAH': [() => country('BJ'), 0.01, 0.002],
   'H-SWZ': [() => country('SZ'), 0.005, 0.001],
+  'H-QING': [() => countriesMP('CN', 'MN', 'TW'), 0.04, 0.02],
+  'H-BRE': [() => country('BR'), 0.03, 0.01],
+  'H-FRK': [() => keepPolys(country('FR'), (c) => inBox(c, -6, 41, 10, 52)), 0.015, 0.004],
+  'H-KRE': [() => countriesMP('KR', 'KP'), 0.012, 0.003],
+  'H-LAK': [() => country('LA'), 0.012, 0.003],
+  'H-KHR': [() => country('KH'), 0.012, 0.003],
+  'H-NGR': [() => countriesMP('CO', 'PA'), 0.02, 0.005],
+  'H-MUS': [() => country('OM'), 0.015, 0.004],
+  'H-PTK': [() => country('PT'), 0.012, 0.003],
+  'H-AFK': [() => country('AF'), 0.02, 0.005],
+  'H-YEK': [yar, 0.01, 0.002],
 };
 
 // ---------------------------------------------------------------------------

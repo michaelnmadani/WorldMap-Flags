@@ -64,8 +64,8 @@ describe('data', () => {
   });
 
   it('has historical entities with flags and shapes that exist', () => {
-    expect(HISTORICAL.length).toBeGreaterThanOrEqual(52);
-    expect(HISTORICAL.filter((h) => h.flag).length).toBeGreaterThanOrEqual(45);
+    expect(HISTORICAL.length).toBeGreaterThanOrEqual(77);
+    expect(HISTORICAL.filter((h) => h.flag).length).toBeGreaterThanOrEqual(72);
     expect(new Set(HISTORICAL.map((h) => h.code)).size).toBe(HISTORICAL.length);
     expect(new Set(HISTORICAL.filter((h) => h.flag).map((h) => h.flag)).size).toBe(HISTORICAL.filter((h) => h.flag).length);
     const ids = new Set(historicalGeo.features.map((f) => String(f.id)));

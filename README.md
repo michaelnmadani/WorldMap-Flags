@@ -21,14 +21,17 @@ and reads out a fun fact about every country.
 - 🦅 **Hard**: all 197 countries. The wrong answers are tricky: neighbouring countries, and look-alike flags such as Chad and Romania, Ireland and Ivory Coast, or Australia and New Zealand.
 
 **Today or long ago.** Today's 197 countries are the default. Switch on **Long ago** (or **Both**) for
-52 historical countries and flags (45 flags, 35 map shapes), among them the Soviet Union, Yugoslavia,
-East and West Germany, Czechoslovakia, the Ottoman Empire, Austria-Hungary, the Kingdom of Hawaii, the
-Republic of Texas, the West Indies Federation, the Federal Republic of Central America, the Mali Federation,
-Gran Colombia, Persia, Burma and Zaire. Old flags of countries that still exist are asked as flag questions
-("Spain, long ago"): the 13-star and 48-star US flags, Canada's Red Ensign, Spain's purple-striped flag,
+77 historical countries and flags (72 flags, 46 map shapes), among them the Soviet Union, Yugoslavia,
+East and West Germany, Czechoslovakia, the Ottoman Empire, Austria-Hungary, Qing China, the Empire of Brazil,
+the Kingdom of France, the Korean Empire, the Kingdom of Hawaii, the Republic of Texas, the West Indies
+Federation, the Federal Republic of Central America, the Mali Federation, Gran Colombia, New Granada, Persia,
+Siam, Burma and Zaire. Old flags of countries that still exist are asked as flag questions
+("Spain, long ago"): the first, 13-star and 48-star US flags, Canada's Red Ensign, Spain's purple-striped flag,
 Greece's cross, China's Five Colors flag, and old flags of Mongolia, Georgia, Iraq, Ghana, Sudan, Malawi,
-Benin, Mauritania, Seychelles, Libya and Italy. Their shapes are drawn on the globe from historical borders.
-Flags that are hard to draw faithfully, or that are now mostly used as symbols of hate, are left out.
+Benin, Mauritania, Seychelles, Libya, Italy, Nepal, Brazil, Chile, DR Congo, Rwanda, Lesotho, Bangladesh,
+El Salvador and the Comoros. Their shapes are drawn on the globe from historical borders.
+Only countries are included (no colonies' company flags, organisations or city banners), and flags that are
+now mostly used as symbols of hate are left out.
 
 **Other options** (all shown on the game's setup screen, with **Let's fly!** right after the level)
 
@@ -155,7 +158,7 @@ src/
   sw-template.js        offline service worker
 public/
   data/                 world map (TopoJSON), country metadata, historical shapes
-  flags/                flag SVGs (today's from flag-icons, historical ones hand-drawn)
+  flags/                flag SVGs (today's from flag-icons; historical ones hand-drawn or public domain)
   voice/                Poppy's pre-recorded clips (mp3) + manifest
 supabase/migrations/    the community database (tables, rules and functions)
 ios/                    the native iPhone app (Capacitor)
@@ -334,7 +337,11 @@ The browser tests never call the real database: they answer the community's requ
 ## Credits
 
 - Map data: [Natural Earth](https://www.naturalearthdata.com/) (public domain), via [world-atlas](https://github.com/topojson/world-atlas) and [us-atlas](https://github.com/topojson/us-atlas).
-- Flags of today's countries: [flag-icons](https://github.com/lipis/flag-icons) (MIT). Historical flags drawn for this project.
+- Flags of today's countries: [flag-icons](https://github.com/lipis/flag-icons) (MIT).
+- Historical flags: most are drawn for this project. Ten with detailed emblems (Siam, Persia, the Empire of Brazil,
+  Qing China, the Korean Empire, the Kingdom of Laos, Sarawak, Abyssinia, the Kingdom of Portugal and the Kingdom of
+  Afghanistan) are adapted from public-domain artwork on [Wikimedia Commons](https://commons.wikimedia.org/wiki/Historical_flags).
+  The choice of flags was checked against Commons and [flaglog.com](https://flaglog.com/historical).
 - Poppy's voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) text-to-speech (Apache 2.0).
 - Fonts: Fredoka and Nunito (SIL Open Font License), via Fontsource.
 - Globe rendering: [d3-geo](https://github.com/d3/d3-geo) and [topojson-client](https://github.com/topojson/topojson-client).
