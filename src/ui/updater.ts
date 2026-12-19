@@ -7,6 +7,7 @@
 import { app } from './app';
 import { toast } from './components';
 import { h, wait } from './dom';
+import { brand } from '../core/edition';
 
 const UPDATED_KEY = 'gh-updated';
 /** How long the check may take before the game opens anyway. */
@@ -27,7 +28,7 @@ class Gate {
   private note = h('p', { class: 'update-note' });
   private el = h(
     'div',
-    { class: 'update-gate', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Updating Globe Hopper' },
+    { class: 'update-gate', role: 'dialog', 'aria-modal': 'true', 'aria-label': `Updating ${brand().name}` },
     h('div', { class: 'update-card', 'aria-live': 'polite' }, h('div', { class: 'update-icon', 'aria-hidden': 'true' }, '🎈'), this.title, this.bar, this.note),
   );
   private timer = 0;

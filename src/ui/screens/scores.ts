@@ -44,7 +44,7 @@ export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
           'div',
           { class: `score-row ${p && s.playerId === p.id ? 'mine' : ''}`, style: delay },
           h('span', { class: 'score-rank' }, medal),
-          avatarBadge(s.avatar, s.color, 'sm'),
+          avatarBadge(s.avatar, s.color, 'sm', s.name),
           h(
             'div',
             { class: 'score-who' },

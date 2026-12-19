@@ -625,3 +625,110 @@ test('the website describes the new challenges but does not open them', async ({
   await tap(page, '.seg-btn:has-text("Hard")');
   await expect(page.locator('.seg-btn.on:has-text("Hard")')).toBeVisible();
 });
+
+// ---- The grown-up edition (atlas.html): the same game with a calmer look and plainer words ----
+
+test('the grown-up edition: plain words, no balloon guide, the same game', async ({ page }) => {
+  await page.goto('/atlas.html');
+  await expect(page.locator('html')).toHaveClass(/edition-grownup/);
+  await expect(page).toHaveTitle('Globe Hopper Atlas');
+  await expect(page.locator('.logo-word')).toHaveText('Atlas');
+  // No Poppy and no sky anywhere on the title screen.
+  await expect(page.locator('.poppy')).toBeHidden();
+  await expect(page.locator('.sky')).toBeHidden();
+  await tap(page, '.btn-play');
+  await expect(page.locator('.sheet')).toContainText('New player');
+  // A player's picture is the first letter of the name, not an animal.
+  await expect(page.locator('.avatar-grid')).toBeHidden();
+  await page.locator('.name-input').fill('Morgan');
+  await expect(page.locator('.player-preview .avatar-initial')).toHaveText('M');
+  await tap(page, 'text=Continue');
+  await expect(page.locator('.home-hello')).toContainText('Welcome, Morgan');
+  await expect(page.locator('.home-hello')).toContainText('Choose a quiz');
+  await expect(page.locator('.mini-grid')).toContainText('Progress');
+  await expect(page.locator('.mini-grid')).toContainText('Awards');
+  // No emoji and none of the kids' drawings: every picture is a line icon.
+  await expect(page.locator('.mode-tile .art-line')).toHaveCount(4);
+  await expect(page.locator('.screen-home .art:not(.art-line)')).toHaveCount(0);
+
+  await tap(page, 'text=Map Quiz');
+  await expect(page.locator('.screen-setup')).toContainText('Difficulty');
+  await tap(page, '.screen-setup .btn-primary:has-text("Start")');
+  await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
+  await expect(page.locator('.game-prompt')).toContainText('Which country is highlighted?');
+  await page.locator('.choice:not([disabled])').first().click({ force: true });
+  await expect(page.locator('.feedback.show .fb-title')).toHaveText(/^(Correct|Incorrect)$/);
+  // The fact is shown, without the kids' exclamation marks.
+  await expect(page.locator('.feedback.show .fb-fact')).not.toContainText('!');
+  await page.locator('.feedback.show .btn-next').click({ force: true });
+  await playQuestions(page, 9);
+  await expect(page.locator('.screen-results')).toBeVisible();
+  await expect(page.locator('.result-chips')).toContainText('of 10 right');
+  // No confetti or balloons in this edition.
+  await expect(page.locator('.balloons')).toHaveCount(0);
+  await tap(page, 'text=High scores');
+  await expect(page.locator('.score-row')).toHaveCount(1);
+  await expect(page.locator('.score-row')).toContainText('Morgan');
+});
+
+test('both editions share the players and the scoreboards, but keep their own settings', async ({ page }) => {
+  // Play a game in the kids' edition...
+  await newPlayer(page, 'Emma');
+  await tap(page, 'text=Map Quiz');
+  await tap(page, "text=Let's fly!");
+  await playQuestions(page, 10);
+  await expect(page.locator('.screen-results')).toBeVisible();
+  const kidsScore = await page.evaluate(() => JSON.parse(localStorage.getItem('globe-hopper.save.v1')!).scores[0].score as number);
+
+  // ...then open the grown-up edition: Emma is there, and so is her score.
+  await page.goto('/atlas.html');
+  await page.waitForTimeout(300);
+  await tap(page, '.btn-play');
+  await expect(page.locator('.player-card:not(.add)')).toHaveCount(1);
+  await expect(page.locator('.player-card:not(.add)')).toContainText('Emma');
+  await tap(page, '.player-card:not(.add)');
+  await expect(page.locator('.home-hello')).toContainText('Welcome, Emma');
+  await tap(page, '.mini-tile:has-text("Scores")');
+  await expect(page.locator('.score-row')).toHaveCount(1);
+  await expect(page.locator('.score-row')).toContainText('Emma');
+  await expect(page.locator('.score-row')).toContainText(kidsScore.toLocaleString('en-US'));
+
+  // A second game, in the grown-up edition, lands on the same board.
+  await page.locator('.topbar .icon-btn').first().click();
+  await page.waitForTimeout(400);
+  await tap(page, 'text=Map Quiz');
+  await tap(page, '.screen-setup .btn-primary:has-text("Start")');
+  await playQuestions(page, 10);
+  await expect(page.locator('.screen-results')).toBeVisible();
+
+  // Back in the kids' edition both games are on the board.
+  await page.goto('/');
+  await page.waitForTimeout(300);
+  await page.locator('text=Tap to Play!').click({ force: true });
+  await tap(page, '.player-card:not(.add)');
+  await expect(page.locator('.home-hello')).toContainText('Hi, Emma!');
+  await tap(page, '.mini-tile:has-text("Scores")');
+  await expect(page.locator('.score-row')).toHaveCount(2);
+
+  // Sound and narration are each edition's own: the kids' music stays on, the grown-up edition starts quiet.
+  const save = await page.evaluate(() => JSON.parse(localStorage.getItem('globe-hopper.save.v1')!));
+  expect(save.settings.music).toBe(true);
+  expect(save.settings.narrator).toBe('poppy');
+  expect(save.settingsGrownup.music).toBe(false);
+  expect(save.settingsGrownup.narrator).toBe('off');
+  expect(save.players).toHaveLength(1);
+});
+
+test('each edition links to the other from Settings on the website', async ({ page }) => {
+  await newPlayer(page, 'Noor');
+  await tap(page, '[aria-label="Settings"]');
+  await expect(page.locator('.edition-link')).toHaveAttribute('href', './atlas.html');
+  await page.goto('/atlas.html');
+  await page.waitForTimeout(300);
+  await tap(page, '.btn-play');
+  await tap(page, '.player-card:not(.add)');
+  await tap(page, '[aria-label="Settings"]');
+  await expect(page.locator('.edition-link')).toHaveAttribute('href', './');
+  await expect(page.locator('.screen-settings')).not.toContainText('Poppy');
+  await expect(page.locator('.screen-settings')).not.toContainText('Grown-up');
+});

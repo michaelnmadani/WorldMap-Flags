@@ -2,6 +2,9 @@
 // (flat, rounded, soft shading, the game's colours) so the game looks the same on every phone.
 // `dom.append` swaps any of these emoji in on-screen text for its drawing automatically.
 
+import { grownUp, tx } from '../core/edition';
+import { LINE_ICONS } from '../edition/grownupIcons';
+
 const S = (body: string) => `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 
 // palette
@@ -626,24 +629,34 @@ ICON_ART['🎈'] = S(
 /** Every drawing, by emoji (without the variation selector). */
 export const ART: Record<string, string> = { ...AVATARS, ...ICON_ART };
 
-const VS16 = /️/g;
-const keys = Object.keys(ART).sort((a, b) => b.length - a.length);
+const VS16 = /\uFE0F/g;
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const finder = (keys: string[]) =>
+  new RegExp(`(${[...keys].sort((a, b) => b.length - a.length).map((k) => [...k].map(escape).join('\\uFE0F?')).join('|')})\\uFE0F?`, 'gu');
 /** Finds drawable emoji in text (with or without their variation selector). */
-export const ART_RE = new RegExp(`(${keys.map((k) => [...k].map(escape).join('\\uFE0F?')).join('|')})\\uFE0F?`, 'gu');
+export const ART_RE = finder(Object.keys(ART));
+/** The grown-up edition also knows a few pictures the kids' edition leaves as emoji. */
+const GROWN_RE = finder([...new Set([...Object.keys(ART), ...Object.keys(LINE_ICONS)])]);
+const artRe = () => (grownUp() ? GROWN_RE : ART_RE);
 
 export const hasArt = (s: string) => {
-  ART_RE.lastIndex = 0;
-  return ART_RE.test(s);
+  const re = artRe();
+  re.lastIndex = 0;
+  return re.test(s);
 };
 
 let n = 0;
-/** The drawing for one emoji as an inline element, or null if there is none. */
+/**
+ * The drawing for one emoji as an inline element, or null if there is none.
+ * The grown-up edition draws a plain line icon instead, and nothing at all where it has none.
+ */
 export function artEl(emoji: string): HTMLSpanElement | null {
-  const svg = ART[emoji.replace(VS16, '')];
+  const key = emoji.replace(VS16, '');
+  const line = grownUp();
+  const svg = line ? LINE_ICONS[key] : ART[key];
   if (!svg) return null;
   const span = document.createElement('span');
-  span.className = 'art';
+  span.className = line ? 'art art-line' : 'art';
   span.setAttribute('aria-hidden', 'true');
   // Clip paths need ids that are unique on the page.
   const id = `a${++n}`;
@@ -651,19 +664,33 @@ export function artEl(emoji: string): HTMLSpanElement | null {
   return span;
 }
 
-/** Text with every drawable emoji swapped for its drawing (keeps an accessible label). */
-export function withArt(text: string): (Node | string)[] {
-  ART_RE.lastIndex = 0;
-  if (!ART_RE.test(text)) return [text];
+/**
+ * Text as this edition shows it (see `tx`), with every drawable emoji swapped for its drawing.
+ * In the grown-up edition a picture with no line icon disappears, along with the space after it.
+ */
+export function withArt(raw: string): (Node | string)[] {
+  const text = tx(raw);
+  if (!text) return [];
+  const re = artRe();
+  re.lastIndex = 0;
+  if (!re.test(text)) return [text];
   const out: (Node | string)[] = [];
   let last = 0;
-  ART_RE.lastIndex = 0;
-  for (const m of text.matchAll(ART_RE)) {
+  re.lastIndex = 0;
+  for (const m of text.matchAll(re)) {
     const i = m.index ?? 0;
     if (i > last) out.push(text.slice(last, i));
-    out.push(artEl(m[0]) ?? m[0]);
+    const el = artEl(m[0]);
     last = i + m[0].length;
+    if (el) out.push(el);
+    else if (!grownUp()) out.push(m[0]);
+    else if (text[last] === ' ') last++;
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
+}
+
+/** An award's picture: its own in the kids' edition; in the grown-up edition its line icon, or a star. */
+export function awardIcon(emoji: string): string {
+  return !grownUp() || LINE_ICONS[emoji.replace(VS16, '')] ? emoji : '⭐';
 }

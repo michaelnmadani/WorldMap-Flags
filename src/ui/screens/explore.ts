@@ -15,6 +15,7 @@ import { h, onTap } from '../dom';
 import { Globe } from '../globe';
 import { oceanAt } from '../../core/oceans';
 import { loadWorld, shapeOf, type Shape, type WorldData } from '../world';
+import { awardIcon } from '../art';
 
 export function exploreScreen(): Screen {
   const player = store.player;
@@ -46,7 +47,7 @@ export function exploreScreen(): Screen {
         const st = sticker(id);
         if (st) {
           sfx.sticker();
-          toast(`${st.emoji} New sticker: ${st.name}!`, 3200, 'toast-gold');
+          toast(`${awardIcon(st.emoji)} New sticker: ${st.name}!`, 3200, 'toast-gold');
           void narrator.say(phrase('sticker'));
         }
       }

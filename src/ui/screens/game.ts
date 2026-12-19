@@ -23,6 +23,7 @@ import { Globe } from '../globe';
 import { Mascot } from '../mascot';
 import { withArt } from '../art';
 import { loadWorld, pointOf, shapeOf, worldIfLoaded, type WorldData } from '../world';
+import { grownUp, tx } from '../../core/edition';
 
 const CHOICE_COLORS = ['c0', 'c1', 'c2', 'c3'];
 /** Poppy's "Balloon-tastic!" praise line. */
@@ -442,7 +443,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     pausedAt = 0;
     lastTick = -1;
     updateHud();
-    promptText.textContent = promptLabel(q);
+    promptText.textContent = tx(promptLabel(q));
     renderChoices(q);
     if (!clock) {
       timerFill.style.transform = 'scaleX(1)';
@@ -696,7 +697,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     }
     const s = store.settings;
     if (s.showFacts && s.readFacts && pendingFact) say.push(pendingFact);
-    const headline = res.correct ? say[0].caption : res.timedOut ? "Time's up!" : say[0].caption;
+    // The grown-up edition says how it went plainly, instead of Poppy's praise.
+    const headline = grownUp() ? (res.correct ? 'Correct' : res.timedOut ? "Time's up" : 'Incorrect') : res.correct ? say[0].caption : res.timedOut ? "Time's up!" : say[0].caption;
     const spoken = narrator.say(say, { caption: '' });
     // When the fact is only shown, not read aloud, leave time to read it.
     const factRead = s.showFacts && s.readFacts && s.narrator !== 'off';
@@ -929,7 +931,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     const text = engine.useHint();
     if (!text) return;
     sfx.hint();
-    hintText.textContent = `💡 ${text}`;
+    hintText.textContent = grownUp() ? tx(text) : `💡 ${text}`;
     hintText.classList.remove('hidden');
     replay(hintText, 'pop-in');
     void narrator.say(phrase('hint'), { caption: text });

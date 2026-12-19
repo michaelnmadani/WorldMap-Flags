@@ -4,6 +4,10 @@
 import { audio } from './engine';
 import type { Say } from './lines';
 import { store } from '../core/store';
+import { grownUp, tx } from '../core/edition';
+
+/** Phrases the grown-up edition still says: what was tapped in Explore (oceans, seas, territories). */
+const GROWNUP_SPOKEN = /^p_(ocean|sea|territory|tapshape)/;
 
 type CaptionListener = (text: string | null) => void;
 
@@ -175,11 +179,16 @@ class Narrator {
    * Resolves when finished (or when interrupted).
    */
   async say(lines: Say | Say[], opts: { caption?: string } = {}): Promise<void> {
-    const list = Array.isArray(lines) ? lines : [lines];
+    let list = Array.isArray(lines) ? lines : [lines];
     this.stop();
+    // The grown-up edition has no chatty guide: only countries, facts and places are spoken or captioned.
+    if (grownUp()) {
+      list = list.filter((l) => !l.id.startsWith('p_') || GROWNUP_SPOKEN.test(l.id));
+      if (!list.length) return;
+    }
     const token = ++this.token;
     const mode = store.settings.narrator;
-    const captionText = opts.caption ?? list.map((l) => l.caption).join(' ');
+    const captionText = tx(opts.caption ?? list.map((l) => l.caption).join(' '));
     if (store.settings.captions && captionText) this.caption(captionText);
     if (mode === 'poppy' && !this.clips.size) await this.init();
     if (token !== this.token) return;

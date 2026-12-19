@@ -153,6 +153,7 @@ src/
   core/                 quiz engine, scoring, players/high scores (localStorage), stickers
   community/            world scoreboard, clubs and cloud backup (Supabase client)
   data/                 countries.ts (197 countries + facts), historical.ts, look-alike flags
+  edition/              the grown-up edition's wording and line icons
   audio/                sound effects, music, Poppy's voice lines and player
   ui/                   globe (d3-geo on canvas), screens, effects, Poppy the mascot
   sw-template.js        offline service worker
@@ -260,6 +261,52 @@ later under the project's *Settings → Domains*. GitHub Pages keeps deploying t
 
 The browser tests try the app's screens by setting `window.__GH_APP__` (see `asApp` in
 `tests/e2e/game.spec.ts`), and the Explorer Pass with `window.__GH_PASS__` (`withPass`).
+
+## Two editions: kids and grown-up
+
+There are two editions of the game, built from the same code:
+
+| | Kids' edition | Grown-up edition |
+| --- | --- | --- |
+| Name | Globe Hopper | Globe Hopper Atlas ("Atlas" on the home screen; a working title, set in `src/core/edition.ts`) |
+| Website | `index.html` | `atlas.html` |
+| Look | Sky, clouds, Poppy the balloon, chunky colourful buttons, confetti | Paper background, flat cards, a serif for headings, line icons, no mascot, no confetti |
+| Words | "Let's fly!", "Balloon-tastic!" | "Start", "Correct" |
+| Sound | Music and Poppy's voice on | Starts quiet: no music, narration off (both can be switched on) |
+| A player's picture | An animal | The first letter of their name |
+
+**The same in both:** the quiz engine, every country, flag, fact and voice clip, the scoring, the levels and
+challenges, the Explorer Pass rules, and the community back end.
+
+**Shared:** players, progress (stamps, awards, statistics) and every scoreboard. Both editions read and write
+the same save, so a game played in one shows on the high scores in the other. On the website they are two pages
+of one site, and Settings → About in each links to the other. Only the settings (sound, narration, display) are
+kept per edition.
+
+How an edition is chosen, in order: a browser test asks (`window.__GH_EDITION__`), the page says so
+(`atlas.html` carries `data-edition="grownup"`), or the app was built as one (`VITE_EDITION=grownup`).
+
+Where the grown-up edition lives:
+
+- `src/core/edition.ts`: which edition is running, the brand names, and `tx()` / `ed()` for wording.
+- `src/edition/grownupText.ts`: every reworded line (kids' wording → grown-up wording) and the tidy-up rules.
+  A unit test fails if a kids' line is reworded without its twin being updated.
+- `src/edition/grownupIcons.ts`: the line icons.
+- `src/styles/grownup.css`: the whole theme, scoped to `html.edition-grownup`, so the kids' edition is untouched.
+- `src/ui/globe.ts` (`LOOKS`): the globe's colours for each edition.
+
+**As a second iPhone app.** `npm run ios:sync:atlas` builds the grown-up edition and gives the Xcode project its
+own name ("Atlas"), bundle ID (`com.mikemadaniai.globehopper.atlas`), icon and launch picture
+(`scripts/ios-edition.mjs`; undo with `git checkout -- ios`). The "iPhone app build" workflow compiles both
+apps on every push. Things to know before shipping it:
+
+- It is a separate app on the App Store, with its own listing, screenshots and review. It is not a Kids
+  Category app, so it has no grown-ups gate.
+- It sells its own Explorer Pass (`atlas_explorer_pass`): App Store product IDs cannot be shared between apps,
+  so a pass bought in one app does not open the other.
+- **Two apps on one iPhone do not share scoreboards yet.** Each app has its own storage. The website editions
+  do share, because they are one site. To share between the two apps, the save has to move to an App Group
+  (both apps under the same Apple developer team) or go through the online community sign-in.
 
 ## Explorer Pass (the paywall)
 

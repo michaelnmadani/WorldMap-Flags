@@ -14,6 +14,7 @@
     "test:e2e": "playwright test --trace off",
     "typecheck": "tsc --noEmit",
     "ios:sync": "npm run build && cap sync ios",
+    "ios:sync:atlas": "VITE_EDITION=grownup npm run build && VITE_EDITION=grownup cap sync ios && node scripts/ios-edition.mjs",
     "ios:open": "cap open ios"
   },
   "dependencies": {
@@ -22,6 +23,8 @@
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/ios": "^8.6.3",
     "@capgo/native-purchases": "8.11.2",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/source-serif-4": "^5.3.2",
     "@supabase/supabase-js": "^2.120.0",
     "d3-geo": "^3.1.2",
     "topojson-client": "^3.1.0"

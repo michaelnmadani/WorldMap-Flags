@@ -1,5 +1,6 @@
 // Visual celebration effects: confetti bursts, fireworks, floating score text.
 import { store } from '../core/store';
+import { grownUp } from '../core/edition';
 
 interface Particle {
   x: number;
@@ -43,7 +44,8 @@ class Confetti {
   }
 
   private get reduced(): boolean {
-    return store.settings.reduceMotion;
+    // The grown-up edition has no confetti, balloons or shaking.
+    return store.settings.reduceMotion || grownUp();
   }
 
   burst(x: number, y: number, opts: { count?: number; power?: number; spread?: number; angle?: number; colors?: string[] } = {}): void {
@@ -180,7 +182,7 @@ export function centerOf(el: Element): [number, number] {
 }
 
 export function shake(el: Element): void {
-  if (store.settings.reduceMotion) return;
+  if (store.settings.reduceMotion || grownUp()) return;
   el.classList.remove('shake');
   void (el as HTMLElement).offsetWidth;
   el.classList.add('shake');
@@ -188,7 +190,7 @@ export function shake(el: Element): void {
 
 /** A bunch of balloons floating up the screen (Poppy's "Balloon-tastic!"). */
 export function balloons(count = 9): void {
-  if (store.settings.reduceMotion) return;
+  if (store.settings.reduceMotion || grownUp()) return;
   const colors = ['#ff4f81', '#ffbf2e', '#12b886', '#4d7cfe', '#a06cd5', '#ff8a3d'];
   const layer = document.createElement('div');
   layer.className = 'balloons';

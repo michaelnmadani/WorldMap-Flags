@@ -4050,3 +4050,9 @@ html.reduce-motion *::after {
 .seg-games .seg-btn {
   flex: 1 1 22%;
 }
+
+/* Settings → About: the link to the other edition (kids' or grown-up). */
+.edition-link {
+  color: var(--blue);
+  font-weight: 800;
+}

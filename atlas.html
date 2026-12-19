@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-edition="grownup" class="edition-grownup">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Globe Hopper Atlas</title>
+    <meta name="description" content="Globe Hopper Atlas: a world maps and flags quiz, with the same players and scoreboards as Globe Hopper." />
+    <meta name="theme-color" content="#f5f3ee" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Atlas" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="./atlas.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/atlas-192.png" />
+    <link rel="apple-touch-icon" href="./icons/atlas-apple-touch.png" />
+    <script>
+      // A small update can finish downloading and take over while this page is still
+      // loading, leaving an old page running on the new version's files. Listening from
+      // the very first moment catches that: the page starts again as the new version.
+      // Once the app is running, src/ui/updater.ts decides when to switch instead.
+      (function () {
+        var sw = navigator.serviceWorker;
+        if (!sw) return;
+        var installed = !!sw.controller;
+        sw.addEventListener('controllerchange', function () {
+          if (!installed) {
+            installed = true;
+            return;
+          }
+          window.__ghSwChanged = true;
+          if (window.__ghBooted) return;
+          try {
+            var last = Number(sessionStorage.getItem('gh-updated') || 0);
+            if (Date.now() - last < 30000) return;
+            sessionStorage.setItem('gh-updated', String(Date.now()));
+          } catch (e) {
+            return;
+          }
+          location.reload();
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="rotate" role="status"><span>Turn your phone upright to play.</span></div>
+    <noscript>Globe Hopper Atlas needs JavaScript turned on.</noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

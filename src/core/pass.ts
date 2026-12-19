@@ -8,9 +8,11 @@ import { Capacitor } from '@capacitor/core';
 import { isApp, accountUnlocked } from './platform';
 import { today } from './progress';
 import { store, type Advanced, type Era, type GamePrefs, type Player } from './store';
+import { ed } from './edition';
 
 /** The product ID set up in App Store Connect (a non-consumable, Family Sharing on). */
-export const PASS_PRODUCT = 'explorer_pass';
+/** Each app sells its own Explorer Pass: App Store product IDs cannot be shared between two apps. */
+export const PASS_PRODUCT = ed('explorer_pass', 'atlas_explorer_pass');
 /** Shown until the App Store gives the local price. */
 export const PASS_PRICE_FALLBACK = '$2.99';
 

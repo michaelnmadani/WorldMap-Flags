@@ -9,6 +9,7 @@ import { h } from '../dom';
 import { Globe } from '../globe';
 import { Mascot } from '../mascot';
 import { loadWorld } from '../world';
+import { brand, grownUp } from '../../core/edition';
 
 export function splashScreen(): Screen {
   const mascot = new Mascot('lg', 'wave');
@@ -31,8 +32,10 @@ export function splashScreen(): Screen {
     h(
       'div',
       { class: 'splash-content' },
-      h('h1', { class: 'logo' }, h('span', { class: 'logo-globe' }, 'Globe'), h('span', { class: 'logo-hopper' }, 'Hopper')),
-      h('p', { class: 'tagline' }, 'Maps & Flags Adventure'),
+      grownUp()
+        ? h('h1', { class: 'logo logo-atlas' }, h('span', { class: 'logo-over' }, 'Globe Hopper'), h('span', { class: 'logo-word' }, brand().short))
+        : h('h1', { class: 'logo' }, h('span', { class: 'logo-globe' }, 'Globe'), h('span', { class: 'logo-hopper' }, 'Hopper')),
+      h('p', { class: 'tagline' }, brand().tagline),
       h('div', { class: 'splash-hero' }, globeSlot, mascot.el),
       play,
       h('p', { class: 'splash-hint' }, '🔊 Turn your sound on!'),

@@ -1,0 +1,115 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { BRANDS, ed, edition, grownUp, resetEdition, tx } from '../../src/core/edition';
+import { defaultGrownupSettings, defaultSettings, store } from '../../src/core/store';
+import { GROWNUP_RULES, GROWNUP_TEXT } from '../../src/edition/grownupText';
+import { LINE_ICONS } from '../../src/edition/grownupIcons';
+import { STICKERS } from '../../src/core/achievements';
+import { PHRASES } from '../../src/audio/lines';
+
+const root = new URL('../../', import.meta.url).pathname;
+const as = (e: 'kids' | 'grownup' | undefined) => {
+  (globalThis as { __GH_EDITION__?: string }).__GH_EDITION__ = e;
+  resetEdition();
+};
+afterEach(() => as(undefined));
+
+function sources(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) return p.endsWith('edition') ? [] : sources(p);
+    return p.endsWith('.ts') ? [p] : [];
+  });
+}
+
+describe('two editions of one game', () => {
+  it('is the kids\' edition unless asked otherwise, and leaves its words alone', () => {
+    expect(edition()).toBe('kids');
+    expect(grownUp()).toBe(false);
+    expect(tx("Let's fly!")).toBe("Let's fly!");
+    expect(tx('🔊 Turn your sound on!')).toBe('🔊 Turn your sound on!');
+    expect(ed('a', 'b')).toBe('a');
+    expect(BRANDS.kids.name).toBe('Globe Hopper');
+  });
+
+  it('the grown-up edition swaps the lines it knows and calms the rest', () => {
+    as('grownup');
+    expect(grownUp()).toBe(true);
+    expect(ed('a', 'b')).toBe('b');
+    expect(tx("Let's fly!")).toBe('Start');
+    expect(tx('Which country is glowing?')).toBe('Which country is highlighted?');
+    // surrounding spaces survive, so a label after an icon keeps its gap
+    expect(tx(' Passport')).toBe(' Progress');
+    // '' means: show nothing
+    expect(tx('🔊 Turn your sound on!')).toBe('');
+    // lines it has never seen: no Poppy, no shouting
+    expect(tx("That's France!")).toBe("That's France.");
+    expect(tx('Poppy reads the fun facts out loud!')).toBe('the narrator reads the facts out loud.');
+    expect(tx('You earned a new sticker!')).toBe('You earned a new award.');
+    expect(tx('🛂 +3 stamps')).toBe('🛂 +3 countries');
+    // names and numbers are left alone
+    expect(tx('Côte d’Ivoire')).toBe('Côte d’Ivoire');
+    expect(tx('3,400 km')).toBe('3,400 km');
+    expect(tx('')).toBe('');
+  });
+
+  it('every line the grown-up edition rewrites is still written that way in the kids\' edition', () => {
+    // If a kids' line is reworded, its grown-up twin would silently stop applying: catch that here.
+    const code = sources(root + 'src').map((f) => readFileSync(f, 'utf8').replace(/\\(['"`])/g, '$1')).join('\n');
+    const missing = Object.keys(GROWNUP_TEXT).filter((line) => !code.includes(line));
+    expect(missing).toEqual([]);
+  });
+
+  it('nothing the grown-up edition says still sounds like the kids\' one', () => {
+    as('grownup');
+    const shown = [
+      ...Object.values(GROWNUP_TEXT),
+      ...STICKERS.map((s) => tx(s.desc)),
+      // of Poppy's phrases, the grown-up edition only keeps what names a place tapped in Explore
+      ...Object.entries(PHRASES).filter(([key]) => /^(ocean|sea|territory|tapshape)/i.test(key)).flatMap(([, lines]) => lines.map((line) => tx(line))),
+    ];
+    for (const line of shown) {
+      expect(line, line).not.toMatch(/Poppy|sticker|buddy|explorer\b|!$/);
+    }
+    // the rules never loop or grow a line without end
+    for (const [from] of GROWNUP_RULES) expect(from.flags).toContain('g');
+  });
+
+  it('has a plain icon for every picture on the main screens', () => {
+    for (const emoji of ['🌍', '🚩', '🔍', '🎲', '🗺', '🛂', '🏆', '⭐', '🎯', '⏱', '📍', '🎨', '🏘', '🏰', '🔒', '💡', '✂', '❤', '🤍', '🔥', '🥇', '🥈', '🥉']) {
+      expect(LINE_ICONS[emoji], emoji).toMatch(/^<svg .*currentColor.*<\/svg>$/);
+    }
+  });
+});
+
+describe('the editions share players and scores, not settings', () => {
+  it('keeps one list of players and one scoreboard for both', () => {
+    as('kids');
+    const p = store.addPlayer('Ada', '🦊', '#ff4f81');
+    store.setActive(p.id);
+    store.data.scores.push({ playerId: p.id, name: 'Ada', avatar: '🦊', color: '#ff4f81', mode: 'map', level: 'easy', era: 'today', length: 10, timer: 0, region: 'world', score: 900, correct: 9, total: 10, stars: 3, date: 1 });
+    store.save();
+    as('grownup');
+    expect(store.player?.name).toBe('Ada');
+    expect(store.data.scores).toHaveLength(1);
+    expect(store.data.scores[0].score).toBe(900);
+  });
+
+  it('gives the grown-up edition its own, quieter settings', () => {
+    as('kids');
+    expect(store.settings.music).toBe(defaultSettings().music);
+    expect(store.settings.narrator).toBe('poppy');
+    as('grownup');
+    expect(store.settings).toEqual(defaultGrownupSettings());
+    expect(store.settings.music).toBe(false);
+    expect(store.settings.narrator).toBe('off');
+    store.updateSettings({ bigText: true });
+    expect(store.settings.bigText).toBe(true);
+    as('kids');
+    // changing one edition's settings leaves the other's alone
+    expect(store.settings.bigText).toBe(false);
+    expect(store.settings.music).toBe(true);
+    expect(store.data.settingsGrownup?.bigText).toBe(true);
+  });
+});

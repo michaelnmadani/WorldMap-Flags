@@ -4,7 +4,8 @@ import { showPass } from './pass';
 import { Capacitor } from '@capacitor/core';
 import { canSignIn, unlinkPlayer } from '../../community/api';
 import { ICONS } from '../icons';
-import { phrase } from '../../audio/lines';
+import { entityLines, phrase, type Say } from '../../audio/lines';
+import { BY_CODE } from '../../core/entities';
 import { narrator, englishVoices } from '../../audio/voice';
 import { voiceInput } from '../../audio/listen';
 import { store, type NarratorMode } from '../../core/store';
@@ -13,6 +14,13 @@ import { avatarBadge, button, confirmSheet, iconButton, parentGate, segmented, s
 import { withArt } from '../art';
 import { h } from '../dom';
 import { playerSheet } from './players';
+import { brand, ed, grownUp } from '../../core/edition';
+
+/** What the voice test says: Poppy introduces herself; the grown-up edition reads out a country. */
+function testLine(): Say {
+  const france = BY_CODE.get('FR');
+  return grownUp() && france ? entityLines(france).intro : phrase('testVoice');
+}
 
 export function settingsScreen(): Screen {
   const native = Capacitor.isNativePlatform();
@@ -45,7 +53,7 @@ export function settingsScreen(): Screen {
     (v) => {
       set({ narrator: v });
       deviceRow.classList.toggle('hidden', v !== 'device');
-      if (v !== 'off') void narrator.say(phrase('testVoice'));
+      if (v !== 'off') void narrator.say(testLine());
     },
     { name: 'Narrator' },
   );
@@ -59,7 +67,7 @@ export function settingsScreen(): Screen {
     s.voiceRate,
     (v) => {
       set({ voiceRate: v });
-      void narrator.say(phrase('testVoice'));
+      void narrator.say(testLine());
     },
     { name: 'Speaking speed' },
   );
@@ -126,7 +134,7 @@ export function settingsScreen(): Screen {
         h('div', { class: 'row column' }, h('span', { class: 'row-label' }, 'Speaking speed'), rateSeg),
         toggle('Read fun facts out loud', s.readFacts, (v) => set({ readFacts: v })),
         toggle('Show what Poppy says', s.captions, (v) => set({ captions: v }), 'Speech bubbles for reading along'),
-        button('Test the voice', () => void narrator.say(phrase('testVoice')), { class: 'btn-small btn-ghost', icon: '▶️' }),
+        button('Test the voice', () => void narrator.say(testLine()), { class: 'btn-small btn-ghost', icon: '▶️' }),
       ),
       section(
         '🎮 Game',
@@ -165,13 +173,20 @@ export function settingsScreen(): Screen {
         h(
           'div',
           { class: 'card' },
-          h('p', null, h('b', null, 'Globe Hopper'), ' is a maps and flags quiz for curious kids.'),
+          h('p', null, h('b', null, brand().name), ed(' is a maps and flags quiz for curious kids.', ' is a maps and flags quiz. It shares its players and scoreboards with Globe Hopper, the kids’ edition.')),
           native ? null : h('p', null, 'To install on iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”.'),
           button('Privacy policy', () => privacySheet(), { class: 'btn-small btn-ghost', icon: '🔏' }),
+          // On the website the two editions sit side by side and share one save, so each links to the other.
+          native
+            ? null
+            : h('p', null, h('a', { class: 'edition-link', href: ed('./atlas.html', './') }, ed('Open the grown-up edition', 'Open the kids’ edition')), ed(' (same players and scores)', ' (same players and scores)')),
           h(
             'p',
             { class: 'credits' },
-            'Map data: Natural Earth (public domain) via world-atlas. Flags: flag-icons (MIT). Poppy’s voice: Kokoro text-to-speech (Apache 2.0). Fonts: Fredoka and Nunito (OFL).',
+            ed(
+              'Map data: Natural Earth (public domain) via world-atlas. Flags: flag-icons (MIT). Poppy’s voice: Kokoro text-to-speech (Apache 2.0). Fonts: Fredoka and Nunito (OFL).',
+              'Map data: Natural Earth (public domain) via world-atlas. Flags: flag-icons (MIT). Narration: Kokoro text-to-speech (Apache 2.0). Fonts: Inter and Source Serif 4 (OFL).',
+            ),
           ),
         ),
       ),
@@ -219,7 +234,7 @@ function openGrownups(): void {
         h(
           'div',
           { class: 'manage-row' },
-          avatarBadge(p.avatar, p.color, 'sm'),
+          avatarBadge(p.avatar, p.color, 'sm', p.name),
           h('span', { class: 'manage-name' }, p.name),
           button('Edit', () => playerSheet(p, render), { class: 'btn-small btn-ghost' }),
           button('Reset', () =>

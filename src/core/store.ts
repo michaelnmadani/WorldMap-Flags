@@ -1,4 +1,5 @@
 // Persistent game state: players, settings and high scores (saved in localStorage).
+import { grownUp } from './edition';
 
 export type Mode = 'map' | 'flag' | 'finder' | 'mix';
 export type Level = 'easy' | 'medium' | 'hard';
@@ -165,6 +166,11 @@ export interface SaveData {
   players: Player[];
   activePlayerId: string | null;
   settings: Settings;
+  /**
+   * The grown-up edition's own settings (sound, narration, display). Players, progress and
+   * scores are shared between the editions; how each one sounds and looks is not.
+   */
+  settingsGrownup?: Settings;
   scores: ScoreEntry[];
   /**
    * Set while the signed-in grown-up's account has Challenges unlocked without buying them
@@ -214,6 +220,11 @@ export function defaultSettings(): Settings {
     bigText: false,
     haptics: true,
   };
+}
+
+/** The grown-up edition starts quiet: no music and no narration (both can be switched on). */
+export function defaultGrownupSettings(): Settings {
+  return { ...defaultSettings(), music: false, narrator: 'off' };
 }
 
 export function defaultPrefs(): GamePrefs {
@@ -289,6 +300,7 @@ class Store {
         })),
         activePlayerId: parsed.activePlayerId ?? null,
         settings: parsed.settings ? migrateSettings(parsed.settings) : base.settings,
+        ...(parsed.settingsGrownup ? { settingsGrownup: migrateSettings(parsed.settingsGrownup) } : {}),
         scores: parsed.scores ?? [],
         accountUnlock: parsed.accountUnlock ?? null,
         ...(parsed.passOwned ? { passOwned: true } : {}),
@@ -319,12 +331,14 @@ class Store {
     return () => this.listeners.delete(fn);
   }
 
+  /** This edition's settings. */
   get settings(): Settings {
-    return this.data.settings;
+    if (!grownUp()) return this.data.settings;
+    return (this.data.settingsGrownup ??= defaultGrownupSettings());
   }
 
   updateSettings(patch: Partial<Settings>): void {
-    Object.assign(this.data.settings, patch);
+    Object.assign(this.settings, patch);
     this.save();
   }
 

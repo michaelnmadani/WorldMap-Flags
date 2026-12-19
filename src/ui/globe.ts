@@ -2,8 +2,51 @@
 import { geoCircle, geoContains, geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath, type GeoProjection } from 'd3-geo';
 import type { WorldData, Shape, GeoMeta } from './world';
 import { store } from '../core/store';
+import { edition, grownUp } from '../core/edition';
 
 export type Palette = 'quiz' | 'explore';
+
+/** How the globe is painted. The grown-up edition is a quiet paper atlas; the kids' one is a toy globe. */
+const LOOKS = {
+  kids: {
+    glow: '140, 210, 255',
+    ocean: ['#62c8ff', '#2f8fe6', '#1f68c4', '#174a9c'],
+    graticule: 'rgba(255,255,255,0.13)',
+    shallows: ['rgba(160, 228, 255, 0.28)', 'rgba(190, 238, 255, 0.35)'],
+    ice: '#f2f7ff',
+    ink: { explore: '40, 40, 70', quiz: '27, 42, 107' },
+    inkAlpha: [0.45, 0.8],
+    lineScale: 1,
+    highlight: '#ff3b6b',
+    glowBlur: 1,
+    shade: ['rgba(255,255,255,0.28)', 'rgba(0,10,50,0.32)'],
+    gloss: 0.22,
+    rim: 'rgba(200,235,255,0.55)',
+    clouds: true,
+  },
+  grownup: {
+    glow: '120, 140, 160',
+    ocean: ['#eef3f6', '#dfe8ee', '#cfdce5', '#bccdd9'],
+    graticule: 'rgba(60,90,115,0.16)',
+    shallows: ['rgba(255, 255, 255, 0.35)', 'rgba(255, 255, 255, 0.3)'],
+    ice: '#f6f5f1',
+    ink: { explore: '72, 68, 58', quiz: '72, 68, 58' },
+    inkAlpha: [0.55, 0.6],
+    lineScale: 0.7,
+    highlight: '#1f4e79',
+    glowBlur: 0.35,
+    shade: ['rgba(255,255,255,0.16)', 'rgba(20,40,60,0.2)'],
+    gloss: 0,
+    rim: 'rgba(90,110,128,0.55)',
+    clouds: false,
+  },
+} as const;
+const look = () => LOOKS[edition()];
+/** Screens ask for the kids' bright colours by name; the grown-up edition answers with its own. */
+const GROWN_TINT: Record<string, string> = { '#ff3b6b': '#1f4e79', '#22c55e': '#2e7d4f', '#ef4444': '#b3392f', '#ffb703': '#b7791f' };
+const tint = (c: string) => (grownUp() ? GROWN_TINT[c] ?? c : c);
+
+const GROWNUP_LAND = ['#e6dfcc', '#d9d5c0', '#ece3cd', '#d5dac6', '#e8d9c6', '#dedbcf'];
 
 const PALETTES: Record<Palette, string[]> = {
   explore: ['#9bd394', '#f3da7a', '#f1b07c', '#c0e3a0', '#f3b5c2', '#cbbbe0'],
@@ -165,7 +208,7 @@ export class Globe {
       this.highlight = {
         shape,
         meta,
-        color: opts.color ?? '#ff3b6b',
+        color: tint(opts.color ?? look().highlight),
         pulse: opts.pulse ?? true,
         marker: opts.marker || !shape || projectedTiny,
       };
@@ -211,13 +254,13 @@ export class Globe {
   }
 
   /** A second country filled in a steady colour, under the main highlight (null clears it). */
-  setSecond(shape: Shape | null, color = '#ff3b6b'): void {
-    this.second = shape ? { shape, color } : null;
+  setSecond(shape: Shape | null, color: string = look().highlight): void {
+    this.second = shape ? { shape, color: tint(color) } : null;
     this.dirty = true;
   }
 
   setHighlightColor(color: string): void {
-    if (this.highlight) this.highlight.color = color;
+    if (this.highlight) this.highlight.color = tint(color);
     this.dirty = true;
   }
 
@@ -229,7 +272,7 @@ export class Globe {
   }
 
   flashColor(color: string, ms = 600): void {
-    this.flash = { color, until: performance.now() + ms };
+    this.flash = { color: tint(color), until: performance.now() + ms };
   }
 
   /** Zoom level that frames a country of angular radius r nicely. */
@@ -471,7 +514,7 @@ export class Globe {
 
   private cloudFrame = 0;
   private hasClouds(): boolean {
-    return this.opts.palette === 'explore' && !this.opts.mini;
+    return look().clouds && this.opts.palette === 'explore' && !this.opts.mini;
   }
 
   /** Clouds float above the land; they drift east slowly (still when motion is reduced). */
@@ -512,8 +555,9 @@ export class Globe {
     const path = geoPath(this.projection, ctx);
     // Atmosphere glow
     const glow = ctx.createRadialGradient(cx, cy, r * 0.95, cx, cy, r * 1.12);
-    glow.addColorStop(0, 'rgba(140, 210, 255, 0.55)');
-    glow.addColorStop(1, 'rgba(140, 210, 255, 0)');
+    const L = look();
+    glow.addColorStop(0, `rgba(${L.glow}, 0.55)`);
+    glow.addColorStop(1, `rgba(${L.glow}, 0)`);
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(cx, cy, r * 1.12, 0, Math.PI * 2);
@@ -521,10 +565,7 @@ export class Globe {
 
     // Ocean
     const ocean = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.35, r * 0.1, cx, cy, r);
-    ocean.addColorStop(0, '#62c8ff');
-    ocean.addColorStop(0.55, '#2f8fe6');
-    ocean.addColorStop(0.85, '#1f68c4');
-    ocean.addColorStop(1, '#174a9c');
+    [0, 0.55, 0.85, 1].forEach((at, i) => ocean.addColorStop(at, L.ocean[i]));
     ctx.fillStyle = ocean;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -533,7 +574,7 @@ export class Globe {
     // Graticule
     ctx.beginPath();
     path(this.graticule);
-    ctx.strokeStyle = 'rgba(255,255,255,0.13)';
+    ctx.strokeStyle = L.graticule;
     ctx.lineWidth = 0.7;
     ctx.stroke();
 
@@ -543,17 +584,17 @@ export class Globe {
       ctx.lineJoin = 'round';
       ctx.beginPath();
       path(this.world.coasts);
-      ctx.strokeStyle = 'rgba(160, 228, 255, 0.28)';
+      ctx.strokeStyle = L.shallows[0];
       ctx.lineWidth = Math.min(14, 5 + this.zoom * 2);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(190, 238, 255, 0.35)';
+      ctx.strokeStyle = L.shallows[1];
       ctx.lineWidth = Math.min(7, 2.5 + this.zoom);
       ctx.stroke();
       ctx.restore();
     }
 
     // Land, grouped by colour
-    const palette = PALETTES[this.opts.palette];
+    const palette = grownUp() ? GROWNUP_LAND : PALETTES[this.opts.palette];
     const groups: Shape[][] = palette.map(() => []);
     const ant: Shape[] = [];
     for (const f of this.world.countries) {
@@ -574,24 +615,24 @@ export class Globe {
     if (ant.length) {
       ctx.beginPath();
       for (const f of ant) path(f);
-      ctx.fillStyle = '#f2f7ff';
+      ctx.fillStyle = L.ice;
       ctx.fill();
     }
 
     // Coastlines and borders: dark ink so every country edge is easy to see.
     const mini = this.opts.mini;
-    const ink = this.opts.palette === 'quiz' ? '27, 42, 107' : '40, 40, 70';
+    const ink = L.ink[this.opts.palette];
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.beginPath();
     path(this.world.coasts);
-    ctx.strokeStyle = `rgba(${ink}, 0.45)`;
-    ctx.lineWidth = mini ? 0.5 : Math.min(1.8, 0.8 + this.zoom * 0.15);
+    ctx.strokeStyle = `rgba(${ink}, ${L.inkAlpha[0]})`;
+    ctx.lineWidth = (mini ? 0.5 : Math.min(1.8, 0.8 + this.zoom * 0.15)) * L.lineScale;
     ctx.stroke();
     ctx.beginPath();
     path(this.world.borders);
-    ctx.strokeStyle = `rgba(${ink}, 0.8)`;
-    ctx.lineWidth = mini ? 0.6 : Math.min(2.6, 1.2 + this.zoom * 0.22);
+    ctx.strokeStyle = `rgba(${ink}, ${L.inkAlpha[1]})`;
+    ctx.lineWidth = (mini ? 0.6 : Math.min(2.6, 1.2 + this.zoom * 0.22)) * L.lineScale;
     ctx.stroke();
 
     // Historical outlines (Explore → long ago)
@@ -661,7 +702,7 @@ export class Globe {
         ctx.fillStyle = hl.color;
         ctx.globalAlpha = 0.82 + 0.18 * pulse;
         ctx.shadowColor = hl.color;
-        ctx.shadowBlur = 8 + 10 * pulse;
+        ctx.shadowBlur = (8 + 10 * pulse) * look().glowBlur;
         ctx.fill();
         ctx.restore();
         ctx.beginPath();
@@ -750,16 +791,17 @@ export class Globe {
 
     // 3D shading
     const shade = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.05, cx, cy, r);
-    shade.addColorStop(0, 'rgba(255,255,255,0.28)');
+    const L = look();
+    shade.addColorStop(0, L.shade[0]);
     shade.addColorStop(0.45, 'rgba(255,255,255,0)');
-    shade.addColorStop(1, 'rgba(0,10,50,0.32)');
+    shade.addColorStop(1, L.shade[1]);
     ctx.fillStyle = shade;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
     // Soft glossy highlight and a crisp rim of light, like a real desk globe.
     const gloss = ctx.createRadialGradient(cx - r * 0.42, cy - r * 0.5, 0, cx - r * 0.42, cy - r * 0.5, r * 0.42);
-    gloss.addColorStop(0, 'rgba(255,255,255,0.22)');
+    gloss.addColorStop(0, `rgba(255,255,255,${L.gloss})`);
     gloss.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = gloss;
     ctx.beginPath();
@@ -767,7 +809,7 @@ export class Globe {
     ctx.fill();
     ctx.beginPath();
     ctx.arc(cx, cy, r - 0.75, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(200,235,255,0.55)';
+    ctx.strokeStyle = L.rim;
     ctx.lineWidth = 1.5;
     ctx.stroke();
 

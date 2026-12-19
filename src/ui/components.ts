@@ -1,5 +1,7 @@
 // Reusable UI pieces: buttons, segmented pickers, toggles, sheets, toasts, flags.
 import { sfx } from '../audio/sfx';
+import { grownUp } from '../core/edition';
+import { LINE_ICONS } from '../edition/grownupIcons';
 import { h, onTap, replay } from './dom';
 
 export function button(
@@ -167,7 +169,18 @@ export function stars(n: number, max = 3): HTMLElement {
   return wrap;
 }
 
-export function avatarBadge(avatar: string, color: string, size: 'sm' | 'md' | 'lg' = 'md'): HTMLElement {
+/**
+ * A player's picture on their colour. The grown-up edition shows the first letter of the name
+ * instead of the animal (the animal is still saved, and shows in the kids' edition).
+ */
+export function avatarBadge(avatar: string, color: string, size: 'sm' | 'md' | 'lg' = 'md', name = ''): HTMLElement {
+  if (grownUp()) {
+    const letter = [...name.trim()][0]?.toUpperCase() ?? '';
+    const el = h('span', { class: `avatar avatar-${size} avatar-initial`, style: { background: color } });
+    if (letter) el.textContent = letter;
+    else el.innerHTML = LINE_ICONS['👥'];
+    return el;
+  }
   return h('span', { class: `avatar avatar-${size}`, style: { background: color } }, avatar);
 }
 
@@ -187,6 +200,11 @@ export function gateQuestion(rng: () => number = Math.random): { text: string; a
  * multiplication written in words. Three wrong answers close it.
  */
 export function parentGate(onPass: () => void): void {
+  // The grown-up edition is not a children's app: there is nobody to keep out.
+  if (grownUp()) {
+    onPass();
+    return;
+  }
   let q = gateQuestion();
   let tries = 0;
   const ask = h('p', { class: 'gate-q' });

@@ -4,10 +4,18 @@ import '@fontsource/fredoka/latin-700.css';
 import '@fontsource/nunito/latin-600.css';
 import '@fontsource/nunito/latin-800.css';
 import './styles/main.css';
+// The grown-up edition's typefaces and theme (only fetched and applied on its page).
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
+import '@fontsource/source-serif-4/latin-600.css';
+import './styles/grownup.css';
 
 import { audio, installAudioUnlock } from './audio/engine';
 import { music } from './audio/music';
 import { narrator } from './audio/voice';
+import { brand, edition, grownUp } from './core/edition';
 import { store } from './core/store';
 import { loadExtraFacts } from './core/facts';
 import { app } from './ui/app';
@@ -42,6 +50,9 @@ export function applySettings(): void {
 }
 
 function boot(): void {
+  document.documentElement.classList.toggle('edition-grownup', grownUp());
+  document.documentElement.dataset.edition = edition();
+  document.title = brand().name;
   const root = document.getElementById('app')!;
   app.mount(root);
   app.register('splash', splashScreen);

@@ -9,6 +9,7 @@ import { app, type Screen } from '../app';
 import { entityInfo } from '../cards';
 import { flagImg, iconButton, segmented, sheet } from '../components';
 import { h, onTap } from '../dom';
+import { ed } from '../../core/edition';
 
 const ORDER: Continent[] = ['Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'];
 
@@ -65,7 +66,7 @@ export function passportScreen(): Screen {
   const el = h(
     'div',
     null,
-    h('header', { class: 'topbar' }, iconButton(ICONS.back, 'Back', () => app.back()), h('h1', { class: 'topbar-title' }, `🛂 ${player.name}'s Passport`), h('div', { class: 'spacer' })),
+    h('header', { class: 'topbar' }, iconButton(ICONS.back, 'Back', () => app.back()), h('h1', { class: 'topbar-title' }, ed(`🛂 ${player.name}'s Passport`, 'Progress')), h('div', { class: 'spacer' })),
     h(
       'div',
       { class: 'scroll passport' },

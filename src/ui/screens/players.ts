@@ -9,6 +9,7 @@ import { avatarBadge, button, iconButton, sheet } from '../components';
 import { h, onTap, replay } from '../dom';
 import { Mascot } from '../mascot';
 import { AVATARS } from '../../community/names';
+import { ed, grownUp } from '../../core/edition';
 
 export { AVATARS };
 export const COLORS = ['#ff5d8f', '#ffb703', '#33c6b8', '#4cc9f0', '#a06cd5', '#ff8a3d', '#7bd389', '#5b7cfa'];
@@ -29,8 +30,10 @@ export function playerSheet(existing: Player | null, onDone: (p: Player) => void
     'aria-label': 'Your name',
   }) as HTMLInputElement;
   input.value = existing?.name ?? '';
+  // The grown-up edition's picture is the first letter of the name, so it follows the typing.
+  if (grownUp()) input.addEventListener('input', () => renderPreview());
   const renderPreview = () => {
-    preview.replaceChildren(avatarBadge(avatar, color, 'lg'));
+    preview.replaceChildren(avatarBadge(avatar, color, 'lg', input.value));
   };
   const avatarGrid = h('div', { class: 'avatar-grid', role: 'radiogroup', 'aria-label': 'Pick a buddy' });
   for (const a of AVATARS) {
@@ -106,7 +109,7 @@ export function playersScreen(params: { add?: boolean }): Screen {
       const card = h(
         'div',
         { class: 'player-card', style: { '--pc': p.color } as Partial<CSSStyleDeclaration> },
-        avatarBadge(p.avatar, p.color, 'lg'),
+        avatarBadge(p.avatar, p.color, 'lg', p.name),
         h('div', { class: 'player-name' }, p.name),
         h('div', { class: 'player-meta' }, `🛂 ${stamps}/${total}`),
       );
@@ -124,7 +127,7 @@ export function playersScreen(params: { add?: boolean }): Screen {
       card.appendChild(edit);
       list.appendChild(card);
     }
-    const add = h('div', { class: 'player-card add', role: 'button', 'aria-label': 'Add a new explorer', tabIndex: 0 }, h('div', { class: 'add-plus' }, '+'), h('div', { class: 'player-name' }, 'New explorer'));
+    const add = h('div', { class: 'player-card add', role: 'button', 'aria-label': ed('Add a new explorer', 'Add a player'), tabIndex: 0 }, h('div', { class: 'add-plus' }, '+'), h('div', { class: 'player-name' }, 'New explorer'));
     onTap(add, () => {
       sfx.tap();
       void narrator.say(phrase('newPlayer'));

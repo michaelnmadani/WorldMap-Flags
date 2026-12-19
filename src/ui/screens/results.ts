@@ -11,6 +11,7 @@ import { button, flagImg } from '../components';
 import { formatNumber, h, wait } from '../dom';
 import { confetti } from '../effects';
 import { Mascot } from '../mascot';
+import { awardIcon } from '../art';
 
 export function resultsScreen(params: {
   summary: GameSummary & { newStamps: number };
@@ -117,7 +118,7 @@ export function resultsScreen(params: {
         }
         for (const id of summary.newStickers) {
           const st = sticker(id);
-          if (st) stickerRow.appendChild(h('div', { class: 'sticker earned', style: { '--st': st.color } as Partial<CSSStyleDeclaration> }, h('span', { class: 'sticker-emoji' }, st.emoji), h('span', { class: 'sticker-name' }, st.name)));
+          if (st) stickerRow.appendChild(h('div', { class: 'sticker earned', style: { '--st': st.color } as Partial<CSSStyleDeclaration> }, h('span', { class: 'sticker-emoji' }, awardIcon(st.emoji)), h('span', { class: 'sticker-name' }, st.name)));
         }
         return;
       }
@@ -184,7 +185,7 @@ export function resultsScreen(params: {
             h(
               'div',
               { class: 'sticker earned pop-in', style: { '--st': st.color } as Partial<CSSStyleDeclaration> },
-              h('span', { class: 'sticker-emoji' }, st.emoji),
+              h('span', { class: 'sticker-emoji' }, awardIcon(st.emoji)),
               h('span', { class: 'sticker-name' }, st.name),
             ),
           );

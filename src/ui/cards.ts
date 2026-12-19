@@ -9,6 +9,7 @@ import { h } from './dom';
 import { Globe } from './globe';
 import { continentEmoji } from './screens/game';
 import { shapeOf, worldIfLoaded } from './world';
+import { tx } from '../core/edition';
 
 export function entityInfo(e: Entity, opts: { stamped?: boolean; globe?: boolean } = {}): { el: HTMLElement; destroy: () => void } {
   let globe: Globe | null = null;
@@ -21,7 +22,7 @@ export function entityInfo(e: Entity, opts: { stamped?: boolean; globe?: boolean
   const speak = iconButton(ICONS.speaker, `Hear about ${e.name}`, () => void narrator.say([lines.intro, factLine(e, fact.index, fact.text)]), 'speak-btn');
   const another = button('Another fact', () => {
     fact = nextFact(e);
-    factText.textContent = fact.text;
+    factText.textContent = tx(fact.text);
     showCount();
     void narrator.say(factLine(e, fact.index, fact.text));
   }, { class: 'btn-small btn-ghost another-fact', icon: '🎲' });

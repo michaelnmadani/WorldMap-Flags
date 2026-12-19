@@ -79,7 +79,7 @@ export function communityScreen(): Screen {
     if (!signIn) {
       me.append(h('span', { class: 'community-ask' }, 'This is the world board. To put your scores on it, play in the Globe Hopper app for iPhone and Android.'));
     } else if (player.cloud) {
-      me.append(avatarBadge(player.avatar, player.color, 'sm'), h('span', null, 'You are ', h('b', null, nickname(player.cloud))));
+      me.append(avatarBadge(player.avatar, player.color, 'sm', player.name), h('span', null, 'You are ', h('b', null, nickname(player.cloud))));
     } else {
       me.append(
         h('span', { class: 'community-ask' }, 'Your scores are not on the world board yet. Ask a grown-up to switch it on.'),
@@ -127,7 +127,7 @@ export function communityScreen(): Screen {
           // Rows slide in one after another (the first dozen; the rest are below the fold).
           { class: `score-row ${r.explorer_id === player.cloud?.explorerId ? 'mine' : ''}`, style: { '--i': String(Math.min(i, 12)) } as Partial<CSSStyleDeclaration> },
           h('span', { class: 'score-rank' }, ['🥇', '🥈', '🥉'][r.place - 1] ?? String(r.place)),
-          avatarBadge(r.avatar, r.color, 'sm'),
+          avatarBadge(r.avatar, r.color, 'sm', r.nickname),
           h('div', { class: 'score-who' }, h('div', { class: 'score-name' }, r.nickname), h('div', { class: 'score-extra' }, new Date(r.played_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))),
           h('div', { class: 'score-right' }, h('div', { class: 'score-points' }, formatNumber(r.score)), stars(r.stars)),
         ),
@@ -290,7 +290,7 @@ function grownupsSheet(player: Player, changed: () => void): void {
       return h(
         'div',
         { class: `family-row ${p.id === player.id ? 'me' : ''}` },
-        avatarBadge(p.avatar, p.color, 'sm'),
+        avatarBadge(p.avatar, p.color, 'sm', p.name),
         h('div', { class: 'family-who' }, h('b', null, p.name), status),
         h('div', { class: 'family-actions' }, ...actions),
       );

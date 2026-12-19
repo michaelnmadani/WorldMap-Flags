@@ -168,3 +168,20 @@ Connect.
   goes up by itself.
 - **iPad:** set `TARGETED_DEVICE_FAMILY` to `"1,2"` in the Xcode project, check the layout on an iPad
   and add 13" iPad screenshots.
+
+## The grown-up edition ("Atlas") as a second app
+
+The grown-up edition (README, "Two editions") can be shipped as its own app from the same code. It needs its own
+copy of steps 2 to 8:
+
+- **App**: a new app record with bundle ID `com.mikemadaniai.globehopper.atlas`, named for example
+  "Globe Hopper Atlas". Category: Education or Trivia. Not "Made for Kids".
+- **Explorer Pass**: a new non-consumable with product ID `atlas_explorer_pass` (same price and Family Sharing).
+  A pass bought in Globe Hopper does not carry over; Apple does not let two apps share one product.
+- **Build**: `npm run ios:sync:atlas`, then archive in Xcode as usual. The TestFlight workflow uploads the kids'
+  app only; it needs a second run with `VITE_EDITION=grownup` and the `scripts/ios-edition.mjs` step.
+- **Icon and launch picture**: `store/atlas/` (placeholders: a line globe on dark blue).
+- **Screenshots and listing text**: not made yet.
+- **Scoreboards**: the two apps keep separate saves on a phone until the save is moved to an App Group
+  (see the README). On the website the two editions already share everything.
+

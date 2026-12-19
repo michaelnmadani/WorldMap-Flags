@@ -59,6 +59,8 @@ export default defineConfig({
   base: './',
   plugins: [serviceWorker()],
   build: {
+    // Two pages, one game: index.html is the kids' edition, atlas.html the grown-up one.
+    rollupOptions: { input: { main: 'index.html', atlas: 'atlas.html' } },
     target: 'es2020',
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 1500,

@@ -14,6 +14,7 @@ import { avatarBadge, iconButton } from '../components';
 import { formatNumber, h, onTap } from '../dom';
 import { Mascot } from '../mascot';
 import { nickname } from '../../community/names';
+import { ed } from '../../core/edition';
 
 export const MODES: { mode: Mode; icon: string; title: string; sub: string; color: string }[] = [
   { mode: 'map', icon: '🌍', title: 'Map Quiz', sub: 'Which country is glowing?', color: '#0f9a8b' },
@@ -21,6 +22,9 @@ export const MODES: { mode: Mode; icon: string; title: string; sub: string; colo
   { mode: 'finder', icon: '🔍', title: 'Flag Finder', sub: 'Tap the right flag!', color: '#e8590c' },
   { mode: 'mix', icon: '🎲', title: 'Mix It Up', sub: 'A bit of everything!', color: '#a06cd5' },
 ];
+
+/** The grown-up edition says what each game asks, rather than asking it. */
+const GROWN_SUB: Partial<Record<Mode, string>> = { map: 'Name the highlighted country', flag: 'Name the country from its flag' };
 
 export function homeScreen(params: { greet?: boolean }): Screen {
   const player = store.player;
@@ -40,7 +44,7 @@ export function homeScreen(params: { greet?: boolean }): Screen {
     soundBtn.querySelector('.btn-icon')!.innerHTML = on ? ICONS.speaker : ICONS.mute;
   });
 
-  const who = h('button', { class: 'player-chip', type: 'button', 'aria-label': 'Change player' }, avatarBadge(player.avatar, player.color, 'sm'), h('span', null, player.name));
+  const who = h('button', { class: 'player-chip', type: 'button', 'aria-label': 'Change player' }, avatarBadge(player.avatar, player.color, 'sm', player.name), h('span', null, player.name));
   onTap(who, () => {
     sfx.back();
     app.go('players');
@@ -54,7 +58,7 @@ export function homeScreen(params: { greet?: boolean }): Screen {
       { class: 'mode-tile', type: 'button', style: { '--tile': m.color } as Partial<CSSStyleDeclaration> },
       h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, m.icon),
       h('span', { class: 'mode-title' }, m.title),
-      h('span', { class: 'mode-sub' }, m.sub),
+      h('span', { class: 'mode-sub' }, ed(m.sub, GROWN_SUB[m.mode] ?? m.sub)),
       best > 0 ? h('span', { class: 'mode-best' }, `⭐ Best ${formatNumber(best)}`) : null,
     );
     onTap(t, () => {
@@ -106,7 +110,7 @@ export function homeScreen(params: { greet?: boolean }): Screen {
       'div',
       { class: 'home-hero' },
       mascot.el,
-      h('div', { class: 'home-hello' }, h('h1', { class: 'title' }, `Hi, ${player.name}!`), h('p', { class: 'subtitle' }, 'Where shall we fly today?')),
+      h('div', { class: 'home-hello' }, h('h1', { class: 'title' }, ed(`Hi, ${player.name}!`, `Welcome, ${player.name}`)), h('p', { class: 'subtitle' }, 'Where shall we fly today?')),
     ),
     tiles,
     h(
