@@ -140,7 +140,13 @@ export const GROWNUP_TEXT: Record<string, string> = {
   '✨ Updated to the newest version!': 'Updated to the latest version',
 };
 
-/** Applied, in order, to any line that has no entry above. */
+/** Calm punctuation: "That's France!" becomes "That's France." The only change made to facts and names. */
+export const GROWNUP_CALM: [RegExp, string][] = [[/!+(?=["”’')\]]*(\s|$))/g, '.']];
+
+/**
+ * Applied, in order, to any line of the app's own wording that has no entry above.
+ * Never to a country's facts: there "explorers" really are explorers, and "long ago" means long ago.
+ */
 export const GROWNUP_RULES: [RegExp, string][] = [
   [/Poppy[’']s voice/g, 'the narration'],
   [/\bPoppy\b/g, 'the narrator'],
@@ -154,6 +160,5 @@ export const GROWNUP_RULES: [RegExp, string][] = [
   [/\bexplorers\b/g, 'players'],
   [/\bexplorer\b/g, 'player'],
   [/\blong ago\b/g, 'history'],
-  // Calm punctuation: "That's France!" becomes "That's France."
-  [/!+(?=["”’')\]]*(\s|$))/g, '.'],
+  ...GROWNUP_CALM,
 ];

@@ -270,7 +270,7 @@ There are two editions of the game, built from the same code:
 | --- | --- | --- |
 | Name | Globe Hopper | Globe Hopper Atlas ("Atlas" on the home screen; a working title, set in `src/core/edition.ts`) |
 | Website | `index.html` | `atlas.html` |
-| Look | Sky, clouds, Poppy the balloon, chunky colourful buttons, confetti | Paper background, flat cards, a serif for headings, line icons, no mascot, no confetti |
+| Look | Sky, clouds, Poppy the balloon, chunky colourful buttons, confetti | Deep-blue space with stars and a large Earth turning slowly behind the screens; dark see-through panels, a serif for headings, line icons, no mascot, no confetti |
 | Words | "Let's fly!", "Balloon-tastic!" | "Start", "Correct" |
 | Sound | Music and Poppy's voice on | Starts quiet: no music, narration off (both can be switched on) |
 | A player's picture | An animal | The first letter of their name |
@@ -294,6 +294,10 @@ Where the grown-up edition lives:
 - `src/edition/grownupIcons.ts`: the line icons.
 - `src/styles/grownup.css`: the whole theme, scoped to `html.edition-grownup`, so the kids' edition is untouched.
 - `src/ui/globe.ts` (`LOOKS`): the globe's colours for each edition.
+- `src/ui/backdrop.ts`: the stars and the turning Earth. The map is painted once and wrapped round a ball by the
+  graphics chip (WebGL), so turning it costs the phone almost nothing; without WebGL a still Earth is shown.
+  It turns once in three minutes, stands still when *Reduce motion* is on, and steps aside
+  (and stops drawing) while a game or Explore shows its own globe.
 
 **As a second iPhone app.** `npm run ios:sync:atlas` builds the grown-up edition and gives the Xcode project its
 own name ("Atlas"), bundle ID (`com.mikemadaniai.globehopper.atlas`), icon and launch picture

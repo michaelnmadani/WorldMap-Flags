@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { BRANDS, ed, edition, grownUp, resetEdition, tx } from '../../src/core/edition';
+import { BRANDS, calm, ed, edition, grownUp, resetEdition, tx } from '../../src/core/edition';
 import { defaultGrownupSettings, defaultSettings, store } from '../../src/core/store';
 import { GROWNUP_RULES, GROWNUP_TEXT } from '../../src/edition/grownupText';
 import { LINE_ICONS } from '../../src/edition/grownupIcons';
@@ -74,6 +74,17 @@ describe('two editions of one game', () => {
     }
     // the rules never loop or grow a line without end
     for (const [from] of GROWNUP_RULES) expect(from.flags).toContain('g');
+  });
+
+  it('leaves a country\'s facts as written: only the exclamation marks are calmed', () => {
+    as('grownup');
+    const fact = 'Famous explorers set sail from here long ago, and its stamps are collected all over the world!';
+    expect(calm(fact)).toBe('Famous explorers set sail from here long ago, and its stamps are collected all over the world.');
+    // The app's own wording is still reworded...
+    expect(tx('Poppy reads fun facts aloud!')).toBe('the narrator reads facts aloud.');
+    // ...and the kids' edition changes nothing at all.
+    as('kids');
+    expect(calm(fact)).toBe(fact);
   });
 
   it('has a plain icon for every picture on the main screens', () => {

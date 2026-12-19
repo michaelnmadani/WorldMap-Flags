@@ -6,10 +6,11 @@ import { edition, grownUp } from '../core/edition';
 
 export type Palette = 'quiz' | 'explore';
 
-/** How the globe is painted. The grown-up edition is a quiet paper atlas; the kids' one is a toy globe. */
+/** How the globe is painted. The kids' edition is a toy globe; the grown-up one is the Earth seen from space. */
 const LOOKS = {
   kids: {
     glow: '140, 210, 255',
+    glowAlpha: 0.55,
     ocean: ['#62c8ff', '#2f8fe6', '#1f68c4', '#174a9c'],
     graticule: 'rgba(255,255,255,0.13)',
     shallows: ['rgba(160, 228, 255, 0.28)', 'rgba(190, 238, 255, 0.35)'],
@@ -25,28 +26,30 @@ const LOOKS = {
     clouds: true,
   },
   grownup: {
-    glow: '120, 140, 160',
-    ocean: ['#eef3f6', '#dfe8ee', '#cfdce5', '#bccdd9'],
-    graticule: 'rgba(60,90,115,0.16)',
-    shallows: ['rgba(255, 255, 255, 0.35)', 'rgba(255, 255, 255, 0.3)'],
-    ice: '#f6f5f1',
-    ink: { explore: '72, 68, 58', quiz: '72, 68, 58' },
-    inkAlpha: [0.55, 0.6],
-    lineScale: 0.7,
-    highlight: '#1f4e79',
-    glowBlur: 0.35,
-    shade: ['rgba(255,255,255,0.16)', 'rgba(20,40,60,0.2)'],
-    gloss: 0,
-    rim: 'rgba(90,110,128,0.55)',
+    glow: '110, 170, 255',
+    glowAlpha: 0.3,
+    ocean: ['#4a9be6', '#2a72c6', '#1a509c', '#0f3470'],
+    graticule: 'rgba(255,255,255,0.1)',
+    shallows: ['rgba(130, 195, 255, 0.2)', 'rgba(160, 210, 255, 0.24)'],
+    ice: '#e6eef6',
+    ink: { explore: '16, 30, 58', quiz: '16, 30, 58' },
+    inkAlpha: [0.5, 0.72],
+    lineScale: 0.75,
+    highlight: '#ff7a2f',
+    glowBlur: 0.6,
+    shade: ['rgba(255,255,255,0.14)', 'rgba(2,8,30,0.42)'],
+    gloss: 0.08,
+    rim: 'rgba(160,205,255,0.6)',
     clouds: false,
   },
 } as const;
 const look = () => LOOKS[edition()];
 /** Screens ask for the kids' bright colours by name; the grown-up edition answers with its own. */
-const GROWN_TINT: Record<string, string> = { '#ff3b6b': '#1f4e79', '#22c55e': '#2e7d4f', '#ef4444': '#b3392f', '#ffb703': '#b7791f' };
+const GROWN_TINT: Record<string, string> = { '#ff3b6b': '#ff7a2f', '#22c55e': '#2fd673', '#ffb703': '#ffd166' };
 const tint = (c: string) => (grownUp() ? GROWN_TINT[c] ?? c : c);
 
-const GROWNUP_LAND = ['#e6dfcc', '#d9d5c0', '#ece3cd', '#d5dac6', '#e8d9c6', '#dedbcf'];
+/** Muted greens and sands: countries stay easy to tell apart on a blue ocean without looking like a toy. */
+const GROWNUP_LAND = ['#8fb57c', '#c4bd8c', '#a6c492', '#d3c8a0', '#7fab8e', '#b3b184'];
 
 const PALETTES: Record<Palette, string[]> = {
   explore: ['#9bd394', '#f3da7a', '#f1b07c', '#c0e3a0', '#f3b5c2', '#cbbbe0'],
@@ -556,7 +559,7 @@ export class Globe {
     // Atmosphere glow
     const glow = ctx.createRadialGradient(cx, cy, r * 0.95, cx, cy, r * 1.12);
     const L = look();
-    glow.addColorStop(0, `rgba(${L.glow}, 0.55)`);
+    glow.addColorStop(0, `rgba(${L.glow}, ${L.glowAlpha})`);
     glow.addColorStop(1, `rgba(${L.glow}, 0)`);
     ctx.fillStyle = glow;
     ctx.beginPath();

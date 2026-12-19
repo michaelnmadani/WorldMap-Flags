@@ -6,7 +6,7 @@
 //   - the page says so (atlas.html carries data-edition="grownup"), or
 //   - the app was built as one (VITE_EDITION=grownup, for a separate iPhone or Android app), or
 //   - a browser test asks for it (window.__GH_EDITION__).
-import { GROWNUP_RULES, GROWNUP_TEXT } from '../edition/grownupText';
+import { GROWNUP_CALM, GROWNUP_RULES, GROWNUP_TEXT } from '../edition/grownupText';
 
 export type Edition = 'kids' | 'grownup';
 
@@ -59,4 +59,15 @@ export function tx(text: string): string {
   let out = core;
   for (const [from, to] of GROWNUP_RULES) out = out.replace(from, to);
   return lead + out + trail;
+}
+
+/**
+ * A country's fact or name for the screen: written as data, not as the app's own wording, so the
+ * grown-up edition only calms its punctuation and never swaps its words.
+ */
+export function calm(text: string): string {
+  if (!grownUp() || !text) return text;
+  let out = text;
+  for (const [from, to] of GROWNUP_CALM) out = out.replace(from, to);
+  return out;
 }

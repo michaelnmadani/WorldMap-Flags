@@ -1,58 +1,160 @@
-/* The grown-up edition: the same screens as Globe Hopper, restyled as a quiet paper atlas.
+/* The grown-up edition: the same screens as Globe Hopper, set in space.
+   Behind everything is a deep-blue sky of stars and the Earth, turning slowly (src/ui/backdrop.ts).
+   The screens sit on it as dark, see-through panels with light text.
    Everything here is scoped to html.edition-grownup, so the kids' edition is untouched.
    Flat surfaces, hairline borders, one accent colour, a serif for headings, no bounce. */
 html.edition-grownup {
-  --paper: #f5f3ee;
-  --ink: #16202e;
-  --ink-soft: #5d6878;
-  --accent: #1f4e79;
-  --accent-deep: #173b5c;
-  --accent-soft: #e4ecf3;
-  --sky-1: #f5f3ee;
-  --sky-2: #f5f3ee;
-  --sky-3: #f5f3ee;
-  --card: #ffffff;
-  --card-2: #f7f6f2;
-  --line: #e1ddd3;
-  --pink: #1f4e79;
-  --yellow: #b7791f;
-  --teal: #2f6f62;
-  --blue: #1f4e79;
-  --purple: #5b4a8a;
-  --green: #2e7d4f;
-  --red: #b3392f;
-  --gold: #b7791f;
-  --shadow: 0 1px 2px rgba(22, 32, 46, 0.06);
+  --space-1: #06113c;
+  --space-2: #0b1f62;
+  --space-3: #173a98;
+  --paper: #06113c;
+  --ink: #eef3ff;
+  --ink-soft: #b3c0e0;
+  /* The accent as text or an icon on a dark panel, and as a filled button under white text. */
+  --accent: #86bdff;
+  --accent-fill: #2f6de0;
+  --accent-deep: #2459bd;
+  --accent-soft: rgba(134, 189, 255, 0.16);
+  --sky-1: #06113c;
+  --sky-2: #06113c;
+  --sky-3: #06113c;
+  /* Panels let the Earth show through; sheets and pop-ups that cover a screen are solid. */
+  --card: rgba(9, 20, 62, 0.74);
+  --card-2: rgba(255, 255, 255, 0.07);
+  --card-solid: #0c1c56;
+  --line: rgba(160, 190, 255, 0.24);
+  --pink: #86bdff;
+  --yellow: #f2b84b;
+  --teal: #56c7b3;
+  --blue: #86bdff;
+  --purple: #b0a2f2;
+  --green: #4fd391;
+  --red: #ff8478;
+  --red-fill: #c4392f;
+  --gold: #f2b84b;
+  --shadow: 0 1px 2px rgba(0, 4, 20, 0.35);
   --radius: 10px;
   --r-xs: 6px;
   --r-sm: 8px;
   --r-md: 10px;
   --r-lg: 12px;
-  --pink-fill: #1f4e79;
-  --pink-edge: #173b5c;
+  --pink-fill: #2f6de0;
+  --pink-edge: #2459bd;
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
   --font-fun: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-serif: 'Source Serif 4', 'Iowan Old Style', Georgia, serif;
+  color-scheme: dark;
 }
 html.edition-grownup,
 html.edition-grownup body {
-  background: var(--paper);
+  background: var(--space-1);
 }
 html.edition-grownup #app {
-  background: var(--paper);
+  background: radial-gradient(120% 85% at 50% 32%, var(--space-3) 0%, var(--space-2) 42%, var(--space-1) 100%);
 }
 html.edition-grownup * {
   text-shadow: none !important;
   letter-spacing: normal;
 }
+/* Words that sit straight on the sky get a soft dark halo, so land passing behind never hides them. */
+html.edition-grownup :is(.title, .subtitle, .topbar-title, .logo span, .tagline, .splash-hint, .passport-section h2, .settings-section h2, .result-score, .results-title, .pass-title, .pass-tag, .pass-ask, .game-prompt, .setup-h, .players-head) {
+  text-shadow: 0 1px 2px rgba(2, 6, 24, 0.9), 0 0 16px rgba(2, 6, 24, 0.85) !important;
+}
 
-/* No sky, no clouds, no balloon guide. */
+/* ---- the sky: stars, and the Earth turning slowly behind the screens ---- */
+.space {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+html.edition-grownup .stage,
+html.edition-grownup .caption {
+  z-index: 1;
+}
+.space-stars,
+.space-twinkles,
+.space-scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.twinkle {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px 1px rgba(190, 215, 255, 0.8);
+  opacity: 0.15;
+  animation: twinkle 5s ease-in-out infinite;
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.95;
+  }
+}
+html.reduce-motion .twinkle {
+  animation: none;
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .twinkle {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+/* The Earth fills most of the sky: wider than a phone, nearly as tall as a wide window.
+   (The box is a little bigger than the planet, to hold the glow of its atmosphere.) */
+.space-earth {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: min(176vw, 112vh);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.9s ease, top 0.6s ease;
+}
+.space.earth-ready .space-earth {
+  opacity: 1;
+}
+.space.earth-away .space-earth {
+  opacity: 0;
+  transition-duration: 0.35s;
+}
+.space-earth canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* A veil over the Earth keeps the words in front of it easy to read. The title screen wears
+   the lightest one: dark at the top and bottom, where the name and the button are. */
+.space-scrim {
+  background: rgba(4, 11, 44, 0.5);
+  transition: background-color 0.5s ease;
+}
+#app[data-screen='splash'] .space-scrim {
+  background: linear-gradient(180deg, rgba(4, 11, 44, 0.78) 0%, rgba(4, 11, 44, 0.15) 34%, rgba(4, 11, 44, 0) 50%, rgba(4, 11, 44, 0.2) 70%, rgba(4, 11, 44, 0.8) 100%);
+}
+#app:is([data-screen='home'], [data-screen='players']) .space-scrim {
+  background: rgba(4, 11, 44, 0.36);
+}
+#app:is([data-screen='game'], [data-screen='explore']) .space-scrim {
+  background: rgba(4, 11, 44, 0);
+}
+
+/* No painted sky, no clouds, no balloon guide. */
 html.edition-grownup .sky,
 html.edition-grownup .poppy,
 html.edition-grownup .game-mascot,
 html.edition-grownup .balloons,
-html.edition-grownup .flag-shine {
+html.edition-grownup .flag-shine,
+html.edition-grownup .splash-globe {
   display: none !important;
 }
 
@@ -83,7 +185,7 @@ html.edition-grownup .setup-h,
 html.edition-grownup .results-title {
   font-family: var(--font-serif);
   font-weight: 600;
-  color: var(--ink);
+  color: #fff;
 }
 html.edition-grownup .title {
   font-size: 1.7rem;
@@ -91,7 +193,7 @@ html.edition-grownup .title {
 }
 html.edition-grownup .subtitle {
   font-weight: 500;
-  color: var(--ink-soft);
+  color: #d6dff5;
   opacity: 1;
 }
 
@@ -116,19 +218,19 @@ html.edition-grownup .btn:active {
 }
 html.edition-grownup .btn-primary,
 html.edition-grownup .btn-secondary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
   color: #fff;
   box-shadow: none;
 }
 html.edition-grownup .btn-danger {
-  background: var(--red);
-  border-color: var(--red);
+  background: var(--red-fill);
+  border-color: var(--red-fill);
   color: #fff;
   box-shadow: none;
 }
 html.edition-grownup .btn-ghost {
-  background: transparent;
+  background: rgba(255, 255, 255, 0.06);
 }
 html.edition-grownup .btn-big {
   min-height: 54px;
@@ -144,13 +246,15 @@ html.edition-grownup .icon-btn svg {
   stroke-width: 2;
 }
 
-/* Every raised, chunky surface becomes a flat card with a hairline border. */
+/* Every raised, chunky surface becomes a flat, see-through panel with a hairline border. */
 html.edition-grownup {
   --edge-ink: transparent;
-  --drop: 0 1px 2px rgba(22, 32, 46, 0.06);
-  --card-shadow: 0 1px 2px rgba(22, 32, 46, 0.06);
+  --drop: 0 1px 2px rgba(0, 4, 20, 0.35);
+  --card-shadow: 0 1px 2px rgba(0, 4, 20, 0.35);
 }
-html.edition-grownup :is(.btn, .icon-btn, .player-chip, .mini-tile, .home-link, .lifeline, .card, .chip, .setup-toggle, .finder-stage, .stamp-tile, .sticker, .player-card, .banner) {
+html.edition-grownup :is(.btn, .icon-btn, .player-chip, .mini-tile, .home-link, .lifeline, .card, .chip, .setup-toggle, .finder-stage, .stamp-tile, .sticker, .player-card, .banner, .score, .timer-num, .review-item, .score-row, .passport-total, .explore-card, .empty, .club-head, .mic, .pin-chip, .colour-chart, .mini-globe) {
+  background: var(--card);
+  color: var(--ink);
   box-shadow: var(--shadow);
   border: 1px solid var(--line);
   border-radius: var(--r-md);
@@ -158,17 +262,24 @@ html.edition-grownup :is(.btn, .icon-btn, .player-chip, .mini-tile, .home-link, 
 html.edition-grownup :is(.btn, .icon-btn, .player-chip, .mini-tile, .home-link, .lifeline):is(.pressed, :active) {
   box-shadow: none;
   transform: none;
-  background: var(--card-2);
+  background: rgba(40, 60, 120, 0.85);
 }
-html.edition-grownup :is(.btn-primary, .btn-secondary, .btn-danger):is(.pressed, :active) {
+html.edition-grownup :is(.btn-primary, .btn-secondary) {
+  background: var(--accent-fill);
+  color: #fff;
+  box-shadow: none;
+  border-color: var(--accent-fill);
+}
+html.edition-grownup .btn-danger {
+  background: var(--red-fill);
+  color: #fff;
+  border-color: var(--red-fill);
+}
+html.edition-grownup :is(.btn-primary, .btn-secondary):is(.pressed, :active) {
   background: var(--accent-deep);
 }
 html.edition-grownup .btn-danger:is(.pressed, :active) {
-  background: #8f2b23;
-}
-html.edition-grownup :is(.btn-primary, .btn-secondary) {
-  box-shadow: none;
-  border-color: var(--accent);
+  background: #a02e25;
 }
 html.edition-grownup :is(.row-label, .fb-line, .fb-sub, .info-line, .mode-sub, .setup-note, .splash-hint, .finder-label, .finder-aka, .result-label, .mini-badge, .choice-sub, .seg-sub, .stamp-name, .pass-tag, .pass-ask, .pass-note, .info-aka, .fb-aka, .mode-best, .chip, .toast, .caption-text) {
   font-weight: 500;
@@ -179,8 +290,14 @@ html.edition-grownup :is(.row-sub, .sticker-desc, .fb-fact, .info-fact, .fb-neig
 html.edition-grownup :is(.row-label, .mode-title, .sticker-name, .fb-name, .info-name, .sheet-title, .home-link-text b, .pass-perk-text b, .pass-free h3, .player-name) {
   font-weight: 600;
 }
+html.edition-grownup .row {
+  border-bottom-color: rgba(160, 190, 255, 0.14);
+}
+html.edition-grownup .pin-chip {
+  background: var(--card-solid);
+}
 
-/* ---- title screen ---- */
+/* ---- title screen: the name over the top of the Earth, the button under it ---- */
 html.edition-grownup .logo {
   animation: none;
   font-size: clamp(3.2rem, 15vw, 4.6rem);
@@ -196,24 +313,34 @@ html.edition-grownup .logo-over {
   font-weight: 600;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--ink-soft);
+  color: #c9d6f5;
 }
 html.edition-grownup .logo-word {
-  color: var(--ink);
+  color: #fff;
   letter-spacing: -0.02em;
 }
 html.edition-grownup .tagline {
   background: none;
   font-weight: 400;
   font-size: 1rem;
-  color: var(--ink-soft);
+  color: #d6dff5;
   padding: 0;
 }
+html.edition-grownup .splash-hero {
+  height: min(52vh, 440px);
+  width: 100%;
+  aspect-ratio: auto;
+}
+html.edition-grownup .splash-hint {
+  color: #c9d6f5;
+  opacity: 1;
+}
 html.edition-grownup .btn-play {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-fill);
+  border-color: rgba(255, 255, 255, 0.28);
   color: #fff;
   min-width: 200px;
+  box-shadow: 0 8px 30px rgba(2, 8, 30, 0.55);
 }
 
 /* ---- players ---- */
@@ -222,8 +349,14 @@ html.edition-grownup .player-card {
   animation: none;
 }
 html.edition-grownup .player-card.add {
-  border: 1px dashed #bdb7a8;
-  background: transparent;
+  border: 1px dashed rgba(190, 212, 255, 0.5);
+  background: rgba(11, 21, 56, 0.55);
+}
+html.edition-grownup .add-plus {
+  background: var(--accent-soft);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  color: var(--accent);
 }
 html.edition-grownup .avatar-initial {
   font-family: var(--font-body);
@@ -244,10 +377,14 @@ html.edition-grownup h3:has(+ .avatar-grid) {
   display: none;
 }
 html.edition-grownup .name-input {
-  border: 1px solid #bdb7a8;
-  background: #fff;
+  border: 1px solid rgba(190, 212, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink);
   font-family: var(--font-body);
   font-weight: 500;
+}
+html.edition-grownup .name-input::placeholder {
+  color: #93a2c8;
 }
 html.edition-grownup .name-input:focus {
   border-color: var(--accent);
@@ -255,6 +392,7 @@ html.edition-grownup .name-input:focus {
 }
 html.edition-grownup .color-pick {
   border-width: 3px;
+  border-color: rgba(255, 255, 255, 0.25);
 }
 html.edition-grownup .player-chip {
   border-radius: 999px;
@@ -274,7 +412,7 @@ html.edition-grownup .mode-tile::after {
   display: none;
 }
 html.edition-grownup .mode-tile.pressed {
-  background: var(--card-2);
+  background: rgba(40, 60, 120, 0.85);
   box-shadow: none;
   transform: none;
 }
@@ -288,7 +426,7 @@ html.edition-grownup .mode-tile .mode-sub {
 }
 html.edition-grownup .mode-best {
   background: var(--accent-soft);
-  color: var(--accent-deep);
+  color: #cfe3ff;
 }
 html.edition-grownup .mode-tile.locked {
   opacity: 0.6;
@@ -302,44 +440,43 @@ html.edition-grownup .mini-badge {
 }
 
 /* ---- pickers ---- */
-html.edition-grownup .seg {
-  background: #ebe8e0;
-  border-radius: var(--r-md);
-}
+html.edition-grownup .seg,
 html.edition-grownup .row.column .seg {
-  background: #ebe8e0;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: var(--r-md);
 }
 html.edition-grownup .seg-btn {
   font-weight: 500;
   border-radius: var(--r-sm);
+  color: var(--ink);
 }
 html.edition-grownup .seg-btn.on {
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgba(22, 32, 46, 0.16);
+  background: var(--accent-fill);
+  color: #fff;
+  box-shadow: none;
 }
 html.edition-grownup .seg-btn.on .seg-label {
-  color: var(--accent-deep);
+  color: #fff;
   font-weight: 600;
 }
 html.edition-grownup .seg-btn.on .seg-sub {
-  color: var(--ink-soft);
+  color: #dbe7ff;
 }
 /* Text-only choices: the little pictures on Easy, Medium and Hard are for the kids' edition. */
 html.edition-grownup .seg-btn .seg-icon {
   display: none;
 }
 html.edition-grownup .toggle-input:checked + .toggle-track {
-  background: var(--accent);
+  background: var(--accent-fill);
 }
 html.edition-grownup .toggle-track {
-  background: #cfcabd;
+  background: rgba(255, 255, 255, 0.2);
 }
 
 /* ---- playing ---- */
 html.edition-grownup .progress-track,
 html.edition-grownup .timer-bar {
-  background: #e3dfd5;
+  background: rgba(255, 255, 255, 0.14);
   box-shadow: none;
 }
 html.edition-grownup .progress-fill,
@@ -352,9 +489,13 @@ html.edition-grownup .timer-bar.warn .timer-fill {
 html.edition-grownup .timer-bar.danger .timer-fill {
   background: var(--red);
 }
+html.edition-grownup .timer-num.clock.danger {
+  background: var(--red-fill);
+  color: #fff;
+}
 html.edition-grownup .streak {
   background: var(--accent-soft);
-  color: var(--accent-deep);
+  color: #cfe3ff;
   font-weight: 600;
   animation: none !important;
 }
@@ -365,19 +506,31 @@ html.edition-grownup .game-prompt {
   font-family: var(--font-serif);
   font-size: 1.2rem;
   font-weight: 600;
+  color: #fff;
 }
+html.edition-grownup .hint-text {
+  background: rgba(242, 184, 75, 0.14);
+  border: 1px dashed rgba(242, 184, 75, 0.6);
+  color: #ffe6b3;
+}
+/* A flag keeps its white card: its own colours must not be tinted by what is behind it. */
 html.edition-grownup .flag-card {
-  box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgba(22, 32, 46, 0.12);
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), 0 10px 30px rgba(0, 4, 20, 0.6);
   border-radius: 4px;
 }
 html.edition-grownup .finder-name {
   font-family: var(--font-serif);
-  color: var(--ink);
+  color: #fff;
 }
-html.edition-grownup .game-stage .globe-slot .globe {
+html.edition-grownup .game-stage .globe-slot .globe,
+html.edition-grownup .mini-globe {
   background: none;
 }
-/* Answers are plain cards. The colour bar on the left is what "say a colour" refers to. */
+html.edition-grownup .mini-globe {
+  background: var(--card-solid);
+}
+/* Answers are plain panels. The colour bar on the left is what "say a colour" refers to. */
 html.edition-grownup .choice {
   background: var(--card);
   color: var(--ink);
@@ -390,39 +543,39 @@ html.edition-grownup .choice {
   transition: background-color 0.15s, border-color 0.15s, opacity 0.3s;
 }
 html.edition-grownup .choice.c0 {
-  --bar: #c2410c;
+  --bar: #ef5d4a;
 }
 html.edition-grownup .choice.c1 {
-  --bar: #d4a017;
+  --bar: #f2c94c;
 }
 html.edition-grownup .choice.c2 {
-  --bar: #2e7d4f;
+  --bar: #4fd391;
 }
 html.edition-grownup .choice.c3 {
-  --bar: #1f4e79;
+  --bar: #5b9bff;
 }
 html.edition-grownup .choice.pressed {
-  background: var(--card-2);
+  background: rgba(40, 60, 120, 0.85);
   transform: none;
   box-shadow: inset 5px 0 0 var(--bar, var(--line));
 }
 html.edition-grownup .choice.correct {
-  background: #e3f1e8 !important;
+  background: #12492f !important;
   border-color: var(--green);
-  color: #174a2c !important;
+  color: #d9fbe8 !important;
   box-shadow: inset 5px 0 0 var(--green) !important;
   animation: none;
 }
 html.edition-grownup .choice.wrong {
-  background: #f8e4e1 !important;
+  background: #5a1f1a !important;
   border-color: var(--red);
-  color: #7a231c !important;
+  color: #ffe1dd !important;
   box-shadow: inset 5px 0 0 var(--red) !important;
 }
 html.edition-grownup .choice-say,
 html.edition-grownup .choice.c1 .choice-say {
-  background: #ebe8e0;
-  color: var(--ink-soft);
+  background: rgba(255, 255, 255, 0.12);
+  color: #d6dff5;
   font-weight: 600;
 }
 html.edition-grownup .choice-key {
@@ -432,15 +585,21 @@ html.edition-grownup .flag-choice {
   box-shadow: inset 0 -4px 0 var(--bar, var(--line)), var(--shadow);
 }
 html.edition-grownup .flag-choice .flag {
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3);
   border-radius: 3px;
+}
+html.edition-grownup .mic.heard {
+  background: #12492f;
+  color: #d9fbe8;
 }
 
 /* ---- after an answer ---- */
 html.edition-grownup .feedback {
+  background: var(--card-solid);
+  color: var(--ink);
   border-top: 3px solid var(--green);
   border-radius: var(--r-lg) var(--r-lg) 0 0;
-  box-shadow: 0 -8px 30px rgba(22, 32, 46, 0.16);
+  box-shadow: 0 -8px 30px rgba(0, 4, 20, 0.6);
 }
 html.edition-grownup .feedback.bad {
   border-top-color: var(--red);
@@ -457,7 +616,7 @@ html.edition-grownup .feedback.bad .fb-title {
 }
 html.edition-grownup .fb-points {
   background: var(--accent-soft);
-  color: var(--accent-deep);
+  color: #cfe3ff;
   font-weight: 600;
   animation: none;
 }
@@ -465,6 +624,7 @@ html.edition-grownup .fb-fact,
 html.edition-grownup .info-fact {
   background: var(--card-2);
   border: 1px solid var(--line);
+  color: var(--ink);
   line-height: 1.45;
 }
 html.edition-grownup .fb-stamp,
@@ -480,24 +640,26 @@ html.edition-grownup .fb-picked {
   color: var(--red);
 }
 html.edition-grownup .fb-mark {
-  background: var(--red);
+  background: var(--red-fill);
 }
 html.edition-grownup .feedback .btn-next {
   box-shadow: none;
 }
 html.edition-grownup .info-globe {
-  background: var(--card-2);
+  background: radial-gradient(circle at 50% 40%, #16307a, #0a1845);
 }
 
 /* ---- results, scores, progress, awards ---- */
 html.edition-grownup .result-score {
-  color: var(--ink);
+  color: #fff;
   font-family: var(--font-serif);
 }
-html.edition-grownup .stars .star {
-  color: #d5d0c3;
+html.edition-grownup .stars .star,
+html.edition-grownup .big-star {
+  color: rgba(255, 255, 255, 0.24);
 }
-html.edition-grownup .stars .star.on {
+html.edition-grownup .stars .star.on,
+html.edition-grownup .big-star.on {
   color: var(--gold);
 }
 html.edition-grownup .chip {
@@ -506,18 +668,25 @@ html.edition-grownup .chip {
 }
 html.edition-grownup .banner,
 html.edition-grownup .banner.gold {
-  background: #f6ecd6;
-  border-color: #e3cf9c;
-  color: #6b4a0e;
+  background: #3b2f12;
+  border-color: rgba(242, 184, 75, 0.55);
+  color: #ffe6b3;
   font-weight: 600;
   animation: none;
+}
+html.edition-grownup .stamp-tile {
+  background: rgba(11, 21, 56, 0.6);
+}
+html.edition-grownup .stamp-tile.stamped {
+  background: var(--card);
 }
 html.edition-grownup .stamp-mark {
   border: 2px solid var(--green);
   color: var(--green);
+  background: rgba(8, 16, 44, 0.85);
 }
 html.edition-grownup .sticker {
-  background: transparent;
+  background: rgba(11, 21, 56, 0.55);
   box-shadow: none;
   border-style: dashed;
 }
@@ -527,25 +696,32 @@ html.edition-grownup .sticker.earned {
 }
 html.edition-grownup .sticker-emoji {
   background: transparent;
-  border: 1px dashed #c9c3b4;
-  color: #aaa392;
+  border: 1px dashed rgba(190, 212, 255, 0.4);
+  color: #8e9cc2;
 }
 html.edition-grownup .sticker.earned .sticker-emoji {
   background: var(--accent-soft);
   border: 1px solid transparent;
   box-shadow: none;
-  color: var(--accent-deep);
+  color: #cfe3ff;
 }
 html.edition-grownup .sticker.wiggle {
   animation: none;
 }
 html.edition-grownup .score-row.mine {
-  background: var(--accent-soft);
+  background: rgba(47, 109, 224, 0.42);
+}
+html.edition-grownup .family-row {
+  background: rgba(255, 255, 255, 0.06);
+}
+html.edition-grownup .club-code {
+  background: #3b2f12;
+  color: #ffe6b3;
 }
 
 /* ---- Explorer Pass, challenges ---- */
 html.edition-grownup .pass-title {
-  color: var(--ink);
+  color: #fff;
   font-family: var(--font-serif);
 }
 html.edition-grownup .pass-note {
@@ -554,27 +730,43 @@ html.edition-grownup .pass-note {
 html.edition-grownup .pass-perk .art-line {
   color: var(--accent);
 }
-
-/* ---- captions, toasts, sheets ---- */
-html.edition-grownup .caption-text {
-  background: var(--ink);
-  color: #fff;
-  border-radius: var(--r-md);
-  box-shadow: 0 6px 20px rgba(22, 32, 46, 0.22);
+html.edition-grownup .app-only {
+  border: 1px dashed rgba(190, 212, 255, 0.5);
 }
+
+/* ---- captions, toasts, sheets, the update card ---- */
+html.edition-grownup .caption-text,
 html.edition-grownup .toast,
 html.edition-grownup .toast-gold {
-  background: var(--ink);
+  background: #f1f5ff;
+  color: #101c44;
   border-radius: var(--r-md);
+  box-shadow: 0 6px 24px rgba(0, 4, 20, 0.55);
 }
-html.edition-grownup .sheet {
+html.edition-grownup .sheet,
+html.edition-grownup .update-card {
+  background: var(--card-solid);
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: var(--r-lg) var(--r-lg) 0 0;
 }
+html.edition-grownup .update-card {
+  border-radius: var(--r-lg);
+}
+html.edition-grownup .update-bar {
+  background: rgba(255, 255, 255, 0.14);
+}
+html.edition-grownup .update-fill {
+  background: var(--accent);
+}
 html.edition-grownup .sheet-backdrop {
-  background: rgba(22, 32, 46, 0.4);
+  background: rgba(2, 6, 24, 0.62);
+}
+html.edition-grownup .update-gate.show {
+  background: rgba(2, 6, 24, 0.7);
 }
 html.edition-grownup #rotate {
-  background: var(--paper);
+  background: var(--space-1);
   color: var(--ink);
 }
 html.edition-grownup .edition-link {

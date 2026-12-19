@@ -6,7 +6,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 // VITE_EDITION=grownup builds the grown-up edition's app instead (see README "Two editions"
 // and scripts/ios-edition.mjs, which gives the Xcode project the same name and bundle ID).
 const grownup = process.env.VITE_EDITION === 'grownup';
-const background = grownup ? '#f5f3ee' : '#1b2a6b';
+const background = grownup ? '#06113c' : '#1b2a6b';
 
 const config: CapacitorConfig = {
   // The bundle ID is permanent once the app is on the App Store: change it here first if you want another.

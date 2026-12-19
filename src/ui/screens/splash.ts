@@ -46,6 +46,8 @@ export function splashScreen(): Screen {
     el,
     captions: 'none',
     enter() {
+      // The grown-up edition's title screen has the whole Earth behind it already (see backdrop.ts).
+      if (grownUp()) return;
       loadWorld()
         .then((world) => {
           if (!el.isConnected) return;

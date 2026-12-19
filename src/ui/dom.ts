@@ -1,4 +1,5 @@
 // Tiny DOM helpers (hyperscript style) so screens stay readable without a framework.
+import { calm } from '../core/edition';
 import { withArt } from './art';
 
 type Child = Node | string | number | false | null | undefined | Child[];
@@ -37,6 +38,14 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   }
   append(el, children);
   return el;
+}
+
+/**
+ * A country's fact, as a child for h(): shown as written. (A plain string child is treated as the
+ * app's own wording, which the grown-up edition rewords; a fact only has its punctuation calmed.)
+ */
+export function factText(text: string): Text {
+  return document.createTextNode(calm(text));
 }
 
 export function append(parent: Node, children: Child[]): void {

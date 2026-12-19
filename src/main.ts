@@ -19,6 +19,7 @@ import { brand, edition, grownUp } from './core/edition';
 import { store } from './core/store';
 import { loadExtraFacts } from './core/facts';
 import { app } from './ui/app';
+import { mountBackdrop } from './ui/backdrop';
 import { startUpdater } from './ui/updater';
 import { loadWorld } from './ui/world';
 import { splashScreen } from './ui/screens/splash';
@@ -55,6 +56,8 @@ function boot(): void {
   document.title = brand().name;
   const root = document.getElementById('app')!;
   app.mount(root);
+  // The grown-up edition plays in space: stars, and the Earth turning slowly behind the screens.
+  if (grownUp()) mountBackdrop(root);
   app.register('splash', splashScreen);
   app.register('players', playersScreen);
   app.register('home', homeScreen);

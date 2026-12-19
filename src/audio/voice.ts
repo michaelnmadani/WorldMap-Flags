@@ -4,7 +4,7 @@
 import { audio } from './engine';
 import type { Say } from './lines';
 import { store } from '../core/store';
-import { grownUp, tx } from '../core/edition';
+import { calm, grownUp, tx } from '../core/edition';
 
 /** Phrases the grown-up edition still says: what was tapped in Explore (oceans, seas, territories). */
 const GROWNUP_SPOKEN = /^p_(ocean|sea|territory|tapshape)/;
@@ -188,7 +188,8 @@ class Narrator {
     }
     const token = ++this.token;
     const mode = store.settings.narrator;
-    const captionText = tx(opts.caption ?? list.map((l) => l.caption).join(' '));
+    // The guide's own lines are reworded for the grown-up edition; facts and names are shown as written.
+    const captionText = opts.caption !== undefined ? tx(opts.caption) : list.map((l) => (l.id.startsWith('p_') ? tx(l.caption) : calm(l.caption))).join(' ');
     if (store.settings.captions && captionText) this.caption(captionText);
     if (mode === 'poppy' && !this.clips.size) await this.init();
     if (token !== this.token) return;

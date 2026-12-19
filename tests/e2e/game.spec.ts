@@ -23,16 +23,21 @@ async function newPlayer(page: Page, name: string) {
   await expect(page.locator('.home-hello')).toContainText(`Hi, ${name}!`);
 }
 
+// Answers `count` questions. The first is answered correctly, so the game always scores: a game
+// with nothing right is not put on the scoreboard, and guessing all ten wrong does happen now and then.
 async function playQuestions(page: Page, count: number) {
   for (let i = 0; i < count; i++) {
     await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
-    await page.locator('.choice:not([disabled])').nth(i % 2).click({ force: true });
+    const pick = i === 0 ? page.locator('.choice[data-right]:not([disabled])') : page.locator('.choice:not([disabled])').nth(i % 2);
+    await pick.click({ force: true });
     await expect(page.locator('.feedback.show')).toBeVisible();
     await page.locator('.feedback.show .btn-next').click({ force: true });
   }
 }
 
 test.beforeEach(async ({ page }) => {
+  // Lets playQuestions find the right answer (see `__GH_PEEK__` in src/ui/screens/game.ts).
+  await page.addInitScript(() => ((window as unknown as { __GH_PEEK__: boolean }).__GH_PEEK__ = true));
   page.on('pageerror', (e) => {
     throw e;
   });
@@ -626,7 +631,7 @@ test('the website describes the new challenges but does not open them', async ({
   await expect(page.locator('.seg-btn.on:has-text("Hard")')).toBeVisible();
 });
 
-// ---- The grown-up edition (atlas.html): the same game with a calmer look and plainer words ----
+// ---- The grown-up edition (atlas.html): the same game set in space, with plainer words ----
 
 test('the grown-up edition: plain words, no balloon guide, the same game', async ({ page }) => {
   await page.goto('/atlas.html');
@@ -669,6 +674,99 @@ test('the grown-up edition: plain words, no balloon guide, the same game', async
   await tap(page, 'text=High scores');
   await expect(page.locator('.score-row')).toHaveCount(1);
   await expect(page.locator('.score-row')).toContainText('Morgan');
+});
+
+test('the grown-up edition plays in space: stars, and the Earth turning slowly behind the screens', async ({ page }) => {
+  const lon = async () => Number(await page.locator('.space-earth').getAttribute('data-lon'));
+  await page.goto('/atlas.html');
+  // Stars are painted, and the Earth is there, drawn by the graphics chip and bigger than the phone is wide.
+  await expect(page.locator('.space.earth-ready')).toHaveCount(1);
+  await expect(page.locator('.space-earth')).toHaveAttribute('data-earth', 'webgl');
+  const sky = await page.evaluate(() => {
+    const stars = document.querySelector<HTMLCanvasElement>('.space-stars')!;
+    const data = stars.getContext('2d')!.getImageData(0, 0, stars.width, stars.height).data;
+    let lit = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i] > 60) lit++;
+    const earth = document.querySelector('.space-earth')!.getBoundingClientRect();
+    return { lit, earthWidth: earth.width, screenWidth: window.innerWidth, screenHeight: window.innerHeight };
+  });
+  expect(sky.lit).toBeGreaterThan(200);
+  expect(sky.earthWidth).toBeGreaterThan(sky.screenWidth);
+  expect(sky.earthWidth).toBeGreaterThan(sky.screenHeight * 0.6);
+  // The Earth really is drawn: the middle of its canvas is sea or land, bluer or greener than it is red.
+  // (A WebGL canvas can only be read in the frame it was drawn in, so look on a few frames running.)
+  const middle = await page.evaluate(
+    () =>
+      new Promise<number[]>((resolve) => {
+        let tries = 0;
+        const look = () => {
+          const c = document.querySelector<HTMLCanvasElement>('.space-earth canvas')!;
+          const copy = document.createElement('canvas');
+          copy.width = copy.height = 8;
+          const ctx = copy.getContext('2d')!;
+          ctx.drawImage(c, c.width / 2 - 4, c.height / 2 - 4, 8, 8, 0, 0, 8, 8);
+          const px = [...ctx.getImageData(4, 4, 1, 1).data];
+          if (px[3] > 0 || ++tries > 40) resolve(px);
+          else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }),
+  );
+  expect(middle[3]).toBe(255);
+  expect(Math.max(middle[1], middle[2])).toBeGreaterThan(middle[0]);
+  // It turns, slowly: towards the east, a few degrees in a second and a half, not a spin.
+  const first = await lon();
+  await page.waitForTimeout(1600);
+  const second = await lon();
+  expect(second).toBeLessThan(first);
+  expect(first - second).toBeLessThan(12);
+
+  // The background is deep blue, and the words on it are light.
+  const colours = await page.evaluate(() => ({
+    sky: getComputedStyle(document.documentElement).getPropertyValue('--space-1').trim(),
+    title: getComputedStyle(document.querySelector('.logo-word')!).color,
+  }));
+  expect(colours.sky).toBe('#06113c');
+  expect(colours.title).toBe('rgb(255, 255, 255)');
+
+  // It keeps turning behind the menus...
+  await tap(page, '.btn-play');
+  await page.locator('.name-input').fill('Morgan');
+  await tap(page, 'text=Continue');
+  await expect(page.locator('.home-hello')).toContainText('Welcome, Morgan');
+  const home = await lon();
+  await page.waitForTimeout(1200);
+  expect(await lon()).toBeLessThan(home);
+  await expect(page.locator('.space')).not.toHaveClass(/earth-away/);
+
+  // ...and steps aside, and stops, while a game shows its own globe.
+  await tap(page, 'text=Map Quiz');
+  await tap(page, '.screen-setup .btn-primary:has-text("Start")');
+  await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
+  await expect(page.locator('.space')).toHaveClass(/earth-away/);
+  await page.waitForTimeout(700);
+  const paused = await lon();
+  await page.waitForTimeout(1200);
+  expect(await lon()).toBe(paused);
+
+  // With "Reduce motion" on, the Earth stands still.
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('globe-hopper.save.v1')!);
+    save.settingsGrownup = { ...save.settingsGrownup, reduceMotion: true };
+    localStorage.setItem('globe-hopper.save.v1', JSON.stringify(save));
+  });
+  await page.goto('/atlas.html');
+  await expect(page.locator('.space.earth-ready')).toHaveCount(1);
+  const still = await lon();
+  await page.waitForTimeout(1200);
+  expect(await lon()).toBe(still);
+});
+
+test('the kids\' edition keeps its sky: no stars or backdrop Earth', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.sky').first()).toBeVisible();
+  await expect(page.locator('.space')).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveClass(/edition-grownup/);
 });
 
 test('both editions share the players and the scoreboards, but keep their own settings', async ({ page }) => {
