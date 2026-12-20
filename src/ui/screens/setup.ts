@@ -9,7 +9,6 @@ import { button, iconButton, segmented, toggle } from '../components';
 import { h } from '../dom';
 import { grownUp } from '../../core/edition';
 import { MODES } from './home';
-import { eraLocked, freePrefs } from '../../core/pass';
 import { showPass } from './pass';
 
 const CHALLENGE_INFO: Record<Challenge, { icon: string; title: string; say: 'pin' | 'colours' | 'neighbours' }> = {
@@ -31,7 +30,7 @@ export function setupScreen(params: { mode: Mode; challenge?: Challenge }): Scre
   }
   const modeInfo = MODES.find((m) => m.mode === params.mode) ?? MODES[0];
   // Without the Explorer Pass, a long-ago choice from before falls back to today's countries.
-  const prefs: GamePrefs = freePrefs({ ...player.prefs, mode: params.mode });
+  const prefs: GamePrefs = { ...player.prefs, mode: params.mode };
   delete prefs.advanced;
   delete prefs.minutes;
   const challenge = params.challenge ?? null;
@@ -81,8 +80,8 @@ export function setupScreen(params: { mode: Mode; challenge?: Challenge }): Scre
   const era = segmented<Era>(
     [
       { value: 'today', label: 'Today', icon: '🌍' },
-      { value: 'history', label: 'Long ago', icon: '🏰', locked: eraLocked('history') },
-      { value: 'both', label: 'Both', icon: '✨', locked: eraLocked('both') },
+      { value: 'history', label: 'Long ago', icon: '🏰' },
+      { value: 'both', label: 'Both', icon: '✨' },
     ],
     prefs.era,
     pick((v) => (prefs.era = v)),

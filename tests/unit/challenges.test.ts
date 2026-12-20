@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { allLines, neighbourLine } from '../../src/audio/lines';
 import { COLOUR_GAP, colourGap, colourName, flagColours } from '../../src/core/colours';
 import { ALL, BY_CODE, MODERN, conflicts } from '../../src/core/entities';
-import { challengeLocked, eraLocked, freePrefs } from '../../src/core/pass';
+import { challengeLocked, PASS_PERKS } from '../../src/core/pass';
 import { CHOICES, QuizEngine, seededRng } from '../../src/core/quiz';
 import { CHALLENGES, boardFor, boardKey, spins, type GamePrefs, type Level } from '../../src/core/store';
 import { FLAG_COLOURS } from '../../src/data/flagColours';
@@ -262,13 +262,8 @@ describe('the Explorer Pass', () => {
     vi.resetModules();
   });
 
-  it('the Hard level and "Rotate the map" are free; long ago and the challenges are in the pass', () => {
-    const hard = prefs({ level: 'hard', spin: true });
-    expect(freePrefs(hard)).toEqual(hard);
-    expect(freePrefs(prefs({ level: 'hard', era: 'history', spin: true }))).toEqual(prefs({ level: 'hard', era: 'today', spin: true }));
-    expect(eraLocked('today')).toBe(false);
-    expect(eraLocked('history')).toBe(true);
-    expect(eraLocked('both')).toBe(true);
+  it('every level and long ago are free; only the challenges are in the pass', () => {
+    expect(PASS_PERKS.map((p) => p.title)).toEqual(['Beat the Clock', 'Pin Drop', 'Flag Colours', 'Neighbours']);
     for (const c of CHALLENGES) expect(challengeLocked(c)).toBe(true);
     expect(challengeLocked('clock')).toBe(false);
     expect(challengeLocked(undefined)).toBe(false);
@@ -276,9 +271,6 @@ describe('the Explorer Pass', () => {
 
   it('opens everything once it is owned', () => {
     g.__GH_PASS__ = true;
-    const old = prefs({ level: 'hard', era: 'both' });
-    expect(freePrefs(old)).toEqual(old);
-    expect(eraLocked('history')).toBe(false);
     for (const c of CHALLENGES) expect(challengeLocked(c)).toBe(false);
   });
 

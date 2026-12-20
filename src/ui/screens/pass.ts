@@ -92,7 +92,7 @@ export function passScreen(): Screen {
       'section',
       { class: 'card pass-free' },
       h('h3', null, 'Always free'),
-      h('p', null, 'Map Quiz, Flag Quiz, Flag Finder and Mix It Up on every level, every continent, Explore, your Passport and Stickers, and one Beat the Clock round every day.'),
+      h('p', null, 'Map Quiz, Flag Quiz, Flag Finder and Mix It Up on every level, countries of today and long ago, every continent, Explore, your Passport and Stickers, and one Beat the Clock round every day.'),
     );
     body.replaceChildren(hero, perks, actions, owned ? '' : free);
   };

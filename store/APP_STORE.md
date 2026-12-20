@@ -31,7 +31,7 @@ App Store Connect → your app → **Monetization → In-App Purchases → +**
 | Price | $2.99 (Tier for USD 2.99; other countries follow automatically) |
 | Family Sharing | **Turn on** |
 | Display name | Explorer Pass |
-| Description (≤55 chars) | Long ago, Beat the Clock and three challenge games |
+| Description (≤55 chars) | Unlimited Beat the Clock and three challenge games |
 | Review screenshot | `store/screenshots/review/explorer-pass.png` |
 | Review notes | The pass screen opens from Settings → Explorer Pass, or by tapping any 🔒. The grown-ups question shows its own sum on screen. |
 
@@ -61,7 +61,7 @@ page, under "In-App Purchases and Subscriptions", select Explorer Pass before yo
 
 1. Install **TestFlight** from the App Store, then add yourself under TestFlight → Internal Testing.
 2. Purchases in TestFlight are free and use a test account; nothing is charged. Check:
-   - Long ago, Pin Drop, Flag Colours and Neighbours show 🔒, and one Beat the Clock round works, then locks until tomorrow. The Hard level is free.
+   - Pin Drop, Flag Colours and Neighbours show 🔒, and one Beat the Clock round works, then locks until tomorrow. The Hard level and Long ago are free.
    - Buying the pass (after the grown-ups question) unlocks everything at once.
    - Delete the app, reinstall it, tap **Restore purchase**: it unlocks again.
    - Settings → Explorer Pass shows that it is owned.
@@ -113,7 +113,6 @@ page, under "In-App Purchases and Subscriptions", select Explorer Pass before yo
 > • Parent questions guard purchases and settings
 >
 > EXPLORER PASS (one-time purchase, shared with your family)
-> • Long ago: countries and flags from history
 > • Beat the Clock as often as you like (one free round every day)
 > • Pin Drop: how far away is the mystery country?
 > • Flag Colours: whose flag has this much of each colour?

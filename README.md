@@ -254,9 +254,9 @@ later under the project's *Settings → Domains*. GitHub Pages keeps deploying t
 
 | | Website (free) | iPhone and Android apps |
 | --- | --- | --- |
-| Everyday games on Easy, Medium and Hard, today's countries, every region, Explore, Passport, Stickers | ✅ | ✅ |
+| Everyday games on Easy, Medium and Hard, today's countries and Long ago, every region, Explore, Passport, Stickers | ✅ | ✅ |
 | One Beat the Clock round a day | ✅ | ✅ |
-| Explorer Pass: Long ago, every Beat the Clock round, Pin Drop, Flag Colours, Neighbours | Described only | One-time purchase |
+| Explorer Pass: every Beat the Clock round, Pin Drop, Flag Colours, Neighbours | Described only | One-time purchase |
 | Community | Switched off for now | Switched off for now |
 
 The browser tests try the app's screens by setting `window.__GH_APP__` (see `asApp` in

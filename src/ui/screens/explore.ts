@@ -1,4 +1,3 @@
-import { eraLocked } from '../../core/pass';
 import { showPass } from './pass';
 import { ICONS } from '../icons';
 import { entityLines, phrase, territoryLine } from '../../audio/lines';
@@ -149,7 +148,7 @@ export function exploreScreen(): Screen {
   const eraSeg = segmented<'today' | 'history'>(
     [
       { value: 'today', label: 'Today', icon: '🌍' },
-      { value: 'history', label: 'Long ago', icon: '🏰', locked: eraLocked('history') },
+      { value: 'history', label: 'Long ago', icon: '🏰' },
     ],
     era,
     (v) => {

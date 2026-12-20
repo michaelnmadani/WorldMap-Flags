@@ -9,7 +9,7 @@ const tap = async (page: Page, selector: string) => {
 
 // The website is the free version; this lets a test try the iPhone and Android app's screens.
 const asApp = (page: Page) => page.addInitScript(() => ((window as unknown as { __GH_APP__: boolean }).__GH_APP__ = true));
-// As if the Explorer Pass had been bought (Long ago and the Challenges open).
+// As if the Explorer Pass had been bought (the Challenges open).
 // The community is switched off for version 1; these tests switch it back on to keep testing it.
 const withCommunity = (page: Page) => page.addInitScript(() => ((window as unknown as { __GH_COMMUNITY__: boolean }).__GH_COMMUNITY__ = true));
 const withPass = (page: Page) => page.addInitScript(() => ((window as unknown as { __GH_PASS__: boolean }).__GH_PASS__ = true));
@@ -241,20 +241,27 @@ test('the website: one free Beat the Clock round a day; the Explorer Pass is des
   await expect(page.locator('.pass-actions .btn-primary')).toHaveCount(0);
 });
 
-test('without the Explorer Pass: the Hard level is free; Long ago and three challenges are locked; the free round is used once a day', async ({ page }) => {
+test('without the Explorer Pass: the Hard level and Long ago are free; three challenges are locked; the free round is used once a day', async ({ page }) => {
   await asApp(page);
   await page.clock.install();
   await newPlayer(page, 'Ola');
   await tap(page, 'text=Map Quiz');
-  await expect(page.locator('.seg-btn.locked')).toHaveCount(2); // Long ago, Both
+  // Nothing on an everyday game's own screen is locked.
+  await expect(page.locator('.seg-btn.locked')).toHaveCount(0);
   // Hard is free, and so is "Rotate the map".
   await expect(page.locator('.seg-btn:has-text("Hard")')).not.toHaveClass(/locked/);
   await tap(page, '.seg-btn:has-text("Hard")');
   await expect(page.locator('.screen-pass')).toHaveCount(0);
   await expect(page.locator('.seg-btn.on:has-text("Hard")')).toBeVisible();
   await expect(page.locator('.setup-toggle')).toBeVisible();
+  // Long ago is free too: it is chosen like any other option.
   await tap(page, '.seg-btn:has-text("Long ago")');
-  // Tapping a lock opens the pass, behind the grown-ups question, with Restore.
+  await expect(page.locator('.screen-pass')).toHaveCount(0);
+  await expect(page.locator('.seg-btn.on:has-text("Long ago")')).toBeVisible();
+  await tap(page, '[aria-label=Back]');
+  // A locked challenge opens the pass, behind the grown-ups question, with Restore.
+  await tap(page, '.advanced-tile');
+  await tap(page, '.pin-tile.locked');
   await expect(page.locator('.screen-pass')).toBeVisible();
   await expect(page.locator('.pass-actions .btn-primary')).toContainText('Get it for $2.99');
   await expect(page.locator('.pass-actions')).toContainText('Restore purchase');
@@ -262,8 +269,6 @@ test('without the Explorer Pass: the Hard level is free; Long ago and three chal
   await expect(page.locator('.gate')).toBeVisible();
   await tap(page, '.sheet-backdrop');
   await tap(page, '[aria-label=Back]');
-  await tap(page, '[aria-label=Back]');
-  await tap(page, '.advanced-tile');
   // Pin Drop, Flag Colours and Neighbours come with the pass.
   await expect(page.locator('.pin-tile.locked')).toHaveCount(3);
   for (const c of ['colours', 'neighbours']) {
@@ -273,8 +278,10 @@ test('without the Explorer Pass: the Hard level is free; Long ago and three chal
   }
   await expect(page.locator('.pass-card')).toContainText('Flag Colours');
   await tap(page, '.pass-card .btn-primary');
-  for (const perk of ['Long ago', 'Beat the Clock', 'Pin Drop', 'Flag Colours', 'Neighbours']) await expect(page.locator('.screen-pass')).toContainText(perk);
+  for (const perk of ['Beat the Clock', 'Pin Drop', 'Flag Colours', 'Neighbours']) await expect(page.locator('.screen-pass')).toContainText(perk);
   await expect(page.locator('.screen-pass')).not.toContainText('Hard');
+  await expect(page.locator('.pass-perks')).not.toContainText('Long ago');
+  await expect(page.locator('.pass-free')).toContainText('long ago');
   await expect(page.locator('.pass-free')).toContainText('every level');
   await tap(page, '[aria-label=Back]');
   // Today's free Beat the Clock round...

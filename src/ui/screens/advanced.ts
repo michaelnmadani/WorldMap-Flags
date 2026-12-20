@@ -125,7 +125,7 @@ export function advancedScreen(): Screen {
               'div',
               null,
               h('h2', { class: 'advanced-h' }, 'Explorer Pass'),
-              h('p', { class: 'advanced-p' }, 'Play Beat the Clock free once a day. The Explorer Pass opens every round, Pin Drop, Flag Colours, Neighbours and countries from long ago.'),
+              h('p', { class: 'advanced-p' }, 'Play Beat the Clock free once a day. The Explorer Pass opens every round, Pin Drop, Flag Colours and Neighbours.'),
               button('See the Explorer Pass', showPass, { class: 'btn-primary btn-small', sound: 'select' }),
             ),
           ),

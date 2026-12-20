@@ -1,13 +1,14 @@
 // The Explorer Pass: a one-time purchase in the iPhone (and later Android) app that opens
-// countries from long ago and the Challenges. Bought through Apple's own payment system
+// the Challenges. Bought through Apple's own payment system
 // (StoreKit) on the device: no payment server and no third-party service.
 //
-// Free for everyone: the four everyday games on every level, today's countries, every
-// region, Explore, Passport and Stickers, plus one Beat the Clock round a day.
+// Free for everyone: the four everyday games on every level, today's countries and the
+// ones from long ago, every region, Explore, Passport and Stickers, plus one Beat the Clock
+// round a day.
 import { Capacitor } from '@capacitor/core';
 import { isApp, accountUnlocked } from './platform';
 import { today } from './progress';
-import { store, type Advanced, type Era, type GamePrefs, type Player } from './store';
+import { store, type Advanced, type Player } from './store';
 import { ed } from './edition';
 
 /** The product ID set up in App Store Connect (a non-consumable, Family Sharing on). */
@@ -18,7 +19,6 @@ export const PASS_PRICE_FALLBACK = '$2.99';
 
 /** What the pass opens, for the paywall and the store listing. */
 export const PASS_PERKS: { icon: string; title: string; sub: string }[] = [
-  { icon: '🏰', title: 'Long ago', sub: 'Countries and flags from history' },
   { icon: '⏱️', title: 'Beat the Clock', sub: 'As many as you can, as often as you like' },
   { icon: '📍', title: 'Pin Drop', sub: 'How far away is the mystery country?' },
   { icon: '🎨', title: 'Flag Colours', sub: 'Whose flag has this much of each colour?' },
@@ -50,15 +50,8 @@ export function canBuyPass(): boolean {
   return isApp();
 }
 
-export const eraLocked = (e: Era): boolean => e !== 'today' && !hasPass();
 /** Pin Drop, Flag Colours and Neighbours come with the pass. (Beat the Clock: see freeClockLeft.) */
 export const challengeLocked = (a: Advanced | undefined): boolean => (a === 'pin' || a === 'colours' || a === 'neighbours') && !hasPass();
-
-/** Prefs from before the pass existed, or after a refund, fall back to what is free. */
-export function freePrefs(p: GamePrefs): GamePrefs {
-  if (hasPass() || !eraLocked(p.era)) return p;
-  return { ...p, era: 'today' };
-}
 
 // ---------------------------------------------------------------- the daily Beat the Clock round
 

@@ -1,4 +1,4 @@
-import { challengeLocked, freeClockLeft, freePrefs, useFreeClock } from '../../core/pass';
+import { challengeLocked, freeClockLeft, useFreeClock } from '../../core/pass';
 import { ICONS } from '../icons';
 import { entityLines, factLine, neighbourLine, phrase, type Say } from '../../audio/lines';
 import { nextFact } from '../../core/facts';
@@ -54,7 +54,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     return { el: h('div') };
   }
   if (params.prefs.advanced === 'clock') useFreeClock(player);
-  const prefs = freePrefs(params.prefs);
+  const prefs = params.prefs;
   let world: WorldData | null = worldIfLoaded();
   const engine = new QuizEngine(prefs, {
     geo: { point: (e) => pointOf(world, e), radius: (e) => (world ? shapeOf(world, e).meta?.r : undefined) },

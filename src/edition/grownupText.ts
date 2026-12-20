@@ -96,9 +96,8 @@ export const GROWNUP_TEXT: Record<string, string> = {
   'How far away is the mystery country?': 'Find a country from its distance to a pin',
   'Whose flag has this much of each colour?': 'Identify a flag from its colours alone',
   'As many as you can, as often as you like': 'Unlimited timed rounds',
-  'Map Quiz, Flag Quiz, Flag Finder and Mix It Up on every level, every continent, Explore, your Passport and Stickers, and one Beat the Clock round every day.':
-    'Map Quiz, Flag Quiz, Flag Finder and Mixed on every level and every continent, Explore, Progress and Awards, and one Beat the Clock round every day.',
-  'Long ago and the Challenges': 'Historical countries and the Challenges',
+  'Map Quiz, Flag Quiz, Flag Finder and Mix It Up on every level, countries of today and long ago, every continent, Explore, your Passport and Stickers, and one Beat the Clock round every day.':
+    'Map Quiz, Flag Quiz, Flag Finder and Mixed on every level, today\'s and historical countries, every continent, Explore, Progress and Awards, and one Beat the Clock round every day.',
 
   // Settings
   '⚙️ Settings': 'Settings',
