@@ -272,7 +272,8 @@ There are two editions of the game, built from the same code:
 | Website | `index.html` | `atlas.html` |
 | Look | Sky, clouds, Poppy the balloon, chunky colourful buttons, confetti | Deep-blue space with stars and a large Earth turning slowly behind the screens; dark see-through panels, a serif for headings, line icons, no mascot, no confetti |
 | Words | "Let's fly!", "Balloon-tastic!" | "Start", "Correct" |
-| Sound | Music and Poppy's voice on | Starts quiet: no music, narration off (both can be switched on) |
+| Sound | Music and Poppy's voice on; Poppy cheers or says the answer | Starts quiet: no music, narration off (both can be switched on). A right or wrong answer gets a short sound of its own (a two-note chime, two soft notes down) and is never answered by a voice |
+| Facts | A fun fact after every answer | Off to begin with; switch on "Show a fact after each answer" on the quiz's setup screen or in Settings → Game |
 | A player's picture | An animal | The first letter of their name |
 
 **The same in both:** the quiz engine, every country, flag, fact and voice clip, the scoring, the levels and

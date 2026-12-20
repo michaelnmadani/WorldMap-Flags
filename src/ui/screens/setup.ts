@@ -7,6 +7,7 @@ import { CHALLENGE_MODE, store, type Challenge, type Era, type GamePrefs, type L
 import { app, type Screen } from '../app';
 import { button, iconButton, segmented, toggle } from '../components';
 import { h } from '../dom';
+import { grownUp } from '../../core/edition';
 import { MODES } from './home';
 import { eraLocked, freePrefs } from '../../core/pass';
 import { showPass } from './pass';
@@ -71,6 +72,10 @@ export function setupScreen(params: { mode: Mode; challenge?: Challenge }): Scre
     { class: 'setup-toggle hidden' },
     toggle('Rotate the map', !!prefs.spin, pick((v: boolean) => (prefs.spin = v)), 'Every map is turned around. North is not at the top!'),
   );
+  // The grown-up edition plays without facts unless they are asked for, so the switch is here too.
+  const facts = grownUp()
+    ? h('div', { class: 'setup-toggle setup-facts' }, toggle('Show fun facts', store.settings.showFacts, (v) => store.updateSettings({ showFacts: v }), 'A short fact about the country'))
+    : null;
   const count = h('p', { class: 'setup-note' });
 
   const era = segmented<Era>(
@@ -168,6 +173,7 @@ export function setupScreen(params: { mode: Mode; challenge?: Challenge }): Scre
       pin ? null : section('Where?', region),
       section('How long?', length),
       section('Timer', timer),
+      facts,
     ),
   );
 

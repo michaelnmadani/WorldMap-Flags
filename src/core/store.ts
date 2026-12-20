@@ -186,7 +186,7 @@ const KEY = 'globe-hopper.save.v1';
 const prefersReducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const SETTINGS_VERSION = 2;
+const SETTINGS_VERSION = 3;
 
 /** Bring settings saved by an older version up to date. */
 export function migrateSettings(saved: Partial<Settings>): Settings {
@@ -222,9 +222,20 @@ export function defaultSettings(): Settings {
   };
 }
 
-/** The grown-up edition starts quiet: no music and no narration (both can be switched on). */
+/**
+ * The grown-up edition starts quiet: no music, no narration and no fact after each answer
+ * (all three can be switched on).
+ */
 export function defaultGrownupSettings(): Settings {
-  return { ...defaultSettings(), music: false, narrator: 'off' };
+  return { ...defaultSettings(), music: false, narrator: 'off', showFacts: false };
+}
+
+/** The grown-up edition's saved settings, brought up to date. */
+export function migrateGrownupSettings(saved: Partial<Settings>): Settings {
+  const s = migrateSettings(saved);
+  // v3: facts became off unless asked for. A save from before that only held the old default.
+  if ((saved.v ?? 1) < 3) s.showFacts = false;
+  return s;
 }
 
 export function defaultPrefs(): GamePrefs {
@@ -300,7 +311,7 @@ class Store {
         })),
         activePlayerId: parsed.activePlayerId ?? null,
         settings: parsed.settings ? migrateSettings(parsed.settings) : base.settings,
-        ...(parsed.settingsGrownup ? { settingsGrownup: migrateSettings(parsed.settingsGrownup) } : {}),
+        ...(parsed.settingsGrownup ? { settingsGrownup: migrateGrownupSettings(parsed.settingsGrownup) } : {}),
         scores: parsed.scores ?? [],
         accountUnlock: parsed.accountUnlock ?? null,
         ...(parsed.passOwned ? { passOwned: true } : {}),

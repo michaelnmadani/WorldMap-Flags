@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { BRANDS, calm, ed, edition, grownUp, resetEdition, tx } from '../../src/core/edition';
-import { defaultGrownupSettings, defaultSettings, store } from '../../src/core/store';
+import { defaultGrownupSettings, defaultSettings, migrateGrownupSettings, migrateSettings, store } from '../../src/core/store';
 import { GROWNUP_RULES, GROWNUP_TEXT } from '../../src/edition/grownupText';
 import { LINE_ICONS } from '../../src/edition/grownupIcons';
 import { STICKERS } from '../../src/core/achievements';
@@ -94,6 +94,27 @@ describe('two editions of one game', () => {
   });
 });
 
+describe('facts in the grown-up edition', () => {
+  it('switches facts off once for a save from before they were off by default', () => {
+    const before = { ...defaultGrownupSettings(), showFacts: true, v: 2 };
+    expect(migrateGrownupSettings(before).showFacts).toBe(false);
+    // The rest of that save is kept.
+    expect(migrateGrownupSettings({ ...before, bigText: true, music: true }).bigText).toBe(true);
+    expect(migrateGrownupSettings({ ...before, bigText: true, music: true }).music).toBe(true);
+  });
+
+  it('keeps the player\'s own choice from then on', () => {
+    const chosen = migrateGrownupSettings({ ...defaultGrownupSettings(), showFacts: true });
+    expect(chosen.showFacts).toBe(true);
+    expect(migrateGrownupSettings(chosen).showFacts).toBe(true);
+  });
+
+  it('leaves the kids\' edition as it was', () => {
+    expect(migrateSettings({ ...defaultSettings(), v: 2 }).showFacts).toBe(true);
+    expect(migrateSettings({ ...defaultSettings(), showFacts: false, v: 2 }).showFacts).toBe(false);
+  });
+});
+
 describe('the editions share players and scores, not settings', () => {
   it('keeps one list of players and one scoreboard for both', () => {
     as('kids');
@@ -115,6 +136,9 @@ describe('the editions share players and scores, not settings', () => {
     expect(store.settings).toEqual(defaultGrownupSettings());
     expect(store.settings.music).toBe(false);
     expect(store.settings.narrator).toBe('off');
+    // ...and without a fact after each answer, which the kids' edition keeps.
+    expect(store.settings.showFacts).toBe(false);
+    expect(defaultSettings().showFacts).toBe(true);
     store.updateSettings({ bigText: true });
     expect(store.settings.bigText).toBe(true);
     as('kids');

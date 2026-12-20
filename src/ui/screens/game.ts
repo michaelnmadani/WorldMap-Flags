@@ -460,7 +460,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     pendingOops = phrase('wrong');
     const fact = nextFact(q.answer);
     pendingFact = factLine(q.answer, fact.index, fact.text);
-    if (!clock) narrator.preload([pendingPraise, pendingOops, lines.correct, lines.answer, pendingFact, ...(q.about ? [neighbourLine(q.about)] : [])]);
+    if (!clock) narrator.preload([...(grownUp() ? [] : [pendingPraise, pendingOops, lines.correct, lines.answer]), pendingFact, ...(q.about ? [neighbourLine(q.about)] : [])]);
 
     // Beat the Clock is played in silence: every second counts.
     const voice: Say[] = [];
@@ -675,7 +675,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       globe?.setHighlightColor('#22c55e');
       mini?.setHighlightColor('#22c55e');
       say.push(pendingPraise ?? phrase('correct'), lines.correct);
-      if (say[0].id === BALLOON_TASTIC) {
+      if (!grownUp() && say[0].id === BALLOON_TASTIC) {
         // Poppy's signature cheer gets a party of its own.
         sfx.party();
         balloons();
@@ -697,6 +697,9 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       if (engine.survival && engine.lives === 1) say.push(phrase('lastLife'));
       if (engine.survival && engine.lives === 0) say.push(phrase('outOfHearts'));
     }
+    // The grown-up edition answers with a sound, not a voice: nothing is said about the answer.
+    // (A fact is still read when the narrator and facts have both been switched on.)
+    if (grownUp()) say.length = 0;
     const s = store.settings;
     if (s.showFacts && s.readFacts && pendingFact) say.push(pendingFact);
     // The grown-up edition says how it went plainly, instead of Poppy's praise.

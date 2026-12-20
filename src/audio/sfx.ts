@@ -1,6 +1,7 @@
 // Cartoon sound effects synthesised with Web Audio (no audio files needed).
 import { audio } from './engine';
 import { buzz } from '../core/haptics';
+import { grownUp } from '../core/edition';
 
 interface ToneOpts {
   freq: number;
@@ -112,6 +113,12 @@ export const sfx = {
   },
   correct(): void {
     buzz('success');
+    if (grownUp()) {
+      // The grown-up edition: a clean two-note chime, with none of the sparkle.
+      bell(76, 0, 0.18, 0.3);
+      bell(83, 0.1, 0.2, 0.7);
+      return;
+    }
     bell(84, 0, 0.22, 0.45);
     bell(88, 0.09, 0.22, 0.45);
     bell(91, 0.18, 0.24, 0.7);
@@ -125,12 +132,24 @@ export const sfx = {
   },
   wrong(): void {
     buzz('error');
+    if (grownUp()) {
+      // Two soft notes stepping down, instead of the cartoon "wah-wah".
+      tone({ freq: NOTE(62), type: 'triangle', dur: 0.15, gain: 0.2, filter: 1800 });
+      tone({ freq: NOTE(57), type: 'triangle', at: 0.13, dur: 0.32, gain: 0.2, filter: 1800 });
+      return;
+    }
     tone({ freq: 392, to: 330, type: 'triangle', dur: 0.22, gain: 0.22, vibrato: 6 });
     tone({ freq: 311, to: 233, type: 'triangle', at: 0.2, dur: 0.38, gain: 0.22, vibrato: 8 });
     tone({ freq: 196, to: 117, type: 'square', at: 0.2, dur: 0.35, gain: 0.04, filter: 600 });
   },
   timeUp(): void {
     buzz('error');
+    if (grownUp()) {
+      tone({ freq: NOTE(67), type: 'triangle', dur: 0.14, gain: 0.18, filter: 1800 });
+      tone({ freq: NOTE(67), type: 'triangle', at: 0.16, dur: 0.14, gain: 0.18, filter: 1800 });
+      tone({ freq: NOTE(60), type: 'triangle', at: 0.32, dur: 0.4, gain: 0.2, filter: 1800 });
+      return;
+    }
     tone({ freq: 880, to: 220, type: 'sawtooth', dur: 0.45, gain: 0.08, filter: 1400 });
     noise({ at: 0.05, dur: 0.35, freq: 700, to: 200, gain: 0.08 });
   },
@@ -162,6 +181,8 @@ export const sfx = {
   },
   heart(): void {
     buzz('error');
+    // It always follows a wrong answer; in the grown-up edition that one sound is enough.
+    if (grownUp()) return;
     tone({ freq: 523, to: 494, type: 'triangle', dur: 0.15, gain: 0.15 });
     tone({ freq: 392, to: 262, type: 'triangle', at: 0.14, dur: 0.35, gain: 0.15 });
   },

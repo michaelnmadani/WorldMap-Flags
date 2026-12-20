@@ -663,8 +663,8 @@ test('the grown-up edition: plain words, no balloon guide, the same game', async
   await expect(page.locator('.game-prompt')).toContainText('Which country is highlighted?');
   await page.locator('.choice:not([disabled])').first().click({ force: true });
   await expect(page.locator('.feedback.show .fb-title')).toHaveText(/^(Correct|Incorrect)$/);
-  // The fact is shown, without the kids' exclamation marks.
-  await expect(page.locator('.feedback.show .fb-fact')).not.toContainText('!');
+  // No fact after the answer unless it is asked for.
+  await expect(page.locator('.feedback.show .fb-fact')).toHaveCount(0);
   await page.locator('.feedback.show .btn-next').click({ force: true });
   await playQuestions(page, 9);
   await expect(page.locator('.screen-results')).toBeVisible();
@@ -760,6 +760,133 @@ test('the grown-up edition plays in space: stars, and the Earth turning slowly b
   const still = await lon();
   await page.waitForTimeout(1200);
   expect(await lon()).toBe(still);
+});
+
+test('the grown-up edition shows facts only when asked: off to begin with, a switch to turn them on', async ({ page }) => {
+  const answerOne = async () => {
+    await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
+    await page.locator('.choice[data-right]:not([disabled])').click({ force: true });
+    await expect(page.locator('.feedback.show')).toBeVisible();
+  };
+  const factSwitch = page.locator('.setup-facts .toggle-input');
+
+  // A player from the kids' edition, where every answer comes with a fact.
+  await newPlayer(page, 'Iris');
+  await tap(page, 'text=Map Quiz');
+  await expect(page.locator('.setup-facts')).toHaveCount(0);
+  await tap(page, '.btn-go');
+  await answerOne();
+  await expect(page.locator('.feedback.show .fb-fact')).toBeVisible();
+
+  // The same player in the grown-up edition: no fact, and the switch on the quiz's own screen is off.
+  await page.goto('/atlas.html');
+  await page.waitForTimeout(300);
+  await tap(page, '.btn-play');
+  await tap(page, '.player-card:not(.add)');
+  await tap(page, 'text=Map Quiz');
+  await expect(page.locator('.setup-facts')).toContainText('Show a fact after each answer');
+  await expect(factSwitch).not.toBeChecked();
+  await tap(page, '.btn-go');
+  await answerOne();
+  await expect(page.locator('.feedback.show .fb-fact')).toHaveCount(0);
+
+  // Switched on, the fact is there, without the kids' exclamation marks.
+  await page.goto('/atlas.html');
+  await page.waitForTimeout(300);
+  await tap(page, '.btn-play');
+  await tap(page, '.player-card:not(.add)');
+  await tap(page, 'text=Map Quiz');
+  await tap(page, '.setup-facts .toggle');
+  await expect(factSwitch).toBeChecked();
+  await tap(page, '.btn-go');
+  await answerOne();
+  await expect(page.locator('.feedback.show .fb-fact')).toBeVisible();
+  await expect(page.locator('.feedback.show .fb-fact')).not.toContainText('!');
+
+  // It is the same switch as the one in Settings, and it is this edition's own: the kids' facts stay on.
+  let save = await page.evaluate(() => JSON.parse(localStorage.getItem('globe-hopper.save.v1')!));
+  expect(save.settingsGrownup.showFacts).toBe(true);
+  expect(save.settings.showFacts).toBe(true);
+  await page.goto('/atlas.html');
+  await page.waitForTimeout(300);
+  await tap(page, '.btn-play');
+  await tap(page, '.player-card:not(.add)');
+  await tap(page, '[aria-label="Settings"]');
+  const inSettings = page.locator('.screen-settings .toggle:has-text("Show a fact after each answer")');
+  await expect(inSettings.locator('.toggle-input')).toBeChecked();
+  await inSettings.click();
+  save = await page.evaluate(() => JSON.parse(localStorage.getItem('globe-hopper.save.v1')!));
+  expect(save.settingsGrownup.showFacts).toBe(false);
+  expect(save.settings.showFacts).toBe(true);
+
+  // A save from before facts were off by default (it only ever held the old default) starts with them off too.
+  await page.evaluate(() => {
+    const old = JSON.parse(localStorage.getItem('globe-hopper.save.v1')!);
+    old.settingsGrownup = { ...old.settingsGrownup, showFacts: true, v: 2 };
+    localStorage.setItem('globe-hopper.save.v1', JSON.stringify(old));
+  });
+  await page.goto('/atlas.html');
+  await page.waitForTimeout(300);
+  await tap(page, '.btn-play');
+  await tap(page, '.player-card:not(.add)');
+  await tap(page, 'text=Map Quiz');
+  await expect(factSwitch).not.toBeChecked();
+});
+
+test('the grown-up edition answers with a sound effect, not a voice', async ({ page }) => {
+  // Note every tone the game plays and every voice clip it fetches.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __tones: number };
+    w.__tones = 0;
+    const make = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function () {
+      w.__tones++;
+      return make.call(this);
+    };
+  });
+  const clips: string[] = [];
+  page.on('request', (r) => {
+    const m = /\/voice\/([^/]+)\.mp3/.exec(r.url());
+    if (m) clips.push(m[1]);
+  });
+  const tones = () => page.evaluate(() => (window as unknown as { __tones: number }).__tones);
+
+  await newPlayer(page, 'Quinn');
+  // Even with the narrator and the facts switched on, the answer itself is not spoken.
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('globe-hopper.save.v1')!);
+    save.settingsGrownup = { ...save.settings, music: false, narrator: 'poppy', showFacts: true, readFacts: true };
+    localStorage.setItem('globe-hopper.save.v1', JSON.stringify(save));
+  });
+  await page.goto('/atlas.html');
+  await page.waitForTimeout(300);
+  clips.length = 0;
+  await tap(page, '.btn-play');
+  await tap(page, '.player-card:not(.add)');
+  await tap(page, 'text=Map Quiz');
+  await tap(page, '.btn-go');
+
+  // A right answer: a chime.
+  await page.waitForSelector('.choice[data-right]:not([disabled])', { timeout: 20_000 });
+  await page.waitForTimeout(600);
+  let before = await tones();
+  await page.locator('.choice[data-right]:not([disabled])').click({ force: true });
+  await expect(page.locator('.feedback.show .fb-title')).toHaveText('Correct');
+  expect((await tones()) - before).toBeGreaterThanOrEqual(2);
+  await page.locator('.feedback.show .btn-next').click({ force: true });
+
+  // A wrong answer: a different, lower sound.
+  await page.waitForSelector('.choice[data-right]:not([disabled])', { timeout: 20_000 });
+  await page.waitForTimeout(600);
+  before = await tones();
+  await page.locator('.choice:not([data-right]):not([disabled])').first().click({ force: true });
+  await expect(page.locator('.feedback.show .fb-title')).toHaveText('Incorrect');
+  expect((await tones()) - before).toBeGreaterThanOrEqual(2);
+  await page.waitForTimeout(1500);
+
+  // The only voice clips asked for were facts: no praise, no "The answer is…", no guide's chatter.
+  expect(clips.length).toBeGreaterThan(0);
+  expect(clips.filter((c) => !c.startsWith('f_'))).toEqual([]);
 });
 
 test('the kids\' edition keeps its sky: no stars or backdrop Earth', async ({ page }) => {
