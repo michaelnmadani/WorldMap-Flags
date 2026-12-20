@@ -343,6 +343,8 @@ A quiz and map of the places and journeys of the Bible, for all ages. It is on t
   KJV text>`. The telling is neutral, the map has no modern borders, and places whose site is not known for sure
   say so.
 - **Sound:** off to begin with. Narration uses the phone's own voice, if it is switched on.
+- **Price:** the games, journeys, Explore, places and awards are free and will stay free. A paid pass is planned
+  only for scoreboard and challenge features still to be added; none of that is built yet, so nothing is locked today.
 - **Its own save** (`globe-hopper.bible.save.v1`): players are made afresh, and its scores are its own.
 
 Where it lives: `src/bible/` (data in `src/bible/data/`, screens in `src/bible/screens/`, the parchment map in
