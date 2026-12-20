@@ -739,7 +739,8 @@ export class BibleMap {
     }
     if (this.routeAnim) {
       const a = this.routeAnim;
-      const u = Math.min(1, (t - a.start) / a.dur);
+      // A frame's time can be a little before the moment the animation was asked for.
+      const u = clamp((t - a.start) / a.dur, 0, 1);
       this.progress = a.from + (a.to - a.from) * easeInOut(u);
       this.dirty = true;
       if (u >= 1) {
@@ -1047,8 +1048,9 @@ export class BibleMap {
   private renderRoute(ctx: CanvasRenderingContext2D, t: number): void {
     if (!this.routeStops.length) return;
     const k = this.k;
-    const done = Math.floor(this.progress + 1e-6);
-    const part = this.progress - done;
+    const progress = Math.max(0, this.progress);
+    const done = Math.floor(progress + 1e-6);
+    const part = progress - done;
     const color = this.routeColor;
     // The line so far: land in a solid stroke, sea in dashes, on a pale edge so it stands off the map.
     this.mapSpace(ctx);

@@ -14,12 +14,16 @@ import { avatarBadge, button, confirmSheet, iconButton, parentGate, segmented, s
 import { withArt } from '../art';
 import { h } from '../dom';
 import { playerSheet } from './players';
-import { brand, ed, grownUp } from '../../core/edition';
+import { atlas, bible, brand, ed } from '../../core/edition';
 
 /** What the voice test says: Poppy introduces herself; the grown-up edition reads out a country. */
 function testLine(): Say {
+  if (bible()) {
+    const text = 'Welcome to Footprints in the Scriptures. Jerusalem, the city of David.';
+    return { id: 'b_test', text, caption: text };
+  }
   const france = BY_CODE.get('FR');
-  return grownUp() && france ? entityLines(france).intro : phrase('testVoice');
+  return atlas() && france ? entityLines(france).intro : phrase('testVoice');
 }
 
 export function settingsScreen(): Screen {
@@ -45,7 +49,8 @@ export function settingsScreen(): Screen {
 
   const narratorSeg = segmented<NarratorMode>(
     [
-      { value: 'poppy', label: 'Poppy', icon: '🎈' },
+      // Footprints in the Scriptures has no recorded voice: it reads aloud with the phone's own.
+      ...(bible() ? [] : [{ value: 'poppy' as NarratorMode, label: 'Poppy', icon: '🎈' }]),
       { value: 'device', label: 'Phone voice', icon: '📱' },
       { value: 'off', label: 'Off', icon: '🤫' },
     ],
@@ -144,8 +149,8 @@ export function settingsScreen(): Screen {
           h('span', { class: 'row-text' }, h('span', { class: 'row-label' }, 'Countdown to the next question'), h('span', { class: 'row-sub' }, 'Starts when Poppy has finished the fun fact')),
           autoSeg,
         ),
-        voiceRow,
-        toggle('Show fun facts', s.showFacts, (v) => set({ showFacts: v })),
+        bible() ? null : voiceRow,
+        toggle(bible() ? 'Show what happened there' : 'Show fun facts', s.showFacts, (v) => set({ showFacts: v })),
         toggle('Hints and 50:50', s.lifelines, (v) => set({ lifelines: v }), 'Helpers you can use once or twice per game'),
       ),
       section(
@@ -155,8 +160,8 @@ export function settingsScreen(): Screen {
         canBuzz() ? toggle('Vibration', s.haptics, (v) => set({ haptics: v }), 'A little buzz on taps and answers') : null,
       ),
       // The iPhone app carries every clip inside it, so there is nothing to download.
-      native ? null : section('📶 Offline', offlineRow),
-      section(
+      native || bible() ? null : section('📶 Offline', offlineRow),
+      bible() ? null : section(
         '⭐ Explorer Pass',
         h(
           'div',
@@ -173,17 +178,21 @@ export function settingsScreen(): Screen {
         h(
           'div',
           { class: 'card' },
-          h('p', null, h('b', null, brand().name), ed(' is a maps and flags quiz for curious kids.', ' is a maps and flags quiz. It shares its players and scoreboards with Globe Hopper, the kids’ edition.')),
+          bible()
+            ? h('p', null, h('b', null, brand().name), ' maps the places and journeys of the Old and New Testaments. Each place says, in our own words, what the Bible tells of it, with the chapter and verse to read it for yourself.')
+            : h('p', null, h('b', null, brand().name), ed(' is a maps and flags quiz for curious kids.', ' is a maps and flags quiz. It shares its players and scoreboards with Globe Hopper, the kids’ edition.')),
           native ? null : h('p', null, 'To install on iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”.'),
           button('Privacy policy', () => privacySheet(), { class: 'btn-small btn-ghost', icon: '🔏' }),
           // On the website the two editions sit side by side and share one save, so each links to the other.
-          native
+          native || bible()
             ? null
             : h('p', null, h('a', { class: 'edition-link', href: ed('./atlas.html', './') }, ed('Open the grown-up edition', 'Open the kids’ edition')), ed(' (same players and scores)', ' (same players and scores)')),
           h(
             'p',
             { class: 'credits' },
-            ed(
+            bible()
+              ? 'Place positions: OpenBible.info Bible Geocoding Data (CC BY 4.0). Map data: Natural Earth (public domain). Verses checked against the King James Version (public domain). Fonts: Inter and Source Serif 4 (OFL).'
+              : ed(
               'Map data: Natural Earth (public domain) via world-atlas. Flags: flag-icons (MIT). Poppy’s voice: Kokoro text-to-speech (Apache 2.0). Fonts: Fredoka and Nunito (OFL).',
               'Map data: Natural Earth (public domain) via world-atlas. Flags: flag-icons (MIT). Narration: Kokoro text-to-speech (Apache 2.0). Fonts: Inter and Source Serif 4 (OFL).',
             ),

@@ -15,7 +15,7 @@ import './styles/grownup.css';
 import { audio, installAudioUnlock } from './audio/engine';
 import { music } from './audio/music';
 import { narrator } from './audio/voice';
-import { brand, edition, grownUp } from './core/edition';
+import { atlas, bible, brand, edition, grownUp } from './core/edition';
 import { store } from './core/store';
 import { loadExtraFacts } from './core/facts';
 import { app } from './ui/app';
@@ -52,12 +52,13 @@ export function applySettings(): void {
 
 function boot(): void {
   document.documentElement.classList.toggle('edition-grownup', grownUp());
+  document.documentElement.classList.toggle('edition-bible', bible());
   document.documentElement.dataset.edition = edition();
   document.title = brand().name;
   const root = document.getElementById('app')!;
   app.mount(root);
-  // The grown-up edition plays in space: stars, and the Earth turning slowly behind the screens.
-  if (grownUp()) mountBackdrop(root);
+  // Atlas plays in space: stars, and the Earth turning slowly behind the screens.
+  if (atlas()) mountBackdrop(root);
   app.register('splash', splashScreen);
   app.register('players', playersScreen);
   app.register('home', homeScreen);
@@ -80,10 +81,13 @@ function boot(): void {
   store.subscribe(applySettings);
   applySettings();
   void narrator.init();
-  void loadExtraFacts();
-  // The Explorer Pass: ask the App Store what this Apple Account owns (the app only).
-  void startPass();
-  void loadWorld().catch((err) => console.error('map data failed to load', err));
+  // Footprints in the Scriptures has no countries, flags or Explorer Pass.
+  if (!bible()) {
+    void loadExtraFacts();
+    // The Explorer Pass: ask the App Store what this Apple Account owns (the app only).
+    void startPass();
+    void loadWorld().catch((err) => console.error('map data failed to load', err));
+  }
 
   // Phones held sideways get a "turn me upright" card: the game is laid out for portrait.
   // (Checked from the device's own orientation, so an on-screen keyboard can't trigger it.)
@@ -100,9 +104,21 @@ function boot(): void {
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 
-  app.go('splash');
-
-  if ('serviceWorker' in navigator && import.meta.env.PROD) startUpdater();
+  const start = () => {
+    app.go('splash');
+    if ('serviceWorker' in navigator && import.meta.env.PROD) startUpdater();
+  };
+  if (!bible()) return start();
+  // Footprints in the Scriptures brings its own screens (and its map and places), fetched only on its page.
+  import('./bible/boot')
+    .then((m) => {
+      m.registerBible();
+      start();
+    })
+    .catch((err) => {
+      console.error('Footprints failed to load', err);
+      root.replaceChildren(Object.assign(document.createElement('p'), { className: 'load-error', textContent: 'Something went wrong while loading. Please check your connection and reload the page.' }));
+    });
 }
 
 boot();

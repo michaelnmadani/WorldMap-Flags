@@ -7,4 +7,7 @@ export const BIBLE_TEXT: Record<string, string> = {
   'Stickers': 'Awards',
   'Get a country right in any game to earn its stamp. Tap a flag to learn about it!': 'Name a place correctly in any game to add it here. Tap a place to read about it.',
   'No scores here yet. Be the first!': 'No scores here yet.',
+  'Best-known places': 'Best-known places',
+  'More places': 'More places',
+  'Every place': 'Every place',
 };

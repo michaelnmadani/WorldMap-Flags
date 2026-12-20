@@ -82,13 +82,13 @@ export const WEST: RawPlace[] = [
   {
     id: 'puteoli', name: 'Puteoli', kind: 'city', region: 'west', area: 'Italy', today: 'Pozzuoli, Italy', tier: 3, ob: 'Puteoli',
     facts: [
-      { t: 'nt', text: 'Paul landed here in Italy and stayed a week with believers before going on to Rome.', ref: 'Acts 28:13-14', q: 'At which Italian port did Paul land on his way to Rome?' },
+      { t: 'nt', text: 'Paul landed here in Italy and stayed a week with believers before going on to Rome.', ref: 'Acts 28:13-14', q: 'At which port in Italy did Paul stay seven days with believers before going on to Rome?' },
     ],
   },
   {
     id: 'rome', name: 'Rome', kind: 'city', region: 'west', area: 'Italy', today: 'Italy', tier: 1, ob: 'Rome',
     facts: [
-      { t: 'nt', text: 'Paul lived here for two years under guard in his own rented house, teaching all who came.', ref: 'Acts 28:16, 30-31', q: 'In which city did Paul live for two years under guard, teaching all who came?' },
+      { t: 'nt', text: 'Paul lived here for two years under guard in his own rented house, teaching all who came.', ref: 'Acts 28:16, 30-31', q: 'In which city did Paul live for two years in his own rented house, under guard, teaching all who came?' },
       { t: 'nt', text: 'Paul wrote a letter to the believers here before he had visited them.', ref: 'Romans 1:7-13' },
       { t: 'nt', text: 'The emperor Claudius ordered all Jews to leave the city, among them Aquila and Priscilla.', ref: 'Acts 18:2' },
     ],
@@ -96,7 +96,7 @@ export const WEST: RawPlace[] = [
   {
     id: 'italy', name: 'Italy', kind: 'region', region: 'west', area: 'Heart of the Roman empire', today: 'Italy', tier: 2, ll: [13.2, 42.4], radius: 210,
     facts: [
-      { t: 'nt', text: 'Paul was sent here by ship as a prisoner, to stand before Caesar.', ref: 'Acts 27:1', q: 'To which land was Paul sent by ship as a prisoner, to stand before Caesar?' },
+      { t: 'nt', text: 'Paul was sent here by ship as a prisoner, to stand before Caesar.', ref: 'Acts 25:11-12; 27:1', q: 'To which land was Paul sent by ship as a prisoner, to stand before Caesar?' },
     ],
   },
   {
@@ -115,7 +115,7 @@ export const WEST: RawPlace[] = [
     id: 'cyrene', name: 'Cyrene', kind: 'city', region: 'west', area: 'North Africa', today: 'Libya', tier: 2, ob: 'Cyrene',
     facts: [
       { t: 'nt', text: 'Simon, who was made to carry the cross of Jesus, came from here.', ref: 'Mark 15:21', q: 'Which city did Simon, who carried the cross of Jesus, come from?' },
-      { t: 'nt', text: 'People from the parts of Libya near Cyrene heard the disciples at Pentecost.', ref: 'Acts 2:10' },
+      { t: 'nt', text: 'People from the parts of Libya near Cyrene heard the disciples at Pentecost.', ref: 'Acts 2:1-11' },
     ],
   },
   {

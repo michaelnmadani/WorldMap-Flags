@@ -325,6 +325,31 @@ Things to know before shipping it:
   do share, because they are one site. To share between the two apps, the save has to move to an App Group
   (both apps under the same Apple developer team) or go through the online community sign-in.
 
+## Third edition: Footprints in the Scriptures
+
+A quiz and map of the places and journeys of the Bible, for all ages. It is on the website at `bible.html`
+(it installs on its own from Safari → Share → Add to Home Screen as "Footprints"). It is not an iPhone app yet.
+
+- **What it covers:** 170 places and 27 journeys: Abraham, Jacob, Joseph, the Exodus, Joshua, Ruth, David, Elijah,
+  the exile and return, the birth and ministry of Jesus, the early church and Paul's three journeys and his voyage
+  to Rome. Every game, list and journey can be kept to the **Old Testament**, the **New Testament**, or **Both**.
+- **Games:** Place Quiz (name the highlighted place), Find the Place (pick the right pin), Story Quiz
+  (an event, then where it happened), Journey Quiz (name a journey from its route, or its next stop), and Mixed.
+  Easy, Medium and Hard; 10, 20, 30 questions or Survival; an optional timer.
+- **Also:** a journeys viewer that follows a route stop by stop, an Explore map, the places collected, scoreboards
+  and 21 awards.
+- **The writing:** every line is in plain words of our own, with the chapter and verse, so no Bible translation is
+  quoted. Every reference is checked against the King James Version by `npx tsx scripts/check-bible.ts <folder of
+  KJV text>`. The telling is neutral, the map has no modern borders, and places whose site is not known for sure
+  say so.
+- **Sound:** off to begin with. Narration uses the phone's own voice, if it is switched on.
+- **Its own save** (`globe-hopper.bible.save.v1`): players are made afresh, and its scores are its own.
+
+Where it lives: `src/bible/` (data in `src/bible/data/`, screens in `src/bible/screens/`, the parchment map in
+`src/bible/map.ts`), `src/styles/bible.css`, `bible.html`, `public/bible.webmanifest` and
+`public/data/bible-map.json` (the coastlines, rivers and lakes). The page loads the Bible code only when it is the
+Bible edition, so the other two editions do not download it.
+
 ## Explorer Pass (the paywall)
 
 `src/core/pass.ts` holds everything about it. It is a **non-consumable** in-app purchase with the
@@ -408,4 +433,5 @@ The browser tests never call the real database: they answer the community's requ
   The choice of flags was checked against Commons and [flaglog.com](https://flaglog.com/historical).
 - Poppy's voice and the grown-up edition's voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) text-to-speech (Apache 2.0).
 - Fonts: Fredoka and Nunito (SIL Open Font License), via Fontsource.
+- Footprints in the Scriptures: place positions from the [OpenBible.info Bible Geocoding Data](https://github.com/openbibleinfo/Bible-Geocoding-Data) (CC BY 4.0); references checked against the King James Version (public domain); Source Serif 4 and Inter fonts (SIL Open Font License).
 - Globe rendering: [d3-geo](https://github.com/d3/d3-geo) and [topojson-client](https://github.com/topojson/topojson-client).

@@ -512,6 +512,9 @@ export class BibleQuiz {
         const s = stops[i];
         if (s.name === target.name || s.name === before.name || !s.place || s.place.name !== s.name) continue;
         if (stops.slice(0, stop).some((x) => x.name === s.name)) continue;
+        // Not a place that also comes straight after this stop's place somewhere on the journey
+        // (the Nativity goes from Bethlehem to Jerusalem, and later from Bethlehem to Egypt).
+        if (stops.some((x, k) => k > 0 && x.name === s.name && stops[k - 1].name === before.name)) continue;
         names.set(s.name, { label: s.name, ll: s.ll, place: s.place, s: 5 + this.rng() });
         later++;
       }

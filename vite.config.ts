@@ -70,7 +70,7 @@ export default defineConfig({
   build: {
     // Three pages, one app: index.html is the kids' edition, atlas.html the grown-up one and
     // bible.html the Bible edition.
-    rollupOptions: { input: { main: 'index.html', atlas: 'atlas.html' } },
+    rollupOptions: { input: { main: 'index.html', atlas: 'atlas.html', bible: 'bible.html' } },
     target: 'es2020',
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 1500,

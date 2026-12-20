@@ -9,7 +9,8 @@ import { avatarBadge, button, iconButton, sheet } from '../components';
 import { h, onTap, replay } from '../dom';
 import { Mascot } from '../mascot';
 import { AVATARS } from '../../community/names';
-import { ed, grownUp } from '../../core/edition';
+import { bible, ed, grownUp } from '../../core/edition';
+import { editionInfo } from '../../core/bridge';
 
 export { AVATARS };
 export const COLORS = ['#ff5d8f', '#ffb703', '#33c6b8', '#4cc9f0', '#a06cd5', '#ff8a3d', '#7bd389', '#5b7cfa'];
@@ -94,7 +95,8 @@ export function playerSheet(existing: Player | null, onDone: (p: Player) => void
 export function playersScreen(params: { add?: boolean }): Screen {
   const list = h('div', { class: 'player-grid' });
   const mascot = new Mascot('sm', 'wave');
-  const total = MODERN.length;
+  // Footprints in the Scriptures counts places collected; the countries game counts passport stamps.
+  const total = bible() ? editionInfo.placeTotal : MODERN.length;
 
   const choose = (p: Player) => {
     store.setActive(p.id);
@@ -111,7 +113,7 @@ export function playersScreen(params: { add?: boolean }): Screen {
         { class: 'player-card', style: { '--pc': p.color } as Partial<CSSStyleDeclaration> },
         avatarBadge(p.avatar, p.color, 'lg', p.name),
         h('div', { class: 'player-name' }, p.name),
-        h('div', { class: 'player-meta' }, `🛂 ${stamps}/${total}`),
+        h('div', { class: 'player-meta' }, `${bible() ? '📍' : '🛂'} ${stamps}/${total}`),
       );
       card.setAttribute('role', 'button');
       card.setAttribute('aria-label', `Play as ${p.name}`);

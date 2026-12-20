@@ -1,0 +1,393 @@
+/* Footprints in the Scriptures: the grown-up edition's calm screens in dark leather and gold,
+   with the maps on parchment in a framed panel. Loaded only on its own page, after grownup.css,
+   and scoped to html.edition-bible so the other editions are untouched. */
+html.edition-bible {
+  --space-1: #1a120b;
+  --space-2: #2a1c10;
+  --space-3: #3e2a16;
+  --paper: #1a120b;
+  --ink: #f6ecd9;
+  --ink-soft: #cdbb9c;
+  --accent: #e2b65b;
+  --accent-fill: #8f611a;
+  --accent-deep: #744d12;
+  --accent-soft: rgba(226, 182, 91, 0.16);
+  --sky-1: #1a120b;
+  --sky-2: #1a120b;
+  --sky-3: #1a120b;
+  --card: rgba(46, 32, 19, 0.92);
+  --card-2: rgba(255, 236, 200, 0.06);
+  --card-solid: #2a1d11;
+  --line: rgba(226, 182, 91, 0.24);
+  --pink: #e2b65b;
+  --blue: #e2b65b;
+  --green: #74cf95;
+  --red: #f08a7c;
+  --red-fill: #a8392d;
+  --gold: #e9bf62;
+  --pink-fill: #8f611a;
+  --pink-edge: #744d12;
+  --shadow: 0 1px 3px rgba(10, 5, 0, 0.45);
+}
+html.edition-bible,
+html.edition-bible body {
+  background: var(--space-1);
+}
+html.edition-bible #app {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(226, 182, 91, 0.1) 0%, rgba(226, 182, 91, 0) 55%),
+    radial-gradient(120% 90% at 50% 35%, var(--space-3) 0%, var(--space-2) 45%, var(--space-1) 100%);
+}
+/* No halo needed: nothing moves behind the words. */
+html.edition-bible.edition-grownup :is(.title, .subtitle, .topbar-title, .logo span, .tagline, .settings-section h2, .result-score, .game-prompt, .setup-h, .players-head) {
+  text-shadow: none !important;
+}
+html.edition-bible :is(.title, .topbar-title, .sheet-title, .journey-card h2, .places-region h2, .journey-group) {
+  font-family: var(--font-serif);
+  font-weight: 600;
+}
+html.edition-bible .subtitle,
+html.edition-bible .tagline {
+  color: var(--ink-soft);
+}
+/* Pressed and selected states in warm tones instead of Atlas's blue. */
+html.edition-bible.edition-grownup :is(.btn, .icon-btn, .player-chip, .mini-tile, .home-link, .lifeline, .mode-tile, .choice):is(.pressed, :active) {
+  background: rgba(120, 84, 38, 0.85);
+}
+html.edition-bible :is(.mode-best, .streak, .fb-points) {
+  color: var(--accent);
+}
+html.edition-bible .choice.c0 { --bar: #c8452f; }
+html.edition-bible .choice.c1 { --bar: #e2b65b; }
+html.edition-bible .choice.c2 { --bar: #74cf95; }
+html.edition-bible .choice.c3 { --bar: #8fb5d8; }
+html.edition-bible .choices.lettered .choice { --bar: var(--pin); }
+html.edition-bible .choices.lettered .choice-key {
+  background: var(--pin);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* ---- the title screen ---- */
+html.edition-bible .splash-content {
+  gap: 14px;
+}
+html.edition-bible .logo-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+}
+html.edition-bible .logo-foot .logo-word {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: clamp(2.4rem, 11vw, 3.4rem);
+  color: var(--accent);
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+}
+html.edition-bible .logo-foot .logo-under {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.25rem;
+  color: var(--ink);
+}
+html.edition-bible .splash-map {
+  width: min(92vw, 420px);
+  aspect-ratio: 4 / 3;
+  max-height: 42vh;
+}
+
+/* ---- the parchment map in its frame ---- */
+.bmap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+}
+.bmap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+html.edition-bible :is(.splash-map, .bmap-slot, .explore-map, .journey-map) {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #e9dcb9;
+  box-shadow: 0 0 0 1px rgba(226, 182, 91, 0.55), 0 0 0 4px #3a2814, 0 0 0 5px rgba(226, 182, 91, 0.35), 0 10px 24px rgba(0, 0, 0, 0.5);
+}
+html.edition-bible .bible-stage {
+  margin: 6px 6px 4px;
+}
+html.edition-bible .bmap-slot {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---- home ---- */
+html.edition-bible .home-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+html.edition-bible .home-hello {
+  margin: 4px 0 0;
+}
+html.edition-bible .mode-grid {
+  max-height: none;
+  flex: none;
+}
+html.edition-bible .mode-tile {
+  min-height: 104px;
+}
+html.edition-bible .mode-tile.mode-wide {
+  grid-column: 1 / -1;
+  min-height: 70px;
+}
+html.edition-bible .journeys-tile {
+  border-color: rgba(226, 182, 91, 0.5);
+}
+html.edition-bible .mini-grid {
+  margin-top: 0;
+}
+html.edition-bible .seg-testament .seg-btn {
+  flex: 1 1 0;
+  white-space: nowrap;
+}
+html.edition-bible .setup-lead {
+  color: var(--ink-soft);
+  margin: 0 0 6px;
+}
+
+/* ---- the answer card ---- */
+html.edition-bible .fb-ref,
+html.edition-bible .fact-ref,
+html.edition-bible .review-ref {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.85rem;
+  color: var(--accent);
+  font-style: italic;
+  font-family: var(--font-serif);
+}
+html.edition-bible .review-ref {
+  display: inline;
+}
+html.edition-bible .fb-note,
+html.edition-bible .place-note {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  margin: 6px 0 0;
+}
+html.edition-bible .review-q {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+/* ---- a place in a sheet ---- */
+.place-card-meta,
+.place-card-aka,
+.place-card-tag {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.place-card-tag {
+  color: var(--accent);
+  margin-top: 2px;
+}
+.place-facts {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.place-facts li {
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  line-height: 1.45;
+}
+.place-journeys h3 {
+  margin: 14px 0 6px;
+  font-size: 0.95rem;
+}
+.journey-chip,
+.place-chip {
+  display: inline-block;
+  margin: 0 6px 6px 0;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.place-chip.on {
+  border-color: rgba(226, 182, 91, 0.7);
+  color: var(--accent);
+}
+
+/* ---- places ---- */
+.places-region h2 {
+  margin: 18px 0 2px;
+  font-size: 1.15rem;
+}
+.places-n {
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.places-blurb {
+  margin: 0 0 8px;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+/* ---- explore ---- */
+.bible-explore {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.explore-top {
+  padding: 0 12px 8px;
+}
+.explore-stage {
+  position: relative;
+  flex: 1 1 auto;
+  margin: 0 12px;
+  min-height: 0;
+}
+.explore-map {
+  position: absolute !important;
+  inset: 0;
+}
+.explore-zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.explore-hint {
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+  margin: 10px 16px calc(10px + env(safe-area-inset-bottom));
+}
+
+/* ---- journeys ---- */
+.journey-group {
+  margin: 18px 0 8px;
+  font-size: 1.1rem;
+}
+.journey-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+.journey-row-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.journey-row-text span {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+.journey-row-mark {
+  color: var(--accent);
+  font-size: 1.2rem;
+}
+.bible-journey {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.journey-stage {
+  position: relative;
+  flex: 1 1 52%;
+  margin: 0 12px;
+  min-height: 0;
+}
+.journey-map {
+  position: absolute !important;
+  inset: 0;
+}
+.journey-card {
+  flex: 0 1 auto;
+  max-height: 38%;
+  overflow-y: auto;
+  margin: 12px 12px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  line-height: 1.45;
+}
+.journey-card h2 {
+  margin: 2px 0 6px;
+  font-size: 1.3rem;
+}
+.journey-card p {
+  margin: 0 0 6px;
+}
+.journey-kicker {
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+.journey-who,
+.journey-aka {
+  color: var(--ink-soft);
+}
+.journey-aka {
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+.journey-nav {
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+}
+.load-error {
+  color: #f6ecd9;
+  padding: 40px 24px;
+  text-align: center;
+}
+
+/* Awards not yet earned, and the player's own row on a scoreboard, in the leather colours. */
+html.edition-bible .sticker {
+  background: rgba(46, 32, 19, 0.6);
+}
+html.edition-bible .sticker.earned {
+  background: var(--card);
+}
+html.edition-bible .sticker-emoji {
+  border-color: rgba(226, 182, 91, 0.35);
+  color: #b89a6a;
+}
+html.edition-bible .sticker.earned .sticker-emoji {
+  color: var(--accent);
+}
+html.edition-bible .score-row.mine {
+  background: rgba(143, 97, 26, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(226, 182, 91, 0.6);
+}
