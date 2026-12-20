@@ -1,25 +1,33 @@
-// Two editions of one game. The kids' edition is Globe Hopper as it has always been. The grown-up
-// edition is the same game, data, scoring and back end with a calmer look and plainer words.
-// Players, progress and scoreboards are shared: both editions read and write the same save.
+// Three editions of one app. The kids' edition is Globe Hopper as it has always been. The grown-up
+// edition (Atlas) is the same game, data, scoring and back end with a calmer look and plainer words;
+// players, progress and scoreboards are shared between those two, which read and write one save.
+// The Bible edition has the grown-up edition's calm style and its own subject: the places and
+// journeys of the Old and New Testaments on a map of their own. It keeps a save of its own.
 //
 // Which edition runs is decided once, when the page loads:
-//   - the page says so (atlas.html carries data-edition="grownup"), or
-//   - the app was built as one (VITE_EDITION=grownup, for a separate iPhone or Android app), or
+//   - the page says so (atlas.html carries data-edition="grownup", bible.html "bible"), or
+//   - the app was built as one (VITE_EDITION, for a separate iPhone or Android app), or
 //   - a browser test asks for it (window.__GH_EDITION__).
 import { GROWNUP_CALM, GROWNUP_RULES, GROWNUP_TEXT } from '../edition/grownupText';
+import { BIBLE_TEXT } from '../edition/bibleText';
 
-export type Edition = 'kids' | 'grownup';
+export type Edition = 'kids' | 'grownup' | 'bible';
 
 export const BRANDS: Record<Edition, { name: string; short: string; tagline: string }> = {
   kids: { name: 'Globe Hopper', short: 'Globe Hopper', tagline: 'Maps & Flags Adventure' },
   grownup: { name: 'Globe Hopper Atlas', short: 'Atlas', tagline: 'World maps and flags quiz' },
+  bible: { name: 'Footprints in the Scriptures', short: 'Footprints', tagline: 'Places and journeys of the Old and New Testaments' },
 };
+
+const isEdition = (v: unknown): v is Edition => v === 'kids' || v === 'grownup' || v === 'bible';
 
 function read(): Edition {
   const forced = (globalThis as { __GH_EDITION__?: string }).__GH_EDITION__;
-  if (forced === 'grownup' || forced === 'kids') return forced;
-  if (typeof document !== 'undefined' && document.documentElement.dataset.edition === 'grownup') return 'grownup';
+  if (isEdition(forced)) return forced;
+  const page = typeof document !== 'undefined' ? document.documentElement.dataset.edition : undefined;
+  if (page === 'grownup' || page === 'bible') return page;
   // Written out in full so the build can put the value straight into the code.
+  if (import.meta.env.VITE_EDITION === 'bible') return 'bible';
   return import.meta.env.VITE_EDITION === 'grownup' ? 'grownup' : 'kids';
 }
 
@@ -34,7 +42,17 @@ export function resetEdition(): void {
   cached = null;
 }
 
-export const grownUp = (): boolean => edition() === 'grownup';
+/** The Bible edition: its own subject, map, games and save. */
+export const bible = (): boolean => edition() === 'bible';
+
+/** Atlas itself: the countries game in the calm style (not the Bible edition, which shares that style). */
+export const atlas = (): boolean => edition() === 'grownup';
+
+/**
+ * The calm, plain style: line icons, no mascot, plainer words, a sound instead of praise.
+ * Atlas and the Bible edition both have it.
+ */
+export const grownUp = (): boolean => edition() !== 'kids';
 
 export const brand = () => BRANDS[edition()];
 
@@ -54,7 +72,8 @@ export function tx(text: string): string {
   const trail = text.match(/\s*$/)![0];
   const core = text.slice(lead.length, text.length - trail.length || undefined);
   if (!core) return text;
-  const known = GROWNUP_TEXT[core];
+  // The Bible edition's own wording comes first, then the plain wording it shares with Atlas.
+  const known = (bible() ? BIBLE_TEXT[core] : undefined) ?? GROWNUP_TEXT[core];
   if (known !== undefined) return known ? lead + known + trail : '';
   let out = core;
   for (const [from, to] of GROWNUP_RULES) out = out.replace(from, to);

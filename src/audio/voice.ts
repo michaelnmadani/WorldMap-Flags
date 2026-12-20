@@ -5,10 +5,13 @@
 import { audio } from './engine';
 import { saidInGrownup, type Say } from './lines';
 import { store } from '../core/store';
-import { calm, grownUp, tx } from '../core/edition';
+import { atlas, bible, calm, grownUp, tx } from '../core/edition';
 
-/** Each edition has its own recorded voice: Poppy's for the kids, a deeper one for the grown-up edition. */
-export const voiceDir = (): string => (grownUp() ? 'voice-atlas' : 'voice');
+/**
+ * Each edition has its own recorded voice: Poppy's for the kids, a deeper one for Atlas.
+ * (The Bible edition has no recorded voice: it reads aloud with the phone's own, when asked to.)
+ */
+export const voiceDir = (): string => (atlas() ? 'voice-atlas' : 'voice');
 
 type CaptionListener = (text: string | null) => void;
 
@@ -65,6 +68,8 @@ class Narrator {
   speaking = false;
 
   init(): Promise<void> {
+    // Nothing recorded to fetch in the Bible edition.
+    if (bible()) return (this.manifestLoaded ??= Promise.resolve());
     if (!this.manifestLoaded) {
       this.manifestLoaded = fetch(`${voiceDir()}/manifest.json`)
         .then((r) => {

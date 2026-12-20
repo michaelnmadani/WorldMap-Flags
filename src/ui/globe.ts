@@ -2,7 +2,7 @@
 import { geoCircle, geoContains, geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath, type GeoProjection } from 'd3-geo';
 import type { WorldData, Shape, GeoMeta } from './world';
 import { store } from '../core/store';
-import { edition, grownUp } from '../core/edition';
+import { grownUp } from '../core/edition';
 
 export type Palette = 'quiz' | 'explore';
 
@@ -43,7 +43,7 @@ const LOOKS = {
     clouds: false,
   },
 } as const;
-const look = () => LOOKS[edition()];
+const look = () => LOOKS[grownUp() ? 'grownup' : 'kids'];
 /** Screens ask for the kids' bright colours by name; the grown-up edition answers with its own. */
 const GROWN_TINT: Record<string, string> = { '#ff3b6b': '#ff7a2f', '#22c55e': '#2fd673', '#ffb703': '#ffd166' };
 const tint = (c: string) => (grownUp() ? GROWN_TINT[c] ?? c : c);

@@ -1,5 +1,6 @@
 // Persistent game state: players, settings and high scores (saved in localStorage).
-import { grownUp } from './edition';
+import { bible, grownUp } from './edition';
+import { bibleBoardKey, type BiblePrefs, type BibleScore } from '../bible/types';
 
 export type Mode = 'map' | 'flag' | 'finder' | 'mix';
 export type Level = 'easy' | 'medium' | 'hard';
@@ -89,6 +90,10 @@ export interface PlayerStats {
   continentsCorrect: string[];
   daysPlayed: string[];
   bestSurvival: number;
+  /** The Bible edition: right answers by kind of question ('place', 'finder', 'story', 'journey'). */
+  kinds?: Record<string, number>;
+  /** The Bible edition: journeys followed to the end in the journeys viewer. */
+  journeys?: string[];
 }
 
 export interface Player {
@@ -105,6 +110,8 @@ export interface Player {
   cloud?: CloudLink;
   /** the day (YYYY-MM-DD) this player last used the free Beat the Clock round */
   clockFreeDay?: string;
+  /** The Bible edition: the game choices from last time. */
+  bible?: BiblePrefs;
 }
 
 export interface CloudLink {
@@ -179,9 +186,15 @@ export interface SaveData {
   accountUnlock?: string | null;
   /** The Explorer Pass was bought (or restored) on this device's Apple Account; see core/pass.ts. */
   passOwned?: boolean;
+  /** The Bible edition's scoreboards. */
+  bibleScores?: BibleScore[];
 }
 
-const KEY = 'globe-hopper.save.v1';
+/**
+ * Globe Hopper and Atlas share one save. The Bible edition is a different subject, so it keeps
+ * its own: its own players, progress, scoreboards and settings.
+ */
+const saveKey = () => (bible() ? 'globe-hopper.bible.save.v1' : 'globe-hopper.save.v1');
 
 const prefersReducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -230,6 +243,14 @@ export function defaultGrownupSettings(): Settings {
   return { ...defaultSettings(), music: false, narrator: 'off', showFacts: false };
 }
 
+/**
+ * The Bible edition starts quiet too, but shows what happened at each place after an answer:
+ * that is what it is for. It has no recorded narrator, so reading aloud uses the phone's voice.
+ */
+export function defaultBibleSettings(): Settings {
+  return { ...defaultSettings(), music: false, narrator: 'off', showFacts: true };
+}
+
 /** The grown-up edition's saved settings, brought up to date. */
 export function migrateGrownupSettings(saved: Partial<Settings>): Settings {
   const s = migrateSettings(saved);
@@ -262,7 +283,7 @@ export function emptyStats(): PlayerStats {
 }
 
 function freshSave(): SaveData {
-  return { version: 1, players: [], activePlayerId: null, settings: defaultSettings(), scores: [] };
+  return { version: 1, players: [], activePlayerId: null, settings: bible() ? defaultBibleSettings() : defaultSettings(), scores: [] };
 }
 
 function memoryStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
@@ -297,7 +318,7 @@ class Store {
 
   private load(): SaveData {
     try {
-      const raw = this.storage.getItem(KEY);
+      const raw = this.storage.getItem(saveKey());
       if (!raw) return freshSave();
       const parsed = JSON.parse(raw) as Partial<SaveData>;
       const base = freshSave();
@@ -310,17 +331,18 @@ class Store {
           stickers: p.stickers ?? {},
         })),
         activePlayerId: parsed.activePlayerId ?? null,
-        settings: parsed.settings ? migrateSettings(parsed.settings) : base.settings,
+        settings: parsed.settings ? { ...migrateSettings(parsed.settings), ...(bible() && parsed.settings.narrator === 'poppy' ? { narrator: 'off' as const } : {}) } : base.settings,
         ...(parsed.settingsGrownup ? { settingsGrownup: migrateGrownupSettings(parsed.settingsGrownup) } : {}),
         scores: parsed.scores ?? [],
         accountUnlock: parsed.accountUnlock ?? null,
         ...(parsed.passOwned ? { passOwned: true } : {}),
+        ...(parsed.bibleScores ? { bibleScores: parsed.bibleScores } : {}),
       };
     } catch {
       // Never silently throw away a save we couldn't read: keep a copy for recovery.
       try {
-        const raw = this.storage.getItem(KEY);
-        if (raw) this.storage.setItem(`${KEY}.broken`, raw);
+        const raw = this.storage.getItem(saveKey());
+        if (raw) this.storage.setItem(`${saveKey()}.broken`, raw);
       } catch {
         /* nothing more we can do */
       }
@@ -330,7 +352,7 @@ class Store {
 
   save(): void {
     try {
-      this.storage.setItem(KEY, JSON.stringify(this.data));
+      this.storage.setItem(saveKey(), JSON.stringify(this.data));
     } catch {
       /* storage full or unavailable: keep playing in memory */
     }
@@ -344,7 +366,8 @@ class Store {
 
   /** This edition's settings. */
   get settings(): Settings {
-    if (!grownUp()) return this.data.settings;
+    // The Bible edition has a save of its own, so its settings are simply that save's.
+    if (bible() || !grownUp()) return this.data.settings;
     return (this.data.settingsGrownup ??= defaultGrownupSettings());
   }
 
@@ -383,7 +406,7 @@ class Store {
     const p = this.data.players.find((x) => x.id === id);
     if (!p) return;
     Object.assign(p, patch);
-    for (const s of this.data.scores) {
+    for (const s of [...this.data.scores, ...(this.data.bibleScores ?? [])]) {
       if (s.playerId === id) {
         s.name = p.name;
         s.avatar = p.avatar;
@@ -396,6 +419,7 @@ class Store {
   deletePlayer(id: string): void {
     this.data.players = this.data.players.filter((p) => p.id !== id);
     this.data.scores = this.data.scores.filter((s) => s.playerId !== id);
+    if (this.data.bibleScores) this.data.bibleScores = this.data.bibleScores.filter((s) => s.playerId !== id);
     if (this.data.activePlayerId === id) this.data.activePlayerId = null;
     this.save();
   }
@@ -406,11 +430,25 @@ class Store {
     p.stats = emptyStats();
     p.stickers = {};
     this.data.scores = this.data.scores.filter((s) => s.playerId !== id);
+    if (this.data.bibleScores) this.data.bibleScores = this.data.bibleScores.filter((s) => s.playerId !== id);
     this.save();
   }
 
   resetScores(): void {
     this.data.scores = [];
+    delete this.data.bibleScores;
+    this.save();
+  }
+
+  /** The Bible edition's scoreboards: the best 25 on each are kept. */
+  addBibleScore(entry: BibleScore): void {
+    const boards = new Map<string, BibleScore[]>();
+    for (const s of [...(this.data.bibleScores ?? []), entry]) {
+      const k = bibleBoardKey(s);
+      if (!boards.has(k)) boards.set(k, []);
+      boards.get(k)!.push(s);
+    }
+    this.data.bibleScores = [...boards.values()].flatMap((list) => list.sort((a, b) => b.score - a.score || a.date - b.date).slice(0, 25));
     this.save();
   }
 

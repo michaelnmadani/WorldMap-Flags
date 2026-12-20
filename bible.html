@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-edition="bible" class="edition-grownup edition-bible">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Footprints in the Scriptures</title>
+    <meta name="description" content="Footprints in the Scriptures: the places and journeys of the Old and New Testaments on a map, with quizzes to learn them by." />
+    <meta name="theme-color" content="#1a120b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Footprints" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="./bible.webmanifest" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/bible-192.png" />
+    <link rel="apple-touch-icon" href="./icons/bible-apple-touch.png" />
+    <script>
+      // A small update can finish downloading and take over while this page is still
+      // loading, leaving an old page running on the new version's files. Listening from
+      // the very first moment catches that: the page starts again as the new version.
+      // Once the app is running, src/ui/updater.ts decides when to switch instead.
+      (function () {
+        var sw = navigator.serviceWorker;
+        if (!sw) return;
+        var installed = !!sw.controller;
+        sw.addEventListener('controllerchange', function () {
+          if (!installed) {
+            installed = true;
+            return;
+          }
+          window.__ghSwChanged = true;
+          if (window.__ghBooted) return;
+          try {
+            var last = Number(sessionStorage.getItem('gh-updated') || 0);
+            if (Date.now() - last < 30000) return;
+            sessionStorage.setItem('gh-updated', String(Date.now()));
+          } catch (e) {
+            return;
+          }
+          location.reload();
+        });
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="rotate" role="status"><span>Turn your phone upright to play.</span></div>
+    <noscript>Footprints in the Scriptures needs JavaScript turned on.</noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

@@ -27,10 +27,15 @@ function serviceWorker(): Plugin {
       outDir = config.build.outDir;
     },
     closeBundle() {
-      // An app built as one edition (VITE_EDITION, the iPhone apps) carries only that edition's voice.
-      // The website is both editions, so it keeps both.
-      const other = { kids: 'voice-atlas', grownup: 'voice' }[process.env.VITE_EDITION ?? ''];
-      if (other) rmSync(join(outDir, other), { recursive: true, force: true });
+      // An app built as one edition (VITE_EDITION, the iPhone apps) carries only what that edition
+      // uses: its own voice, and the Bible edition's map only in the Bible app (which has no
+      // recorded voice and no flags). The website is every edition, so it keeps everything.
+      const unused: Record<string, string[]> = {
+        kids: ['voice-atlas', 'data/bible-map.json'],
+        grownup: ['voice', 'data/bible-map.json'],
+        bible: ['voice', 'voice-atlas', 'flags', 'data/world.json', 'data/historical.json', 'data/meta.json'],
+      };
+      for (const path of unused[process.env.VITE_EDITION ?? ''] ?? []) rmSync(join(outDir, path), { recursive: true, force: true });
       const files = walk(outDir)
         .map((f) => relative(outDir, f).split('\\').join('/'))
         .filter((f) => f !== 'sw.js' && !f.endsWith('.map') && !f.endsWith('.woff'))
@@ -63,7 +68,8 @@ export default defineConfig({
   base: './',
   plugins: [serviceWorker()],
   build: {
-    // Two pages, one game: index.html is the kids' edition, atlas.html the grown-up one.
+    // Three pages, one app: index.html is the kids' edition, atlas.html the grown-up one and
+    // bible.html the Bible edition.
     rollupOptions: { input: { main: 'index.html', atlas: 'atlas.html' } },
     target: 'es2020',
     assetsInlineLimit: 0,

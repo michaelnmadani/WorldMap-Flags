@@ -26,7 +26,10 @@ export type ScreenName =
   | 'explore'
   | 'settings'
   | 'community'
-  | 'pass';
+  | 'pass'
+  // The Bible edition: the list of journeys, and one journey followed on the map.
+  | 'journeys'
+  | 'journey';
 
 type Factory = (params: any) => Screen;
 
