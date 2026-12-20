@@ -177,8 +177,11 @@ copy of steps 2 to 8:
   "Globe Hopper Atlas". Category: Education or Trivia. Not "Made for Kids".
 - **Explorer Pass**: a new non-consumable with product ID `atlas_explorer_pass` (same price and Family Sharing).
   A pass bought in Globe Hopper does not carry over; Apple does not let two apps share one product.
-- **Build**: `npm run ios:sync:atlas`, then archive in Xcode as usual. The TestFlight workflow uploads the kids'
-  app only; it needs a second run with `VITE_EDITION=grownup` and the `scripts/ios-edition.mjs` step.
+- **Build**: run the "TestFlight upload" workflow and choose **Atlas (grown-up)** under "Which app to upload"
+  (the same four secrets; the app record above must exist first). On a Mac: `npm run ios:sync:atlas`, then
+  archive in Xcode as usual.
+- **Just to try it on your own phone**, no App Store Connect needed: open the website's `atlas.html` in Safari →
+  Share → Add to Home Screen. It installs as "Atlas" with its own icon, next to Globe Hopper.
 - **Icon and launch picture**: `store/atlas/` (placeholders: a line globe on dark blue).
 - **Screenshots and listing text**: not made yet.
 - **Scoreboards**: the two apps keep separate saves on a phone until the save is moved to an App Group

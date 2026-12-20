@@ -112,6 +112,7 @@ export const GROWNUP_TEXT: Record<string, string> = {
   '👨‍👩‍👧 Grown-up settings': 'Players and data',
   'Open grown-up settings': 'Manage players and data',
   'Poppy': 'Recorded voice',
+  'Best female voice (automatic)': 'Best deep voice (automatic)',
   'Who talks?': 'Voice',
   'Read fun facts out loud': 'Read facts aloud',
   'Show what Poppy says': 'Captions',

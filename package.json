@@ -13,7 +13,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
     "typecheck": "tsc --noEmit",
-    "ios:sync": "npm run build && cap sync ios",
+    "ios:sync": "VITE_EDITION=kids npm run build && VITE_EDITION=kids cap sync ios",
     "ios:sync:atlas": "VITE_EDITION=grownup npm run build && VITE_EDITION=grownup cap sync ios && node scripts/ios-edition.mjs",
     "ios:open": "cap open ios"
   },

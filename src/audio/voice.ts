@@ -1,13 +1,14 @@
-// Poppy the narrator: plays pre-recorded clips (public/voice/*.mp3) through Web Audio,
+// Poppy the narrator: plays pre-recorded clips (public/voice/*.mp3; the grown-up edition's deeper
+// voice is in public/voice-atlas) through Web Audio,
 // and falls back to the device's own female text-to-speech voice when a clip is missing
 // or the player picked "iPhone voice" in Settings.
 import { audio } from './engine';
-import type { Say } from './lines';
+import { saidInGrownup, type Say } from './lines';
 import { store } from '../core/store';
 import { calm, grownUp, tx } from '../core/edition';
 
-/** Phrases the grown-up edition still says: what was tapped in Explore (oceans, seas, territories). */
-const GROWNUP_SPOKEN = /^p_(ocean|sea|territory|tapshape)/;
+/** Each edition has its own recorded voice: Poppy's for the kids, a deeper one for the grown-up edition. */
+export const voiceDir = (): string => (grownUp() ? 'voice-atlas' : 'voice');
 
 type CaptionListener = (text: string | null) => void;
 
@@ -29,9 +30,15 @@ export function voiceScore(v: SpeechSynthesisVoice): number {
   if (!/^en([-_]|$)/i.test(v.lang)) return -100;
   if (NOVELTY.some((n) => name.includes(n))) return -50;
   let s = 0;
-  const fi = FEMALE_NAMES.findIndex((n) => name.includes(n));
-  if (fi >= 0) s += 40 - Math.min(fi, 20);
-  if (MALE_NAMES.some((n) => new RegExp(`\\b${n}\\b`).test(name))) s -= 60;
+  const male = MALE_NAMES.some((n) => new RegExp(`\\b${n}\\b`).test(name));
+  if (grownUp()) {
+    // The grown-up edition's recorded voice is a deep one, so its phone voice leans the same way.
+    if (male) s += 30;
+  } else {
+    const fi = FEMALE_NAMES.findIndex((n) => name.includes(n));
+    if (fi >= 0) s += 40 - Math.min(fi, 20);
+    if (male) s -= 60;
+  }
   if (/premium|enhanced|natural|neural/.test(name)) s += 15;
   if (/en[-_]us/i.test(v.lang)) s += 6;
   else if (/en[-_](gb|au|ie|nz|ca)/i.test(v.lang)) s += 3;
@@ -59,7 +66,7 @@ class Narrator {
 
   init(): Promise<void> {
     if (!this.manifestLoaded) {
-      this.manifestLoaded = fetch('voice/manifest.json')
+      this.manifestLoaded = fetch(`${voiceDir()}/manifest.json`)
         .then((r) => {
           if (!r.ok) throw new Error('no manifest');
           return r.json();
@@ -123,7 +130,7 @@ class Narrator {
       p = (async () => {
         if (!this.clips.has(id) || !audio.ctx) return null;
         try {
-          const res = await fetch(`voice/${id}.mp3`);
+          const res = await fetch(`${voiceDir()}/${id}.mp3`);
           if (!res.ok) return null;
           const data = await res.arrayBuffer();
           return await new Promise<AudioBuffer>((resolve, reject) => {
@@ -183,7 +190,7 @@ class Narrator {
     this.stop();
     // The grown-up edition has no chatty guide: only countries, facts and places are spoken or captioned.
     if (grownUp()) {
-      list = list.filter((l) => !l.id.startsWith('p_') || GROWNUP_SPOKEN.test(l.id));
+      list = list.filter((l) => saidInGrownup(l.id));
       if (!list.length) return;
     }
     const token = ++this.token;
@@ -219,7 +226,7 @@ class Narrator {
           }
         }
         // Keep one voice: lines marked fallback:false stay quiet if Poppy has no recording yet.
-        if (!played && (mode === 'device' || line.fallback !== false)) await this.speakDevice(line.text, token);
+        if (!played && (mode === 'device' || line.fallback !== false)) await this.speakDevice(calm(line.text), token);
         if (token !== this.token) return;
         await new Promise((r) => setTimeout(r, 90));
       }
@@ -279,7 +286,7 @@ class Narrator {
         u.lang = 'en-US';
       }
       u.rate = 0.98 * store.settings.voiceRate;
-      u.pitch = 1.2;
+      u.pitch = grownUp() ? 0.9 : 1.2;
       u.volume = 1;
       let done = false;
       const finish = () => {

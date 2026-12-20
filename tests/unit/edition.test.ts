@@ -6,7 +6,9 @@ import { defaultGrownupSettings, defaultSettings, migrateGrownupSettings, migrat
 import { GROWNUP_RULES, GROWNUP_TEXT } from '../../src/edition/grownupText';
 import { LINE_ICONS } from '../../src/edition/grownupIcons';
 import { STICKERS } from '../../src/core/achievements';
-import { PHRASES } from '../../src/audio/lines';
+import { PHRASES, allLines, phrase, saidInGrownup } from '../../src/audio/lines';
+import { voiceDir, voiceScore } from '../../src/audio/voice';
+import { ALL } from '../../src/core/entities';
 
 const root = new URL('../../', import.meta.url).pathname;
 const as = (e: 'kids' | 'grownup' | undefined) => {
@@ -91,6 +93,53 @@ describe('two editions of one game', () => {
     for (const emoji of ['🌍', '🚩', '🔍', '🎲', '🗺', '🛂', '🏆', '⭐', '🎯', '⏱', '📍', '🎨', '🏘', '🏰', '🔒', '💡', '✂', '❤', '🤍', '🔥', '🥇', '🥈', '🥉']) {
       expect(LINE_ICONS[emoji], emoji).toMatch(/^<svg .*currentColor.*<\/svg>$/);
     }
+  });
+});
+
+describe('each edition has its own voice', () => {
+  const said = () => {
+    const factDir = join(root, 'src/data/facts');
+    const extra: Record<string, string[]> = {};
+    for (const f of readdirSync(factDir).filter((n) => n.endsWith('.json'))) Object.assign(extra, JSON.parse(readFileSync(join(factDir, f), 'utf8')));
+    return allLines(ALL, extra);
+  };
+  const recorded = (dir: string) => JSON.parse(readFileSync(join(root, 'public', dir, 'manifest.json'), 'utf8')) as { voice: string; clips: string[] };
+
+  it('loads Poppy for the kids and the deep voice for the grown-up edition', () => {
+    expect(voiceDir()).toBe('voice');
+    as('grownup');
+    expect(voiceDir()).toBe('voice-atlas');
+  });
+
+  it('the grown-up edition says questions, facts and places, never praise or the answer', () => {
+    expect(saidInGrownup('f_fr')).toBe(true);
+    expect(saidInGrownup('q_fr')).toBe(true);
+    expect(saidInGrownup('x_fr')).toBe(true);
+    expect(saidInGrownup('n_fr')).toBe(true);
+    expect(saidInGrownup('p_oceanpacific_0')).toBe(true);
+    expect(saidInGrownup('c_fr')).toBe(false);
+    expect(saidInGrownup('a_fr')).toBe(false);
+    expect(saidInGrownup(phrase('correct', 0).id)).toBe(false);
+  });
+
+  it('has a recording in each voice for every line that edition says', () => {
+    const lines = said();
+    const poppy = recorded('voice');
+    expect(poppy.voice).toBe('af_bella');
+    expect(lines.filter((l) => !poppy.clips.includes(l.id)).map((l) => l.id)).toEqual([]);
+    const deep = recorded('voice-atlas');
+    expect(deep.voice).toBe('am_onyx');
+    const have = new Set(deep.clips);
+    expect(lines.filter((l) => saidInGrownup(l.id) && !have.has(l.id)).map((l) => l.id)).toEqual([]);
+    // ...and nothing it never says.
+    expect(deep.clips.filter((id) => !saidInGrownup(id))).toEqual([]);
+  });
+
+  it('the phone voice leans deep in the grown-up edition and bright in the kids\' one', () => {
+    const v = (name: string) => ({ name, lang: 'en-US', localService: true }) as SpeechSynthesisVoice;
+    expect(voiceScore(v('Samantha'))).toBeGreaterThan(voiceScore(v('Daniel')));
+    as('grownup');
+    expect(voiceScore(v('Daniel'))).toBeGreaterThan(voiceScore(v('Samantha')));
   });
 });
 

@@ -173,6 +173,19 @@ export function factLine(e: Entity, index: number, text: string): Say {
 }
 
 /** Every clip the voice generator should produce. */
+/** Phrases the grown-up edition still says: what was tapped in Explore (oceans, seas, territories). */
+const GROWNUP_PHRASES = /^p_(ocean|sea|territory|tapshape)/;
+
+/**
+ * Whether the grown-up edition ever says this line. It has no chatty guide (most `p_` phrases go),
+ * and nothing is said about an answer, which gets a sound instead (`c_` and `a_`). What is left:
+ * questions that name a country, facts, and places in Explore. Its own voice is recorded for these only.
+ */
+export function saidInGrownup(id: string): boolean {
+  if (id.startsWith('p_')) return GROWNUP_PHRASES.test(id);
+  return !/^[ca]_/.test(id);
+}
+
 export function allLines(entities: Entity[], extraFacts: Record<string, string[]> = {}): { id: string; text: string }[] {
   const out: { id: string; text: string }[] = [];
   for (const key of Object.keys(TERRITORIES)) {

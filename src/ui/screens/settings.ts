@@ -6,7 +6,7 @@ import { canSignIn, unlinkPlayer } from '../../community/api';
 import { ICONS } from '../icons';
 import { entityLines, phrase, type Say } from '../../audio/lines';
 import { BY_CODE } from '../../core/entities';
-import { narrator, englishVoices } from '../../audio/voice';
+import { narrator, englishVoices, voiceDir } from '../../audio/voice';
 import { voiceInput } from '../../audio/listen';
 import { store, type NarratorMode } from '../../core/store';
 import { app, type Screen } from '../app';
@@ -211,13 +211,13 @@ function serviceWorkerMessage(msg: object, onMessage: (data: { type: string; don
 }
 
 function queryVoices(status: HTMLElement): void {
-  serviceWorkerMessage({ type: 'voice-status' }, (d) => {
+  serviceWorkerMessage({ type: 'voice-status', dir: voiceDir() }, (d) => {
     status.replaceChildren(...withArt(d.done >= d.total ? '✅ Saved on this device' : `${d.done} of ${d.total} clips saved`));
   });
 }
 
 function downloadVoices(status: HTMLElement): void {
-  const ok = serviceWorkerMessage({ type: 'cache-voices' }, (d) => {
+  const ok = serviceWorkerMessage({ type: 'cache-voices', dir: voiceDir() }, (d) => {
     if (d.type === 'voice-done') {
       status.replaceChildren(...withArt(d.done >= d.total ? '✅ Saved on this device' : `${d.done} of ${d.total} clips saved. Tap Download to try again.`));
     } else status.textContent = `Downloading… ${Math.round((d.done / Math.max(1, d.total)) * 100)}%`;

@@ -161,6 +161,7 @@ public/
   data/                 world map (TopoJSON), country metadata, historical shapes
   flags/                flag SVGs (today's from flag-icons; historical ones hand-drawn or public domain)
   voice/                Poppy's pre-recorded clips (mp3) + manifest
+  voice-atlas/          the grown-up edition's deeper voice (mp3) + manifest
 supabase/migrations/    the community database (tables, rules and functions)
 ios/                    the native iPhone app (Capacitor)
 scripts/                data / icon / voice generators
@@ -178,6 +179,12 @@ tests/                  unit (Vitest) and end-to-end (Playwright) tests
   [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) text-to-speech model with the `af_bella`
   voice, and only re-records lines whose text changed. Any line without a recording falls back to the
   phone's own female voice.
+- **The grown-up edition's voice** is a second, deeper recording (Kokoro's `am_onyx`, a little slower) in
+  `public/voice-atlas`. It holds only the lines that edition says: questions that name a country, facts, and
+  places in Explore (no guide's chatter, nothing about an answer), read without the exclamation marks.
+  `npm run voice:lines` writes that list to `scripts/out/voice-lines-atlas.json`; record it with
+  `scripts/generate-voice.py --lines scripts/out/voice-lines-atlas.json --out public/voice-atlas --voice am_onyx --speed 0.95`
+  (plus `--model` and `--voices`). The pronunciation fixes are shared by both voices.
 - **How Poppy says a word**: the speech model sometimes guesses wrong, for example reading "live"
   as in "alive" where "birds live here" was meant, or stumbling over a place name. Corrections go in
   `scripts/pronunciations.json`: `words` fixes a word everywhere, `lines` fixes it in one clip (or
@@ -187,7 +194,8 @@ tests/                  unit (Vitest) and end-to-end (Playwright) tests
 
 The `ios/` folder is a native iPhone app that wraps the same game (built with
 [Capacitor](https://capacitorjs.com/)). Everything, including all of Poppy's voice clips, is inside
-the app, so it works with no internet. Voice answers use Apple's own speech recognition.
+the app, so it works with no internet (each edition's app carries its own voice only: build with
+`VITE_EDITION=kids` or `VITE_EDITION=grownup`, as `npm run ios:sync` and `npm run ios:sync:atlas` do). Voice answers use Apple's own speech recognition.
 
 **Without a Mac:** the "TestFlight upload" workflow (`.github/workflows/testflight.yml`) builds,
 signs and uploads the app to App Store Connect from GitHub. Add the four secrets listed at the top of
@@ -273,10 +281,11 @@ There are two editions of the game, built from the same code:
 | Look | Sky, clouds, Poppy the balloon, chunky colourful buttons, confetti | Deep-blue space with stars and a large Earth turning slowly behind the screens; dark see-through panels, a serif for headings, line icons, no mascot, no confetti |
 | Words | "Let's fly!", "Balloon-tastic!" | "Start", "Correct" |
 | Sound | Music and Poppy's voice on; Poppy cheers or says the answer | Starts quiet: no music, narration off (both can be switched on). A right or wrong answer gets a short sound of its own (a two-note chime, two soft notes down) and is never answered by a voice |
+| Voice | Poppy: a bright female voice (`public/voice`) | A deep male voice of its own (`public/voice-atlas`), heard once narration is switched on; the phone-voice option also picks a deeper voice |
 | Facts | A fun fact after every answer | Off to begin with; switch on "Show a fact after each answer" on the quiz's setup screen or in Settings → Game |
 | A player's picture | An animal | The first letter of their name |
 
-**The same in both:** the quiz engine, every country, flag, fact and voice clip, the scoring, the levels and
+**The same in both:** the quiz engine, every country, flag and fact, the scoring, the levels and
 challenges, the Explorer Pass rules, and the community back end.
 
 **Shared:** players, progress (stamps, awards, statistics) and every scoreboard. Both editions read and write
@@ -303,7 +312,10 @@ Where the grown-up edition lives:
 **As a second iPhone app.** `npm run ios:sync:atlas` builds the grown-up edition and gives the Xcode project its
 own name ("Atlas"), bundle ID (`com.mikemadaniai.globehopper.atlas`), icon and launch picture
 (`scripts/ios-edition.mjs`; undo with `git checkout -- ios`). The "iPhone app build" workflow compiles both
-apps on every push. Things to know before shipping it:
+apps on every push, and the "TestFlight upload" workflow uploads either one: choose **Atlas (grown-up)** under
+"Which app to upload" (it needs its own app record in App Store Connect with that bundle ID first).
+On the website it also installs on its own: open `atlas.html` in Safari → Share → Add to Home Screen.
+Things to know before shipping it:
 
 - It is a separate app on the App Store, with its own listing, screenshots and review. It is not a Kids
   Category app, so it has no grown-ups gate.
@@ -394,6 +406,6 @@ The browser tests never call the real database: they answer the community's requ
   Qing China, the Korean Empire, the Kingdom of Laos, Sarawak, Abyssinia, the Kingdom of Portugal and the Kingdom of
   Afghanistan) are adapted from public-domain artwork on [Wikimedia Commons](https://commons.wikimedia.org/wiki/Historical_flags).
   The choice of flags was checked against Commons and [flaglog.com](https://flaglog.com/historical).
-- Poppy's voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) text-to-speech (Apache 2.0).
+- Poppy's voice and the grown-up edition's voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) text-to-speech (Apache 2.0).
 - Fonts: Fredoka and Nunito (SIL Open Font License), via Fontsource.
 - Globe rendering: [d3-geo](https://github.com/d3/d3-geo) and [topojson-client](https://github.com/topojson/topojson-client).

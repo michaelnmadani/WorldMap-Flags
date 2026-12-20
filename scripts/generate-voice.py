@@ -40,8 +40,12 @@ SAMPLE_RATE = 24000
 _kokoro = None
 
 
-def _init(model, voices, threads):
-    global _kokoro
+def _init(model, voices, threads, voice=None, speed=None):
+    global _kokoro, VOICE, SPEED
+    if voice:
+        VOICE = voice
+    if speed:
+        SPEED = speed
     os.environ["OMP_NUM_THREADS"] = str(threads)
     from kokoro_onnx import Kokoro  # imported here so each worker loads its own model
 
@@ -226,6 +230,7 @@ def synth(job):
 
 
 def main():
+    global VOICE, SPEED
     ap = argparse.ArgumentParser()
     ap.add_argument("--lines", default="scripts/out/voice-lines.json")
     ap.add_argument("--out", default="public/voice")
@@ -236,7 +241,10 @@ def main():
     ap.add_argument("--only", default="", help="comma separated clip ids to (re)generate")
     ap.add_argument("--pron", default="scripts/pronunciations.json")
     ap.add_argument("--dry", action="store_true", help="list what would be generated, then stop")
+    ap.add_argument("--voice", default=VOICE, help="Kokoro voice (the kids' edition: af_bella; the grown-up edition: am_onyx)")
+    ap.add_argument("--speed", type=float, default=SPEED, help="speaking speed (1.0 is the voice's own)")
     args = ap.parse_args()
+    VOICE, SPEED = args.voice, args.speed
     pron = Pronouncer(args.pron)
 
     lines = json.load(open(args.lines, encoding="utf-8"))
@@ -281,7 +289,7 @@ def main():
     done_ids = set()
     failed, total_sec = [], 0.0
     if jobs:
-        with Pool(args.workers, initializer=_init, initargs=(args.model, args.voices, args.threads)) as pool:
+        with Pool(args.workers, initializer=_init, initargs=(args.model, args.voices, args.threads, VOICE, SPEED)) as pool:
             for i, (line_id, secs, err) in enumerate(pool.imap_unordered(synth, jobs, chunksize=4), 1):
                 if err:
                     failed.append(line_id)

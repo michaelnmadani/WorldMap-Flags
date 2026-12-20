@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 function walk(dir: string): string[] {
@@ -27,11 +27,15 @@ function serviceWorker(): Plugin {
       outDir = config.build.outDir;
     },
     closeBundle() {
+      // An app built as one edition (VITE_EDITION, the iPhone apps) carries only that edition's voice.
+      // The website is both editions, so it keeps both.
+      const other = { kids: 'voice-atlas', grownup: 'voice' }[process.env.VITE_EDITION ?? ''];
+      if (other) rmSync(join(outDir, other), { recursive: true, force: true });
       const files = walk(outDir)
         .map((f) => relative(outDir, f).split('\\').join('/'))
         .filter((f) => f !== 'sw.js' && !f.endsWith('.map') && !f.endsWith('.woff'))
         .sort();
-      const isLazy = (f: string) => f.startsWith('voice/') && !/^voice\/(p_|manifest)/.test(f);
+      const isLazy = (f: string) => /^voice(-atlas)?\//.test(f) && !/^voice(-atlas)?\/(p_|manifest)/.test(f);
       const digest = (f: string) => createHash('sha1').update(readFileSync(join(outDir, f))).digest('hex').slice(0, 10);
       // Every file carries its own content hash, so an update only downloads what changed.
       const core = [['./', digest('index.html')], ...files.filter((f) => !isLazy(f)).map((f) => [f, digest(f)])];

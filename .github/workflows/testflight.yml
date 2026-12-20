@@ -3,7 +3,10 @@ name: TestFlight upload
 # Builds the iPhone app, signs it for the App Store and uploads it to App Store Connect,
 # where it appears in TestFlight (and can then be sent for review). No Mac needed.
 #
-# Run it from GitHub: Actions → "TestFlight upload" → Run workflow.
+# Run it from GitHub: Actions → "TestFlight upload" → Run workflow, and choose which app:
+# Globe Hopper (the kids' edition) or Atlas (the grown-up edition). They are two separate apps
+# with their own bundle IDs, so each needs its own app record in App Store Connect first
+# (com.mikemadaniai.globehopper and com.mikemadaniai.globehopper.atlas).
 #
 # It needs four repository secrets (Settings → Secrets and variables → Actions):
 #   APPLE_TEAM_ID       the 10-character Team ID (developer.apple.com → Account → Membership)
@@ -20,6 +23,14 @@ on:
         description: 'Version people see in the App Store (for example 1.0 or 1.1)'
         required: true
         default: '1.0'
+      app:
+        description: 'Which app to upload'
+        required: true
+        type: choice
+        default: 'Globe Hopper (kids)'
+        options:
+          - 'Globe Hopper (kids)'
+          - 'Atlas (grown-up)'
 
 permissions:
   contents: read
@@ -37,6 +48,8 @@ jobs:
       KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      # Each app is built as one edition, and carries that edition's voice only.
+      VITE_EDITION: ${{ startsWith(inputs.app, 'Atlas') && 'grownup' || 'kids' }}
     steps:
       - name: Check the Apple secrets are set
         run: |
@@ -55,6 +68,9 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx cap sync ios
+      - name: Give the project the grown-up edition's name, bundle ID and icon
+        if: env.VITE_EDITION == 'grownup'
+        run: node scripts/ios-edition.mjs
       - name: Xcode version
         run: xcodebuild -version
       - name: Write the API key
@@ -105,7 +121,7 @@ jobs:
             -authenticationKeyIssuerID "$ISSUER_ID"
       - name: Done
         run: |
-          echo "### Uploaded version ${{ inputs.version }} (build ${{ github.run_number }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Uploaded ${{ inputs.app }}, version ${{ inputs.version }} (build ${{ github.run_number }})" >> "$GITHUB_STEP_SUMMARY"
           echo "It appears in App Store Connect → TestFlight after Apple finishes processing it (usually 10–30 minutes)." >> "$GITHUB_STEP_SUMMARY"
       - name: Remove the key
         if: always()

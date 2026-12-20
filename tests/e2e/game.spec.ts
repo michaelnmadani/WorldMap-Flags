@@ -852,13 +852,18 @@ test('the grown-up edition answers with a sound effect, not a voice', async ({ p
     };
   });
   const clips: string[] = [];
+  const folders = new Set<string>();
   page.on('request', (r) => {
-    const m = /\/voice\/([^/]+)\.mp3/.exec(r.url());
-    if (m) clips.push(m[1]);
+    const m = /\/(voice(?:-atlas)?)\/([^/]+)\.mp3/.exec(r.url());
+    if (!m) return;
+    folders.add(m[1]);
+    clips.push(m[2]);
   });
   const tones = () => page.evaluate(() => (window as unknown as { __tones: number }).__tones);
 
   await newPlayer(page, 'Quinn');
+  // The kids' edition speaks with Poppy's voice.
+  await expect.poll(() => [...folders]).toEqual(['voice']);
   // Even with the narrator and the facts switched on, the answer itself is not spoken.
   await page.evaluate(() => {
     const save = JSON.parse(localStorage.getItem('globe-hopper.save.v1')!);
@@ -868,6 +873,7 @@ test('the grown-up edition answers with a sound effect, not a voice', async ({ p
   await page.goto('/atlas.html');
   await page.waitForTimeout(300);
   clips.length = 0;
+  folders.clear();
   await tap(page, '.btn-play');
   await tap(page, '.player-card:not(.add)');
   await tap(page, 'text=Map Quiz');
@@ -894,6 +900,8 @@ test('the grown-up edition answers with a sound effect, not a voice', async ({ p
   // The only voice clips asked for were facts: no praise, no "The answer is…", no guide's chatter.
   expect(clips.length).toBeGreaterThan(0);
   expect(clips.filter((c) => !c.startsWith('f_'))).toEqual([]);
+  // ...and they came from this edition's own, deeper voice.
+  expect([...folders]).toEqual(['voice-atlas']);
 });
 
 test('the kids\' edition keeps its sky: no stars or backdrop Earth', async ({ page }) => {

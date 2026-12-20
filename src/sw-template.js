@@ -122,19 +122,29 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-async function voiceCount() {
-  const cache = await caches.open(VOICE_CACHE);
-  const have = new Set((await cache.keys()).map((r) => r.url));
-  let done = 0;
-  for (const u of VOICE_URL.values()) if (have.has(u)) done++;
-  return { cache, have, done };
+/**
+ * The clips of one voice. Each edition has its own folder ("voice" for the kids' edition,
+ * "voice-atlas" for the grown-up one), and a page only saves the voice it uses.
+ */
+function voiceClips(dir) {
+  const prefix = abs((dir || 'voice') + '/');
+  return [...VOICE_URL.values()].filter((u) => u.startsWith(prefix));
 }
 
-/** Download every voice clip in the background so the narrator works offline. */
-async function cacheAllVoices(port) {
-  const { cache, have, done: already } = await voiceCount();
-  const todo = [...VOICE_URL.values()].filter((u) => !have.has(u));
-  const total = VOICE_URL.size;
+async function voiceCount(dir) {
+  const cache = await caches.open(VOICE_CACHE);
+  const have = new Set((await cache.keys()).map((r) => r.url));
+  const all = voiceClips(dir);
+  let done = 0;
+  for (const u of all) if (have.has(u)) done++;
+  return { cache, have, done, all };
+}
+
+/** Download every clip of one voice in the background so the narrator works offline. */
+async function cacheAllVoices(port, dir) {
+  const { cache, have, done: already, all } = await voiceCount(dir);
+  const todo = all.filter((u) => !have.has(u));
+  const total = all.length;
   let done = already;
   let failed = 0;
   const report = (type) => port && port.postMessage({ type, done, total, failed });
@@ -162,11 +172,11 @@ self.addEventListener('message', (event) => {
   const data = event.data || {};
   const port = event.ports && event.ports[0];
   if (data.type === 'cache-voices') {
-    event.waitUntil(cacheAllVoices(port));
+    event.waitUntil(cacheAllVoices(port, data.dir));
   } else if (data.type === 'voice-status') {
     event.waitUntil(
-      voiceCount().then(({ done }) => {
-        if (port) port.postMessage({ type: 'voice-status', done, total: VOICE_URL.size, failed: 0 });
+      voiceCount(data.dir).then(({ done, all }) => {
+        if (port) port.postMessage({ type: 'voice-status', done, total: all.length, failed: 0 });
       }),
     );
   }
