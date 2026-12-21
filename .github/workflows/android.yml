@@ -29,6 +29,10 @@ on:
         description: Also write the emulator screenshots into the log (as base64)
         type: boolean
         default: false
+      gpu:
+        description: How the emulator draws (its -gpu setting)
+        type: string
+        default: swiftshader_indirect
 
 permissions:
   contents: read
@@ -101,16 +105,26 @@ jobs:
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n phone -k "$image" --force
-          nohup emulator -avd phone -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -skin 540x1170 -memory 4096 > emulator.log 2>&1 &
+          nohup emulator -avd phone -no-window -no-snapshot -no-boot-anim -no-audio -gpu ${GPU:-swiftshader_indirect} -skin 540x1170 -memory 4096 > emulator.log 2>&1 &
           trap 'tail -40 emulator.log; df -h / | tail -1; ls -l /dev/kvm' ERR
           timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           adb shell wm density 240
+        env:
+          GPU: ${{ inputs.gpu }}
       - name: Install it and play
+        timeout-minutes: 12
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node scripts/android-smoke.mjs ${{ matrix.app }}.apk ${{ matrix.edition }} shots
         env:
           PRINT_SCREENSHOTS: ${{ inputs.print_screenshots && '1' || '' }}
+      - name: What the emulator said
+        if: failure()
+        run: |
+          pgrep -a qemu | cut -c1-120 || echo "The emulator is no longer running."
+          tail -80 emulator.log
+          free -m
+          sudo dmesg | tail -20
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -8,7 +8,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const [apk, edition, shots] = process.argv.slice(2);
 const pkg = `com.mikemadaniai.globehopper${{ kids: '', grownup: '.atlas', bible: '.footprints' }[edition]}.test`;
 const title = { kids: 'Globe Hopper', grownup: 'Globe Hopper Atlas', bible: 'Footprints in the Scriptures' }[edition];
-const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 1 << 26 });
+const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 1 << 26, timeout: 90_000 });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(what, fn, ms = 30_000) {
   const end = Date.now() + ms;
@@ -29,7 +29,7 @@ async function until(what, fn, ms = 30_000) {
 mkdirSync(shots, { recursive: true });
 let n = 0;
 function shot(name) {
-  const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26 });
+  const png = execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1 << 26, timeout: 90_000 });
   const file = `${++n}-${name}.png`;
   writeFileSync(`${shots}/${file}`, png);
   if (process.env.PRINT_SCREENSHOTS) console.log(`@@SHOT ${edition}-${file}\n${png.toString('base64').replace(/(.{4000})/g, '$1\n')}\n@@END`);
