@@ -99,9 +99,9 @@ export function worldIfLoaded(): WorldData | null {
 /** Shape + meta for any entity that can be shown on the globe. */
 export function shapeOf(w: WorldData, e: Entity): { shape: Shape | null; meta: GeoMeta | null } {
   if (!e.geoId) return { shape: null, meta: null };
-  if (e.historical) return { shape: w.historical.get(e.geoId) ?? null, meta: w.historicalMeta[e.geoId] ?? null };
+  if (!e.geoModern) return { shape: w.historical.get(e.geoId) ?? null, meta: w.historicalMeta[e.geoId] ?? null };
   const meta = w.meta[e.geoId] ?? null;
-  const fixed = meta && e.ll ? { ...meta, p: e.ll } : meta;
+  const fixed = meta && e.ll && !e.historical ? { ...meta, p: e.ll } : meta;
   return { shape: w.byId.get(e.geoId) ?? null, meta: fixed };
 }
 

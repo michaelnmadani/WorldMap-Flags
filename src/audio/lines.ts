@@ -14,6 +14,8 @@ export interface Say {
   caption: string;
   /** false: if Poppy has no recording, stay quiet instead of using the phone's voice */
   fallback?: boolean;
+  /** true: never spoken (by Poppy or the phone), only captioned. Used for the quiet flag-only entries. */
+  silent?: boolean;
 }
 
 export const PHRASES = {
@@ -142,15 +144,17 @@ export function entityLines(e: Entity) {
   const spoken = withThe(e.say);
   const shown = withThe(e.name);
   const was = e.historical ? 'was' : 'is';
+  const quiet = e.silent ? { silent: true } : {};
   return {
-    correct: { id: `c_${k}`, text: `That's ${spoken}!`, caption: `That's ${shown}!` },
-    answer: { id: `a_${k}`, text: `The answer is ${spoken}.`, caption: `The answer is ${shown}.` },
-    find: { id: `q_${k}`, text: `Find the flag of ${spoken}!`, caption: `Find the flag of ${shown}!` },
-    fact: { id: `f_${k}`, text: e.fact, caption: e.fact },
+    correct: { id: `c_${k}`, text: `That's ${spoken}!`, caption: `That's ${shown}!`, ...quiet },
+    answer: { id: `a_${k}`, text: `The answer is ${spoken}.`, caption: `The answer is ${shown}.`, ...quiet },
+    find: { id: `q_${k}`, text: `Find the flag of ${spoken}!`, caption: `Find the flag of ${shown}!`, ...quiet },
+    fact: { id: `f_${k}`, text: e.fact, caption: e.fact, ...quiet },
     intro: {
       id: `x_${k}`,
       text: `${cap(spoken)}! The capital ${was} ${e.capitalSay}.`,
       caption: `${cap(shown)}! The capital ${was} ${e.capital}.`,
+      ...quiet,
     },
   } satisfies Record<string, Say>;
 }
@@ -169,7 +173,7 @@ export function territoryLine(key: string): Say | null {
 /** Fact number `index` (0 = the original fact) for an entity. */
 export function factLine(e: Entity, index: number, text: string): Say {
   const k = clipKey(e.code);
-  return { id: index === 0 ? `f_${k}` : `f_${k}_${index}`, text, caption: text, fallback: false };
+  return { id: index === 0 ? `f_${k}` : `f_${k}_${index}`, text, caption: text, fallback: false, ...(e.silent ? { silent: true } : {}) };
 }
 
 /** Every clip the voice generator should produce. */
@@ -205,6 +209,8 @@ export function allLines(entities: Entity[], extraFacts: Record<string, string[]
   const many = gotRight(MAX_GOT + 1);
   out.push({ id: many.id, text: many.text });
   for (const e of entities) {
+    // The quiet flag-only entries have no recordings at all.
+    if (e.silent) continue;
     const l = entityLines(e);
     for (const s of Object.values(l)) out.push({ id: s.id, text: s.text });
     if (!e.historical && neighboursOf(e.code).length) {

@@ -47,14 +47,28 @@ export interface HistoricalEntity {
   capital: string;
   continent: Continent;
   tier: Tier;
-  /** Kid-friendly fact, past tense where appropriate. */
-  fact: string;
+  /**
+   * Kid-friendly fact, past tense where appropriate. Omitted for the quiet flag-only entries:
+   * those have no facts and no voice (facts and voice are only for today's countries and the
+   * original historical set).
+   */
+  fact?: string;
   /** What it is today, e.g. 'Russia, Ukraine and 13 other countries'. */
   today: string;
   /** True when public/data/historical.json contains a geometry for this code. */
   hasMap: boolean;
   /** Flag file name inside public/flags/ (e.g. 'h-su.svg'). Omit when there is no flag question. */
   flag?: string;
+  /**
+   * Shares the borders of another entry (an ISO code of today's country, or an 'H-' code with its
+   * own shape). The card shows that map, but no map questions are asked about this entry.
+   */
+  mapOf?: string;
+  /**
+   * An earlier flag (or earlier form) of this modern country (ISO code). Entries of one family are
+   * never offered together, and never with that country, as choices.
+   */
+  oldFlagOf?: string;
   /** Modern country codes with the same (or nearly the same) shape: never shown as wrong choices in map questions. */
   sameMapAs?: string[];
   /** Modern country codes with the same (or nearly the same) flag: never shown as wrong choices in flag questions. */

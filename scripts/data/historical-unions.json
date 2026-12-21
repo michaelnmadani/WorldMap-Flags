@@ -1,0 +1,46 @@
+{
+ "H-COE": [
+  "GB",
+  "IE"
+ ],
+ "H-SWN": [
+  "SE",
+  "NO"
+ ],
+ "H-TCF": [
+  "GE",
+  "AM",
+  "AZ"
+ ],
+ "H-SYK": [
+  "SY",
+  "LB",
+  "JO",
+  "IL",
+  "PS"
+ ],
+ "H-ARF": [
+  "IQ",
+  "JO"
+ ],
+ "H-FAR": [
+  "EG",
+  "LY",
+  "SY"
+ ],
+ "H-GRCA": [
+  "SV",
+  "HN",
+  "NI"
+ ],
+ "H-RAJ": [
+  "IN",
+  "PK",
+  "BD"
+ ],
+ "H-RHN": [
+  "ZM",
+  "ZW",
+  "MW"
+ ]
+}

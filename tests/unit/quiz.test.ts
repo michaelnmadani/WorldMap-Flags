@@ -9,6 +9,8 @@ import { FLAG_LOOKALIKES } from '../../src/data/lookalikes';
 import { existsSync, readFileSync } from 'node:fs';
 
 const root = new URL('../../', import.meta.url).pathname;
+/** Quiet flag-only entries whose old borders follow no modern line we can draw: flag questions only. */
+const NO_MAP = new Set(['H-WES', 'H-DAN', 'H-KRA', 'H-FIU', 'H-SAM', 'H-RIF', 'H-BAD', 'H-HES']);
 const meta = JSON.parse(readFileSync(root + 'public/data/meta.json', 'utf8')) as Record<string, { p: [number, number]; r: number }>;
 const historicalGeo = JSON.parse(readFileSync(root + 'public/data/historical.json', 'utf8')) as {
   features: { id: string }[];
@@ -74,7 +76,17 @@ describe('data', () => {
       if (h.flag) expect(existsSync(root + `public/flags/${h.flag}`), h.flag).toBe(true);
       if (h.hasMap) expect(ids.has(h.code), `${h.code} shape`).toBe(true);
       for (const c of [...(h.sameMapAs ?? []), ...(h.sameFlagAs ?? [])]) expect(BY_CODE.has(c), `${h.code} -> ${c}`).toBe(true);
+      if (h.oldFlagOf) expect(BY_CODE.get(h.oldFlagOf)?.historical, `${h.code} oldFlagOf ${h.oldFlagOf}`).toBe(false);
+      if (h.mapOf) {
+        expect(h.hasMap, `${h.code} has its own map and a shared one`).toBe(false);
+        const target = BY_CODE.get(h.mapOf);
+        expect(target && (!target.historical || target.hasMap), `${h.code} mapOf ${h.mapOf}`).toBe(true);
+      }
     }
+  });
+
+  it('shows a map on the card for every new quiet flag', () => {
+    for (const e of HISTORY.filter((x) => x.silent)) expect(!!e.geoId || NO_MAP.has(e.code), `${e.code} has no map`).toBe(true);
   });
 
   it('only names real entities in the look-alike flag groups', () => {
@@ -84,16 +96,38 @@ describe('data', () => {
   it('asks about an old flag only with a way to tell it from the modern one', () => {
     for (const h of HISTORICAL.filter((x) => !x.hasMap)) {
       expect(h.flag, h.code).toBeTruthy();
-      expect(h.sameFlagAs?.length, h.code).toBeGreaterThan(0);
+      // Either it is never offered alongside the country it came from, or it is a whole family of its own,
+      // or it is a small former state with no map and no modern flag to mix it up with.
+      expect((h.sameFlagAs?.length ?? 0) > 0 || !!h.oldFlagOf || !!h.mapOf || NO_MAP.has(h.code), h.code).toBe(true);
     }
   });
 
-  it('gives every historical entity extra fun facts', () => {
+  it('gives every historical entity with a fact extra fun facts, and the quiet ones none', () => {
     const extra: Record<string, string[]> = {};
     for (let i = 1; existsSync(root + `src/data/facts/group${i}.json`); i++) {
       Object.assign(extra, JSON.parse(readFileSync(root + `src/data/facts/group${i}.json`, 'utf8')));
     }
-    for (const h of HISTORICAL) expect(extra[h.code]?.length ?? 0, h.code).toBeGreaterThanOrEqual(10);
+    for (const h of HISTORICAL) {
+      if (h.fact) expect(extra[h.code]?.length ?? 0, h.code).toBeGreaterThanOrEqual(10);
+      else expect(extra[h.code], h.code).toBeUndefined();
+    }
+  });
+
+  it('never gives the quiet flag-only entries a voice', () => {
+    const quiet = HISTORY.filter((e) => e.silent);
+    expect(quiet.length).toBeGreaterThan(150);
+    const ids = new Set(allLines(ALL).map((l) => l.id));
+    for (const e of quiet) {
+      const k = e.code.toLowerCase();
+      for (const p of ['a_', 'c_', 'q_', 'f_', 'x_']) expect(ids.has(p + k), p + k).toBe(false);
+      for (const s of Object.values(entityLines(e))) expect(s.silent, `${e.code} ${s.id}`).toBe(true);
+    }
+  });
+
+  it('never offers two old flags of one country together', () => {
+    const fam = HISTORY.filter((e) => e.family);
+    for (const a of fam) for (const b of fam) if (a !== b && a.family === b.family) expect(conflicts(a, b, 'flag'), `${a.code}/${b.code}`).toBe(true);
+    for (const a of fam) expect(conflicts(a, BY_CODE.get(a.family!)!, 'flag'), a.code).toBe(true);
   });
 
   it('gives every entity a unique set of voice lines', () => {

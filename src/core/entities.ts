@@ -14,6 +14,8 @@ export interface Entity {
   continent: Continent;
   tier: Tier;
   fact: string;
+  /** No facts and no voice: one of the quiet flag-only historical entries. */
+  silent: boolean;
   aka?: string;
   historical: boolean;
   years?: string;
@@ -24,7 +26,12 @@ export interface Entity {
   flag?: string;
   /** geometry key: world.json feature id for today's countries, historical code otherwise */
   geoId?: string;
+  /** true when geoId points into today's map (today's countries, and old flags that share their borders) */
+  geoModern: boolean;
+  /** true when map questions can be asked about this entity */
   hasMap: boolean;
+  /** an earlier flag of this modern country (see HistoricalEntity.oldFlagOf) */
+  family?: string;
   sameMapAs: string[];
   sameFlagAs: string[];
   ll?: [number, number];
@@ -39,15 +46,28 @@ const modern: Entity[] = COUNTRIES.map((c) => ({
   continent: c.continent,
   tier: c.tier,
   fact: c.fact,
+  silent: false,
   aka: c.aka,
   historical: false,
   flag: `flags/${c.code.toLowerCase()}.svg`,
   geoId: c.num,
+  geoModern: true,
   hasMap: true,
   sameMapAs: [],
   sameFlagAs: [],
   ll: c.ll,
 }));
+
+const NUM_OF = new Map(COUNTRIES.map((c) => [c.code, c.num]));
+const HAS_SHAPE = new Set(HISTORICAL.filter((e) => e.hasMap).map((e) => e.code));
+
+/** Where an entry's shape lives: its own, or the map it shares (today's country, or another entry). */
+function geoOf(e: (typeof HISTORICAL)[number]): { geoId?: string; geoModern: boolean } {
+  if (e.hasMap) return { geoId: e.code, geoModern: false };
+  if (e.mapOf && NUM_OF.has(e.mapOf)) return { geoId: NUM_OF.get(e.mapOf), geoModern: true };
+  if (e.mapOf && HAS_SHAPE.has(e.mapOf)) return { geoId: e.mapOf, geoModern: false };
+  return { geoModern: false };
+}
 
 const historical: Entity[] = HISTORICAL.map((e) => ({
   code: e.code,
@@ -57,15 +77,17 @@ const historical: Entity[] = HISTORICAL.map((e) => ({
   capitalSay: e.capitalSay ?? e.capital,
   continent: e.continent,
   tier: e.tier,
-  fact: e.fact,
+  fact: e.fact ?? '',
+  silent: !e.fact,
   aka: e.aka,
   historical: true,
   years: e.years,
   flagYears: e.flagYears,
   today: e.today,
   flag: e.flag ? `flags/${e.flag}` : undefined,
-  geoId: e.hasMap ? e.code : undefined,
+  ...geoOf(e),
   hasMap: e.hasMap,
+  family: e.oldFlagOf,
   sameMapAs: e.sameMapAs ?? [],
   sameFlagAs: e.sameFlagAs ?? [],
   ll: e.ll,
@@ -94,6 +116,10 @@ export function entity(code: string): Entity | undefined {
 /** True when two entities must never be offered together for the given question kind. */
 export function conflicts(a: Entity, b: Entity, kind: 'map' | 'flag'): boolean {
   if (a.code === b.code) return true;
+  // Old flags of one country are never offered together, or with that country itself.
+  const fa = a.family ?? (a.historical ? undefined : a.code);
+  const fb = b.family ?? (b.historical ? undefined : b.code);
+  if (fa && fa === fb) return true;
   const list = kind === 'map' ? 'sameMapAs' : 'sameFlagAs';
   return a[list].includes(b.code) || b[list].includes(a.code);
 }

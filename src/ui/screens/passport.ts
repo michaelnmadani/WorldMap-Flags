@@ -53,6 +53,8 @@ export function passportScreen(): Screen {
           h('span', { class: 'stamp-name' }, e.name),
           stamped ? h('span', { class: 'stamp-mark', 'aria-hidden': 'true' }, '✓') : null,
         );
+        // Hundreds of flags in the Long ago list: load them as they scroll into view.
+        tile.querySelector('img')?.setAttribute('loading', 'lazy');
         onTap(tile, () => open(e));
         grid.appendChild(tile);
       }

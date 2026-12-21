@@ -162,7 +162,7 @@ class Narrator {
 
   preload(lines: Say[]): void {
     if (store.settings.narrator !== 'poppy') return;
-    for (const l of lines) void this.load(l.id);
+    for (const l of lines) if (!l.silent) void this.load(l.id);
   }
 
   stop(): void {
@@ -203,9 +203,11 @@ class Narrator {
     // The guide's own lines are reworded for the grown-up edition; facts and names are shown as written.
     const captionText = opts.caption !== undefined ? tx(opts.caption) : list.map((l) => (l.id.startsWith('p_') ? tx(l.caption) : calm(l.caption))).join(' ');
     if (store.settings.captions && captionText) this.caption(captionText);
-    if (mode === 'poppy' && !this.clips.size) await this.init();
+    // Quiet lines (the flag-only historical entries) are captioned but never spoken.
+    const audible = list.filter((l) => !l.silent);
+    if (mode === 'poppy' && !this.clips.size && audible.length) await this.init();
     if (token !== this.token) return;
-    if (mode === 'off') {
+    if (mode === 'off' || !audible.length) {
       // Keep the caption on screen for a moment so it can be read.
       await new Promise((r) => setTimeout(r, Math.min(4000, 900 + captionText.length * 45)));
       if (token === this.token) this.caption(null);
@@ -215,7 +217,7 @@ class Narrator {
     audio.duck(true);
     this.talk(true);
     try {
-      for (const line of list) {
+      for (const line of audible) {
         if (token !== this.token) return;
         let played = false;
         if (mode === 'poppy' && this.clips.has(line.id)) {

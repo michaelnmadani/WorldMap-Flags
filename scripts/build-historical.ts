@@ -15,6 +15,7 @@ import polygonClipping from 'polygon-clipping';
 import { geoArea, geoCentroid } from 'd3-geo';
 import type { GeometryCollection, Topology } from 'topojson-specification';
 import type { Feature, FeatureCollection, MultiPolygon, Polygon, Position } from 'geojson';
+import { COUNTRIES } from '../src/data/countries';
 
 type Pt = [number, number];
 type Ring = Pt[];
@@ -43,6 +44,8 @@ const NUM: Record<string, string> = {
   CN: '156', MN: '496', TW: '158', BR: '076', FR: '250', KR: '410', KP: '408', LA: '418',
   KH: '116', OM: '512', PT: '620', AF: '004',
 };
+
+for (const c of COUNTRIES) NUM[c.code] ??= c.num;
 
 function geometryOf(code: string) {
   const g =
@@ -376,6 +379,19 @@ function finish(mp: MP, tol: number, minArea: number): MP {
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// Former states added with the quiet flag-only entries (src/data/historicalMore.ts):
+// unions of whole modern countries, and shapes made of today's provinces
+// (scripts/data/admin1-shapes.json, built by scripts/extract-admin1.ts from Natural Earth).
+// ---------------------------------------------------------------------------
+const unionsOf = readJson<Record<string, string[]>>('scripts/data/historical-unions.json');
+/** Big shapes need less detail on a globe: a coarser outline and no tiny islands. */
+const COARSE = new Set(['H-FME', 'H-NFL', 'H-FER', 'H-UPBA', 'H-SWN', 'H-PLC', 'H-GEMP', 'H-PRU', 'H-PBC', 'H-FAR', 'H-COE', 'H-IRK']);
+const detail = (code: string): [number, number] => (COARSE.has(code) ? [0.03, 0.02] : [0.012, 0.002]);
+for (const [code, isos] of Object.entries(unionsOf)) RECIPES[code] ??= [() => countriesMP(...isos), ...detail(code)];
+const provinces = readJson<Record<string, MP>>('scripts/data/admin1-shapes.json');
+for (const [code, mp] of Object.entries(provinces)) RECIPES[code] ??= [() => mp, ...detail(code)];
 
 const features: Feature<MultiPolygon>[] = [];
 const report: string[] = [];

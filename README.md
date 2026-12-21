@@ -21,15 +21,22 @@ and reads out a fun fact about every country.
 - 🦅 **Hard**: all 197 countries. The wrong answers are tricky: neighbouring countries, and look-alike flags such as Chad and Romania, Ireland and Ivory Coast, or Australia and New Zealand.
 
 **Today or long ago.** Today's 197 countries are the default. Switch on **Long ago** (or **Both**) for
-77 historical countries and flags (72 flags, 46 map shapes), among them the Soviet Union, Yugoslavia,
+326 flags from the past. 77 of them come with a fun fact and a voice: the Soviet Union, Yugoslavia,
 East and West Germany, Czechoslovakia, the Ottoman Empire, Austria-Hungary, Qing China, the Empire of Brazil,
 the Kingdom of France, the Korean Empire, the Kingdom of Hawaii, the Republic of Texas, the West Indies
-Federation, the Federal Republic of Central America, the Mali Federation, Gran Colombia, New Granada, Persia,
-Siam, Burma and Zaire. Old flags of countries that still exist are asked as flag questions
-("Spain, long ago"): the first, 13-star and 48-star US flags, Canada's Red Ensign, Spain's purple-striped flag,
-Greece's cross, China's Five Colors flag, and old flags of Mongolia, Georgia, Iraq, Ghana, Sudan, Malawi,
-Benin, Mauritania, Seychelles, Libya, Italy, Nepal, Brazil, Chile, DR Congo, Rwanda, Lesotho, Bangladesh,
-El Salvador and the Comoros. Their shapes are drawn on the globe from historical borders.
+Federation, the Federal Republic of Central America, the Mali Federation, Gran Colombia, Persia, Siam, Burma,
+Zaire, and old flags such as the first, 13-star and 48-star US flags and Canada's Red Ensign.
+The other 249 are **quiet** entries: the flag, its name and years, capital and where it is today, but no facts
+and no voice (facts and voice are kept for today's countries). They are 146 earlier flags of countries that
+still exist (Afghanistan's, Albania's, Hungary's, Portugal's, Mexico's, Costa Rica's, most of the US star counts and
+more) and 103 former states, among them the German Empire, Bavaria, Saxony, Württemberg, the Republic of Venice,
+the Kingdom of the Two Sicilies, the Dutch Republic, the Helvetic Republic, Sweden-Norway, the fifteen
+Soviet republics, four Yugoslav republics, the Gold Coast, Malta and Cyprus as colonies, the British Raj, the
+Orange Free State, Newfoundland, the Republic of Yucatán and the Saar.
+Nearly every flag has a map: 42 former states have their own border shape on the globe, built from Natural Earth's
+countries and provinces; 199 show the country they belong to today (an old flag of Mexico shows Mexico, the
+Ukrainian SSR shows Ukraine); 8 small states have no map. A quiet entry is never asked as a map question, and an
+old flag is never offered next to its own country's flag or its other old flags.
 Only countries are included (no colonies' company flags, organisations or city banners), and flags that are
 now mostly used as symbols of hate are left out.
 
@@ -434,6 +441,10 @@ The browser tests never call the real database: they answer the community's requ
   Qing China, the Korean Empire, the Kingdom of Laos, Sarawak, Abyssinia, the Kingdom of Portugal and the Kingdom of
   Afghanistan) are adapted from public-domain artwork on [Wikimedia Commons](https://commons.wikimedia.org/wiki/Historical_flags).
   The choice of flags was checked against Commons and [flaglog.com](https://flaglog.com/historical).
+  The 249 quiet flags are public-domain or CC0 artwork from Wikimedia Commons, each listed with its source in
+  [docs/historical-flags.md](docs/historical-flags.md) (most were converted to 640×480 WebP), and four drawn for this project.
+  Their maps use [Natural Earth](https://www.naturalearthdata.com/) admin-1 provinces (public domain), extracted by
+  `scripts/extract-admin1.ts`.
 - Poppy's voice and the grown-up edition's voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) text-to-speech (Apache 2.0).
 - Fonts: Fredoka and Nunito (SIL Open Font License), via Fontsource.
 - Footprints in the Scriptures: place positions from the [OpenBible.info Bible Geocoding Data](https://github.com/openbibleinfo/Bible-Geocoding-Data) (CC BY 4.0); references checked against the King James Version (public domain); Source Serif 4 and Inter fonts (SIL Open Font License).

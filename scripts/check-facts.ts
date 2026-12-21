@@ -10,7 +10,8 @@ import { HISTORICAL } from '../src/data/historical';
 const dir = new URL('../src/data/facts/', import.meta.url).pathname;
 const only = process.argv[2];
 const files = readdirSync(dir).filter((f) => f.endsWith('.json') && (!only || f === `${only}.json`));
-const known = new Map<string, string>([...COUNTRIES.map((c) => [c.code, c.fact] as const), ...HISTORICAL.map((h) => [h.code, h.fact] as const)]);
+const known = new Map<string, string>([...COUNTRIES.map((c) => [c.code, c.fact] as const), ...HISTORICAL.filter((h) => h.fact).map((h) => [h.code, h.fact!] as const)]);
+// The quiet flag-only historical entries have no facts at all: any listed for them is an error.
 const errors: string[] = [];
 let total = 0;
 const seenAll = new Map<string, string>();

@@ -1,0 +1,357 @@
+{
+ "H-GEMP": [
+  [
+   "DE",
+   "*"
+  ],
+  [
+   "PL",
+   [
+    "Pomeranian",
+    "West Pomeranian",
+    "Warmian-Masurian",
+    "Greater Poland",
+    "Kuyavian-Pomeranian",
+    "Lubusz",
+    "Lower Silesian",
+    "Opole"
+   ]
+  ],
+  [
+   "RU",
+   [
+    "Kaliningrad"
+   ]
+  ],
+  [
+   "FR",
+   [
+    "Bas-Rhin",
+    "Haute-Rhin",
+    "Moselle"
+   ]
+  ]
+ ],
+ "H-BAV": [
+  [
+   "DE",
+   [
+    "Bayern"
+   ]
+  ]
+ ],
+ "H-SAX": [
+  [
+   "DE",
+   [
+    "Sachsen"
+   ]
+  ]
+ ],
+ "H-WUR": [
+  [
+   "DE",
+   [
+    "Baden-Württemberg"
+   ]
+  ]
+ ],
+ "H-VEN": [
+  [
+   "IT",
+   [
+    "Veneto",
+    "Friuli-Venezia Giulia"
+   ]
+  ]
+ ],
+ "H-GEN": [
+  [
+   "IT",
+   [
+    "Liguria"
+   ]
+  ]
+ ],
+ "H-TSI": [
+  [
+   "IT",
+   [
+    "Sicily",
+    "Calabria",
+    "Basilicata",
+    "Apulia",
+    "Campania",
+    "Molise",
+    "Abruzzo"
+   ]
+  ]
+ ],
+ "H-COR": [
+  [
+   "FR",
+   [
+    "Corse-du-Sud",
+    "Haute-Corse"
+   ]
+  ]
+ ],
+ "H-CRE": [
+  [
+   "GR",
+   [
+    "Kriti"
+   ]
+  ]
+ ],
+ "H-ION": [
+  [
+   "GR",
+   [
+    "Ionioi Nisoi"
+   ]
+  ]
+ ],
+ "H-TUV": [
+  [
+   "RU",
+   [
+    "Tuva"
+   ]
+  ]
+ ],
+ "H-ZPR": [
+  [
+   "TZ",
+   [
+    "Kaskazini-Unguja",
+    "Zanzibar South and Central",
+    "Zanzibar West",
+    "Kaskazini-Pemba",
+    "Kusini-Pemba"
+   ]
+  ]
+ ],
+ "H-OFS": [
+  [
+   "ZA",
+   [
+    "Free State"
+   ]
+  ]
+ ],
+ "H-ZAR": [
+  [
+   "ZA",
+   [
+    "Gauteng",
+    "Limpopo",
+    "Mpumalanga",
+    "North West"
+   ]
+  ]
+ ],
+ "H-NAT": [
+  [
+   "ZA",
+   [
+    "KwaZulu-Natal"
+   ]
+  ]
+ ],
+ "H-MDR": [
+  [
+   "LR",
+   [
+    "Maryland"
+   ]
+  ]
+ ],
+ "H-FME": [
+  [
+   "MX",
+   "*"
+  ],
+  [
+   "GT",
+   "*"
+  ],
+  [
+   "SV",
+   "*"
+  ],
+  [
+   "HN",
+   "*"
+  ],
+  [
+   "NI",
+   "*"
+  ],
+  [
+   "CR",
+   "*"
+  ],
+  [
+   "US",
+   [
+    "California",
+    "Nevada",
+    "Utah",
+    "Arizona",
+    "New Mexico",
+    "Texas"
+   ]
+  ]
+ ],
+ "H-YUC": [
+  [
+   "MX",
+   [
+    "Yucatán",
+    "Campeche",
+    "Quintana Roo"
+   ]
+  ]
+ ],
+ "H-VTR": [
+  [
+   "US",
+   [
+    "Vermont"
+   ]
+  ]
+ ],
+ "H-CAL": [
+  [
+   "US",
+   [
+    "California"
+   ]
+  ]
+ ],
+ "H-NFL": [
+  [
+   "CA",
+   [
+    "Newfoundland and Labrador"
+   ]
+  ]
+ ],
+ "H-GUA": [
+  [
+   "EC",
+   [
+    "Guayas",
+    "Santa Elena",
+    "El Oro",
+    "Los Rios"
+   ]
+  ]
+ ],
+ "H-RGR": [
+  [
+   "BR",
+   [
+    "Rio Grande do Sul"
+   ]
+  ]
+ ],
+ "H-RRP": [
+  [
+   "IT",
+   [
+    "Lazio",
+    "Umbria",
+    "Marche"
+   ]
+  ]
+ ],
+ "H-PTH": [
+  [
+   "IT",
+   [
+    "Campania",
+    "Calabria",
+    "Basilicata",
+    "Apulia",
+    "Molise",
+    "Abruzzo"
+   ]
+  ]
+ ],
+ "H-JOH": [
+  [
+   "MY",
+   [
+    "Johor"
+   ]
+  ]
+ ],
+ "H-FMS": [
+  [
+   "MY",
+   [
+    "Perak",
+    "Selangor",
+    "Negeri Sembilan",
+    "Pahang",
+    "Kuala Lumpur"
+   ]
+  ]
+ ],
+ "H-ADEN": [
+  [
+   "YE",
+   [
+    "'Adan"
+   ]
+  ]
+ ],
+ "H-FSAR": [
+  [
+   "YE",
+   [
+    "'Adan",
+    "Lahij",
+    "Abyan",
+    "Shabwah",
+    "Ad Dali'"
+   ]
+  ]
+ ],
+ "H-NBOR": [
+  [
+   "MY",
+   [
+    "Sabah"
+   ]
+  ]
+ ],
+ "H-SAAR": [
+  [
+   "DE",
+   [
+    "Saarland"
+   ]
+  ]
+ ],
+ "H-RGRA": [
+  [
+   "MX",
+   [
+    "Coahuila",
+    "Nuevo León",
+    "Tamaulipas"
+   ]
+  ]
+ ],
+ "H-MAHR": [
+  [
+   "YE",
+   [
+    "Al Mahrah"
+   ]
+  ]
+ ]
+}

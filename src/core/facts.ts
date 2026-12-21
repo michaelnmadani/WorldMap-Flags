@@ -27,6 +27,8 @@ export function loadExtraFacts(): Promise<void> {
 
 /** All facts for an entity: the original first, then the extra ones. */
 export function factsFor(e: Entity): string[] {
+  // The quiet flag-only entries have no facts.
+  if (e.silent) return [];
   return [e.fact, ...(extra[e.code] ?? [])];
 }
 
@@ -36,6 +38,7 @@ export function factsFor(e: Entity): string[] {
  */
 export function nextFact(e: Entity): { index: number; text: string } {
   const all = factsFor(e);
+  if (!all.length) return { index: 0, text: '' };
   const p = store.player;
   if (!p) {
     const index = Math.floor(Math.random() * all.length);

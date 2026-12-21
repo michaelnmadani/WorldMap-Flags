@@ -459,8 +459,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     pendingPraise = streakPhrase(engine.streak + 1) ?? phrase('correct');
     pendingOops = phrase('wrong');
     const fact = nextFact(q.answer);
-    pendingFact = factLine(q.answer, fact.index, fact.text);
-    if (!clock) narrator.preload([...(grownUp() ? [] : [pendingPraise, pendingOops, lines.correct, lines.answer]), pendingFact, ...(q.about ? [neighbourLine(q.about)] : [])]);
+    pendingFact = fact.text ? factLine(q.answer, fact.index, fact.text) : null;
+    if (!clock) narrator.preload([...(grownUp() ? [] : [pendingPraise, pendingOops, lines.correct, lines.answer]), ...(pendingFact ? [pendingFact] : []), ...(q.about ? [neighbourLine(q.about)] : [])]);
 
     // Beat the Clock is played in silence: every second counts.
     const voice: Say[] = [];
@@ -765,7 +765,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
         ),
       ),
       q.about ? h('div', { class: 'fb-neighbours' }, h('span', { 'aria-hidden': 'true' }, '🏘️ '), neighbourList(q.about)) : null,
-      store.settings.showFacts ? h('div', { class: 'fb-fact' }, h('span', { 'aria-hidden': 'true' }, '💡 '), factText(pendingFact?.caption ?? a.fact)) : null,
+      store.settings.showFacts && (pendingFact || a.fact) ? h('div', { class: 'fb-fact' }, h('span', { 'aria-hidden': 'true' }, '💡 '), factText(pendingFact?.caption ?? a.fact)) : null,
       next,
     ]);
     requestAnimationFrame(() => feedback.classList.add('show'));

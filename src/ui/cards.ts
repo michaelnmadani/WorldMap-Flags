@@ -19,7 +19,8 @@ export function entityInfo(e: Entity, opts: { stamped?: boolean; globe?: boolean
   const factCount = h('span', { class: 'fact-count' });
   const showCount = () => (factCount.textContent = `Fact ${fact.index + 1} of ${factsFor(e).length}`);
   showCount();
-  const speak = iconButton(ICONS.speaker, `Hear about ${e.name}`, () => void narrator.say([lines.intro, factLine(e, fact.index, fact.text)]), 'speak-btn');
+  // The quiet flag-only entries have no facts and no voice: no speaker button or fact row.
+  const speak = e.silent ? null : iconButton(ICONS.speaker, `Hear about ${e.name}`, () => void narrator.say([lines.intro, factLine(e, fact.index, fact.text)]), 'speak-btn');
   const another = button('Another fact', () => {
     fact = nextFact(e);
     factText.textContent = calm(fact.text);
@@ -51,11 +52,11 @@ export function entityInfo(e: Entity, opts: { stamped?: boolean; globe?: boolean
       h('div', { class: 'info-line' }, `${continentEmoji(e.continent)} ${e.continent}`),
       e.historical && e.today ? h('div', { class: 'info-line' }, `🗺️ Today: ${e.today}`) : null,
     ),
-    h('div', { class: 'info-fact' }, '💡 ', factText),
-    h('div', { class: 'fact-row' }, factCount, another),
-    opts.globe && e.hasMap ? globeSlot : null,
+    e.silent ? null : h('div', { class: 'info-fact' }, '💡 ', factText),
+    e.silent ? null : h('div', { class: 'fact-row' }, factCount, another),
+    opts.globe && e.geoId ? globeSlot : null,
   );
-  if (opts.globe && e.hasMap) {
+  if (opts.globe && e.geoId) {
     const world = worldIfLoaded();
     if (world) {
       const { shape, meta } = shapeOf(world, e);
