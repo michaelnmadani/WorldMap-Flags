@@ -97,9 +97,13 @@ jobs:
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
           image="system-images;android-$API;google_apis;x86_64"
           (yes || true) | sdkmanager --install emulator "$image" > /dev/null
+          # Said out loud, because the two tools below do not agree on where it is on GitHub's machines.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n phone -k "$image" --force
-          nohup emulator -avd phone -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -skin 540x1170 -memory 4096 -partition-size 6144 > emulator.log 2>&1 &
-          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          nohup emulator -avd phone -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -skin 540x1170 -memory 4096 > emulator.log 2>&1 &
+          trap 'tail -40 emulator.log; df -h / | tail -1; ls -l /dev/kvm' ERR
+          timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           adb shell wm density 240
       - name: Install it and play
         run: |
