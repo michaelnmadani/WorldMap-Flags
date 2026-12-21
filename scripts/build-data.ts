@@ -159,11 +159,14 @@ console.log(`meta.json: ${Object.keys(meta).length} entries`);
 
 // ---------------------------------------------------------------- flags
 const flagDir = require.resolve('flag-icons/package.json').replace(/package\.json$/, 'flags/4x3/');
+// Flags that changed after the flag-icons release we use (Syria's green, white and black flag of 2025)
+// live in scripts/data/flag-overrides and win over the package's copy.
+const overrideDir = out('scripts/data/flag-overrides/');
 mkdirSync(out('public/flags'), { recursive: true });
 let flagBytes = 0;
 for (const c of COUNTRIES) {
   const code = c.code.toLowerCase();
-  const src = flagDir + code + '.svg';
+  const src = existsSync(overrideDir + code + '.svg') ? overrideDir + code + '.svg' : flagDir + code + '.svg';
   if (!existsSync(src)) throw new Error(`missing flag for ${c.code}`);
   const svg = readFileSync(src, 'utf8');
   const res = optimize(svg, {
