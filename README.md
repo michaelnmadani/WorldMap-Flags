@@ -21,22 +21,24 @@ and reads out a fun fact about every country.
 - 🦅 **Hard**: all 197 countries. The wrong answers are tricky: neighbouring countries, and look-alike flags such as Chad and Romania, Ireland and Ivory Coast, or Australia and New Zealand.
 
 **Today or long ago.** Today's 197 countries are the default. Switch on **Long ago** (or **Both**) for
-326 flags from the past. 77 of them come with a fun fact and a voice: the Soviet Union, Yugoslavia,
+378 flags from the past. 77 of them come with a fun fact and a voice: the Soviet Union, Yugoslavia,
 East and West Germany, Czechoslovakia, the Ottoman Empire, Austria-Hungary, Qing China, the Empire of Brazil,
 the Kingdom of France, the Korean Empire, the Kingdom of Hawaii, the Republic of Texas, the West Indies
 Federation, the Federal Republic of Central America, the Mali Federation, Gran Colombia, Persia, Siam, Burma,
 Zaire, and old flags such as the first, 13-star and 48-star US flags and Canada's Red Ensign.
-The other 249 are **quiet** entries: the flag, its name and years, capital and where it is today, but no facts
-and no voice (facts and voice are kept for today's countries). They are 146 earlier flags of countries that
+The other 301 are **quiet** entries: the flag, its name and years, capital and where it is today, but no facts
+and no voice (facts and voice are kept for today's countries). They are 159 earlier flags of countries that
 still exist (Afghanistan's, Albania's, Hungary's, Portugal's, Mexico's, Costa Rica's, most of the US star counts and
-more) and 103 former states, among them the German Empire, Bavaria, Saxony, Württemberg, the Republic of Venice,
+more) and 142 former states, among them the German Empire, Prussia, Bavaria, Saxony, Württemberg, the Republic of Venice,
 the Kingdom of the Two Sicilies, the Dutch Republic, the Helvetic Republic, Sweden-Norway, the fifteen
 Soviet republics, four Yugoslav republics, the Gold Coast, Malta and Cyprus as colonies, the British Raj, the
-Orange Free State, Newfoundland, the Republic of Yucatán and the Saar.
-Nearly every flag has a map: 42 former states have their own border shape on the globe, built from Natural Earth's
-countries and provinces; 199 show the country they belong to today (an old flag of Mexico shows Mexico, the
-Ukrainian SSR shows Ukraine); 8 small states have no map. A quiet entry is never asked as a map question, and an
-old flag is never offered next to its own country's flag or its other old flags.
+Orange Free State, Newfoundland, the Republic of Yucatán, the Saar, Moldavia and Wallachia, the Far Eastern
+Republic, the Emirate of Transjordan and the Kingdom of Samoa.
+Every flag has a map: 59 former states have their own border shape on the globe, built from Natural Earth's
+countries and provinces; 242 show the country they belong to today (an old flag of Mexico shows Mexico, the
+Ukrainian SSR shows Ukraine, the Free City of Danzig shows Poland). A quiet entry is never asked as a map question, and an
+old flag is never offered next to its own country's flag or its other old flags, nor next to a flag that looks
+almost the same (the Duchy of Brunswick's flag and Ukraine's, for example).
 Only countries are included (no colonies' company flags, organisations or city banners), and flags that are
 now mostly used as symbols of hate are left out.
 
@@ -441,8 +443,10 @@ The browser tests never call the real database: they answer the community's requ
   Qing China, the Korean Empire, the Kingdom of Laos, Sarawak, Abyssinia, the Kingdom of Portugal and the Kingdom of
   Afghanistan) are adapted from public-domain artwork on [Wikimedia Commons](https://commons.wikimedia.org/wiki/Historical_flags).
   The choice of flags was checked against Commons and [flaglog.com](https://flaglog.com/historical).
-  The 249 quiet flags are public-domain or CC0 artwork from Wikimedia Commons, each listed with its source in
-  [docs/historical-flags.md](docs/historical-flags.md) (most were converted to 640×480 WebP), and four drawn for this project.
+  The 301 quiet flags are public-domain or CC0 artwork from Wikimedia Commons, each listed with its source in
+  [docs/historical-flags.md](docs/historical-flags.md) (most were converted to 640×480 WebP), plus 16 drawn for this
+  project where Commons only has share-alike artwork (simple designs such as Chile's 1817 tricolour, the Far Eastern
+  Republic and Peru's 1822 flags).
   Their maps use [Natural Earth](https://www.naturalearthdata.com/) admin-1 provinces (public domain), extracted by
   `scripts/extract-admin1.ts`.
 - Poppy's voice and the grown-up edition's voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) text-to-speech (Apache 2.0).

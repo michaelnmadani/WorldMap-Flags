@@ -9,8 +9,6 @@ import { FLAG_LOOKALIKES } from '../../src/data/lookalikes';
 import { existsSync, readFileSync } from 'node:fs';
 
 const root = new URL('../../', import.meta.url).pathname;
-/** Quiet flag-only entries whose old borders follow no modern line we can draw: flag questions only. */
-const NO_MAP = new Set(['H-WES', 'H-DAN', 'H-KRA', 'H-FIU', 'H-SAM', 'H-RIF', 'H-BAD', 'H-HES']);
 const meta = JSON.parse(readFileSync(root + 'public/data/meta.json', 'utf8')) as Record<string, { p: [number, number]; r: number }>;
 const historicalGeo = JSON.parse(readFileSync(root + 'public/data/historical.json', 'utf8')) as {
   features: { id: string }[];
@@ -86,7 +84,7 @@ describe('data', () => {
   });
 
   it('shows a map on the card for every new quiet flag', () => {
-    for (const e of HISTORY.filter((x) => x.silent)) expect(!!e.geoId || NO_MAP.has(e.code), `${e.code} has no map`).toBe(true);
+    for (const e of HISTORY.filter((x) => x.silent)) expect(!!e.geoId, `${e.code} has no map`).toBe(true);
   });
 
   it('only names real entities in the look-alike flag groups', () => {
@@ -96,9 +94,8 @@ describe('data', () => {
   it('asks about an old flag only with a way to tell it from the modern one', () => {
     for (const h of HISTORICAL.filter((x) => !x.hasMap)) {
       expect(h.flag, h.code).toBeTruthy();
-      // Either it is never offered alongside the country it came from, or it is a whole family of its own,
-      // or it is a small former state with no map and no modern flag to mix it up with.
-      expect((h.sameFlagAs?.length ?? 0) > 0 || !!h.oldFlagOf || !!h.mapOf || NO_MAP.has(h.code), h.code).toBe(true);
+      // Either it is never offered alongside the country it came from, or it shares a map with one.
+      expect((h.sameFlagAs?.length ?? 0) > 0 || !!h.oldFlagOf || !!h.mapOf, h.code).toBe(true);
     }
   });
 

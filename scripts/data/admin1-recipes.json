@@ -1,4 +1,39 @@
 {
+ "H-PRU": [
+  [
+   "DE",
+   [
+    "Schleswig-Holstein",
+    "Niedersachsen",
+    "Nordrhein-Westfalen",
+    "Hessen",
+    "Brandenburg",
+    "Berlin",
+    "Sachsen-Anhalt",
+    "Hamburg",
+    "Bremen"
+   ]
+  ],
+  [
+   "PL",
+   [
+    "Pomeranian",
+    "West Pomeranian",
+    "Warmian-Masurian",
+    "Greater Poland",
+    "Kuyavian-Pomeranian",
+    "Lubusz",
+    "Lower Silesian",
+    "Opole"
+   ]
+  ],
+  [
+   "RU",
+   [
+    "Kaliningrad"
+   ]
+  ]
+ ],
  "H-GEMP": [
   [
    "DE",
@@ -70,6 +105,16 @@
    "IT",
    [
     "Liguria"
+   ]
+  ]
+ ],
+ "H-PAP": [
+  [
+   "IT",
+   [
+    "Lazio",
+    "Umbria",
+    "Marche"
    ]
   ]
  ],
@@ -346,11 +391,180 @@
    ]
   ]
  ],
+ "H-QUAI": [
+  [
+   "YE",
+   [
+    "Hadramawt"
+   ]
+  ]
+ ],
  "H-MAHR": [
   [
    "YE",
    [
     "Al Mahrah"
+   ]
+  ]
+ ],
+ "H-SAR": [
+  [
+   "IT",
+   [
+    "Piemonte",
+    "Liguria",
+    "Valle d'Aosta",
+    "Sardegna"
+   ]
+  ]
+ ],
+ "H-LALT": [
+  [
+   "GT",
+   [
+    "Quezaltenango",
+    "Totonicapán",
+    "Huehuetenango",
+    "Quiché",
+    "San Marcos",
+    "Sololá",
+    "Retalhuleu",
+    "Suchitepéquez"
+   ]
+  ]
+ ],
+ "H-CYR": [
+  [
+   "LY",
+   [
+    "Ajdabiya",
+    "Al Butnan",
+    "Al Jabal al Akhdar",
+    "Al Kufrah",
+    "Al Marj",
+    "Al Qubbah",
+    "Benghazi"
+   ]
+  ]
+ ],
+ "H-MOLD": [
+  [
+   "RO",
+   [
+    "Iasi",
+    "Botosani",
+    "Suceava",
+    "Neamt",
+    "Bacau",
+    "Vaslui",
+    "Vrancea",
+    "Galati"
+   ]
+  ]
+ ],
+ "H-WALL": [
+  [
+   "RO",
+   [
+    "Arges",
+    "Braila",
+    "Bucharest",
+    "Buzau",
+    "Calarasi",
+    "Dâmbovita",
+    "Dolj",
+    "Giurgiu",
+    "Gorj",
+    "Ialomita",
+    "Ilfov",
+    "Mehedinti",
+    "Olt",
+    "Prahova",
+    "Teleorman",
+    "Vâlcea"
+   ]
+  ]
+ ],
+ "H-ERUM": [
+  [
+   "BG",
+   [
+    "Plovdiv",
+    "Stara Zagora",
+    "Haskovo",
+    "Burgas",
+    "Sliven",
+    "Yambol",
+    "Kardzhali",
+    "Pazardzhik",
+    "Smolyan"
+   ]
+  ]
+ ],
+ "H-KUBN": [
+  [
+   "RU",
+   [
+    "Krasnodar",
+    "Adygey"
+   ]
+  ]
+ ],
+ "H-DONR": [
+  [
+   "RU",
+   [
+    "Rostov"
+   ]
+  ]
+ ],
+ "H-ACEH": [
+  [
+   "ID",
+   [
+    "Aceh"
+   ]
+  ]
+ ],
+ "H-ALEP": [
+  [
+   "SY",
+   [
+    "Aleppo",
+    "Idlib",
+    "Ar Raqqah",
+    "Dayr Az Zawr",
+    "Hasaka (Al Haksa)"
+   ]
+  ]
+ ],
+ "H-ALAW": [
+  [
+   "SY",
+   [
+    "Lattakia",
+    "Tartus"
+   ]
+  ]
+ ],
+ "H-ITR": [
+  [
+   "IT",
+   [
+    "Lombardia",
+    "Emilia-Romagna"
+   ]
+  ]
+ ],
+ "H-FER": [
+  [
+   "RU",
+   [
+    "Chita",
+    "Amur",
+    "Yevrey",
+    "Khabarovsk",
+    "Primor'ye"
    ]
   ]
  ]

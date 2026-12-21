@@ -30,6 +30,7 @@ Natural Earth (public domain) by `scripts/build-historical.ts` and `scripts/extr
 | h-bh1972.webp | Bahrain (1972–2002) | [Flag of Bahrain (1972–2002).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Bahrain_(1972–2002).svg) | Public domain | Hoshie |
 | h-by1991.webp | Belarus (1991–1995) | [Flag of Belarus (1918, 1991–1995).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Belarus_(1918,_1991–1995).svg) | Public domain | BetacommandBot |
 | h-ba1992.webp | Bosnia and Herzegovina (1992–1998) | [Flag of Bosnia and Herzegovina (1992–1998).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Bosnia_and_Herzegovina_(1992–1998).svg) | Public domain | The authors of the final version of the officially adopted flag are Prof. Dr. En |
+| h-bo1825.svg | Bolivia (1825–1826) | Drawn for this project | — | — |
 | h-br1889.webp | Brazil (1889–1960) | [Flag of Brazil (1889–1960).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Brazil_(1889–1960).svg) | Public domain | Raimundo Teixeira Mendes |
 | h-br1968.webp | Brazil (1968–1992) | [Flag of Brazil (1968–1992).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Brazil_(1968–1992).svg) | Public domain | Governo do Brasil |
 | h-bn1906.webp | Brunei (1906–1959) | [Flag of Brunei 1906-1959.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Brunei_1906-1959.svg) | Public domain | Orange Tuesday at English Wikipedia
@@ -42,6 +43,8 @@ Natural Earth (public domain) by `scripts/build-historical.ts` and `scripts/extr
 | h-ca1868.webp | Canada (1868–1921) | [Flag of Canada (1868–1921).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Canada_(1868–1921).svg) | Public domain | Greentubing~commonswiki |
 | h-ca1921.webp | Canada (1921–1957) | [Flag of Canada (1921–1957).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Canada_(1921–1957).svg) | Public domain | Hoshie |
 | h-cv1975.webp | Cape Verde (1975–1992) | [Flag of Cape Verde (1975–1992).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Cape_Verde_(1975–1992).svg) | Public domain | Editor at Large, Waldir |
+| h-cl1817.svg | Chile (1817–1818) | Drawn for this project | — | — |
+| h-km1975.svg | Comoros (1975–1978) | Drawn for this project | — | — |
 | h-km1996.webp | Comoros (1996–2001) | [Flag of the Comoros (1996–2001).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Comoros_(1996–2001).svg) | Public domain | Mysid |
 | h-cg1970.webp | Congo (1970–1991) | [Flag of the People's Republic of the Congo.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_People's_Republic_of_the_Congo.svg) | Public domain | Thommy |
 | h-cd1966.webp | DR Congo (1966–1971) | [Flag of the Democratic Republic of the Congo (1966–1971).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Democratic_Republic_of_the_Congo_(1966–1971).svg) | Public domain | See file history below for details. |
@@ -89,6 +92,8 @@ Coat of arms :Lokal_Profil and Myriam Thyes |
 | h-mk1992.webp | North Macedonia (1992–1995) | [Flag of Macedonia (1992–1995).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Macedonia_(1992–1995).svg) | Public domain | Mysid |
 | h-om1970.webp | Oman (1970–1995) | [Flag of Oman (1970–1995).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Oman_(1970–1995).svg) | Public domain | See File history below for details |
 | h-py1826.webp | Paraguay (1826–1842) | [Flag of Paraguay (1826-1842).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Paraguay_(1826-1842).svg) | Public domain | Orange Tuesday (talk)The original uploader was  at . |
+| h-pe1822.svg | Peru (1822) | Drawn for this project | — | — |
+| h-pe1822b.svg | Peru (1822–1825) | Drawn for this project | — | — |
 | h-ph1936.webp | Philippines (1936–1998) | [Flag of the Philippines (navy blue).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Philippines_(navy_blue).svg) | Public domain | — |
 | h-pt1521.webp | Portugal (1521–1578) | [Flag of Portugal (1521).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Portugal_(1521).svg) | Public domain | Guilherme Paula |
 | h-pt1640.webp | Portugal (1640–1667) | [Flag of Portugal (1640).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Portugal_(1640).svg) | Public domain | myself, based on ancient national symbol. |
@@ -160,10 +165,19 @@ derivative work: Orange Tuesday (talk) |
 | h-ml1959.webp | Mali (1959–1961) | [Flag of Mali (1959–1961).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Mali_(1959–1961).svg) | Public domain | — |
 | h-km1992.webp | Comoros (1992–1996) | [Flag of the Comoros (1992–1996).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Comoros_(1992–1996).svg) | Public domain | — |
 | h-mz1974.webp | Mozambique (1974–1975) | [Flag of Mozambique (1974–1975).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Mozambique_(1974–1975).svg) | Public domain | — |
+| h-me1993.svg | Montenegro (1993–2004) | Drawn for this project | — | — |
 | h-ca1957.webp | Canada (1957–1965) | [Canadian Red Ensign (1957–1965).svg](https://commons.wikimedia.org/wiki/File:Canadian_Red_Ensign_(1957–1965).svg) | Public domain | — |
 | h-mx1916.webp | Mexico (1916–1934) | [Flag of Mexico (1916–1934).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Mexico_(1916–1934).svg) | Public domain | — |
+| h-cu1868.svg | Cuba (1868) | Drawn for this project | — | — |
 | h-do1844.webp | Dominican Republic (1844) | [Flag of the Dominican Republic (1844).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Dominican_Republic_(1844).svg) | Public domain | — |
 | h-bi1966.webp | Burundi (1966–1967) | [Flag of Burundi (1966–1967).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Burundi_(1966–1967).svg) | Public domain | — |
+| h-ir1933.webp | Iran (1933–1964) | [State flag of Iran (1933–1964).svg](https://commons.wikimedia.org/wiki/File:State_flag_of_Iran_(1933–1964).svg) | Public domain | — |
+| h-mv1953.webp | Maldives (1953–1965) | [Flag of the Maldives 1953.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Maldives_1953.svg) | Public domain | — |
+| h-mz1983.webp | Mozambique (1983–2004) | [Flag of Mozambique (1983).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Mozambique_(1983).svg) | Public domain | — |
+| h-gt1851.webp | Guatemala (1851–1858) | [Flag of Guatemala (1851-1858).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Guatemala_(1851-1858).svg) | Public domain | No machine-readable author provided. Fornax assumed (based on copyright claims). |
+| h-bo1826.webp | Bolivia (1826–1851) | [Flag of Bolivia (1826-1851).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Bolivia_(1826-1851).svg) | Public domain | No machine-readable author provided. Fornax assumed (based on copyright claims). |
+| h-cm1957.svg | Cameroon (1957–1961) | Drawn for this project | — | — |
+| h-pru.webp | Kingdom of Prussia | [Flag of Prussia (1892-1918, 3-2).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Prussia_(1892-1918,_3-2).svg) | Public domain | — |
 | h-gemp.webp | German Empire | [Flag of Germany (1867–1918).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Germany_(1867–1918).svg) | Public domain | Original: Adolf Soetbeer, Otto von Bismarck Vector:  B1mbo, Madden |
 | h-aue.webp | Austrian Empire | [Flag of the Habsburg Monarchy.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Habsburg_Monarchy.svg) | Public domain | ThrashedParanoid and Peregrine981. |
 | h-bav.webp | Kingdom of Bavaria | [Flag of Bavaria (lozengy).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Bavaria_(lozengy).svg) | Public domain | diese Datei: Jwnabd |
@@ -173,6 +187,7 @@ derivative work: Orange Tuesday (talk) |
 | h-dan.webp | Free City of Danzig | [Flag of the Free City of Danzig.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Free_City_of_Danzig.svg) | Public domain | Mnmazur |
 | h-ven.webp | Republic of Venice | [Flag of Most Serene Republic of Venice.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Most_Serene_Republic_of_Venice.svg) | Public domain | F l a n k e r |
 | h-gen.webp | Republic of Genoa | [Flag of Genoa.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Genoa.svg) | Public domain | See File history below for details. |
+| h-pap.webp | Papal States | [Flag of the Papal States (pre 1808).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Papal_States_(pre_1808).svg) | Public domain | User:Dinozzo2005 |
 | h-tsi.webp | Kingdom of the Two Sicilies | [Flag of the Kingdom of the Two Sicilies (1816).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Kingdom_of_the_Two_Sicilies_(1816).svg) | Public domain | F l a n k e r
 
 Eagle of the Tyrol taken from Image:Tyrol Arms.svg by Ipankonin
@@ -193,6 +208,7 @@ L |
 | h-tcf.webp | Transcaucasian Federation | [Flag of the Transcaucasian Federation.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Transcaucasian_Federation.svg) | Public domain | Sarang |
 | h-adr.svg | Azerbaijan Democratic Republic | Drawn for this project | — | — |
 | h-tuv.webp | Tuvan People's Republic | [Flag of the Tuvan People's Republic (1943-1944).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Tuvan_People's_Republic_(1943-1944).svg) | Public domain | UnknownUnknown , vectorization by Orange Tuesday |
+| h-bogd.webp | Bogd Khanate of Mongolia | [Flag of Mongolia (1911—1921).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Mongolia_(1911—1921).svg) | Public domain | Orange Tuesday |
 | h-ech.webp | Empire of China | [Flag of the Empire of China (1915–1916).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Empire_of_China_(1915–1916).svg) | Public domain | Original: 中華帝國政府 Vector:  Gunter Küchler |
 | h-form.webp | Republic of Formosa | [Flag of the Republic of Formosa (1895).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Republic_of_Formosa_(1895).svg) | Public domain | Henry Szytko, vectorised by cypp0847 |
 | h-phr.webp | First Philippine Republic | [Philippines Aguinaldo flag (obverse).svg](https://commons.wikimedia.org/wiki/File:Philippines_Aguinaldo_flag_(obverse).svg) | Public domain | Emilio Aguinaldo |
@@ -254,7 +270,9 @@ derivative wor |
 | h-srcro.webp | Socialist Republic of Croatia | [Flag of SR Croatia.svg](https://commons.wikimedia.org/wiki/File:Flag_of_SR_Croatia.svg) | Public domain | — |
 | h-srslo.webp | Socialist Republic of Slovenia | [Flag of SR Slovenia.svg](https://commons.wikimedia.org/wiki/File:Flag_of_SR_Slovenia.svg) | Public domain | — |
 | h-srbih.webp | Socialist Republic of Bosnia and Herzegovina | [Flag of SR Bosnia and Herzegovina.svg](https://commons.wikimedia.org/wiki/File:Flag_of_SR_Bosnia_and_Herzegovina.svg) | Public domain | — |
+| h-srmac.svg | Socialist Republic of Macedonia | Drawn for this project | — | — |
 | h-gcst.webp | Gold Coast | [Flag of the Gold Coast (1877–1957).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Gold_Coast_(1877–1957).svg) | Public domain | — |
+| h-keco.webp | East Africa Protectorate | [Flag of Kenya (1895–1921).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Kenya_(1895–1921).svg) | Public domain | — |
 | h-nrho.webp | Northern Rhodesia | [Flag of Northern Rhodesia (1939–1964).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Northern_Rhodesia_(1939–1964).svg) | Public domain | — |
 | h-slco.webp | Sierra Leone Colony and Protectorate | [Flag of Sierra Leone (1916–1961).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Sierra_Leone_(1916–1961).svg) | Public domain | — |
 | h-gmco.webp | Gambia Colony and Protectorate | [Flag of The Gambia (1889–1965).svg](https://commons.wikimedia.org/wiki/File:Flag_of_The_Gambia_(1889–1965).svg) | CC0 | — |
@@ -270,6 +288,7 @@ derivative wor |
 | h-bsip.webp | British Solomon Islands | [Flag of the Solomon Islands (1956–1966).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Solomon_Islands_(1956–1966).svg) | Public domain | — |
 | h-geic.webp | Gilbert and Ellice Islands | [Flag of the Gilbert and Ellice Islands (1937–1976).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Gilbert_and_Ellice_Islands_(1937–1976).svg) | Public domain | — |
 | h-tter.webp | Tanganyika Territory | [Flag of Tanganyika (1923–1961).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Tanganyika_(1923–1961).svg) | Public domain | — |
+| h-strs.webp | Straits Settlements | [Flag of the British Straits Settlements (1925–1946).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_British_Straits_Settlements_(1925–1946).svg) | Public domain | — |
 | h-nbor.webp | North Borneo | [Flag of North Borneo (1948–1963).svg](https://commons.wikimedia.org/wiki/File:Flag_of_North_Borneo_(1948–1963).svg) | Public domain | — |
 | h-cfs.webp | Congo Free State | [Flag of the Congo Free State.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Congo_Free_State.svg) | Public domain | — |
 | h-bukh.webp | Emirate of Bukhara | [Flag of the Emirate of Bukhara.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Emirate_of_Bukhara.svg) | Public domain | — |
@@ -277,4 +296,37 @@ derivative wor |
 | h-rhn.webp | Federation of Rhodesia and Nyasaland | [Flag of the Federation of Rhodesia and Nyasaland.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Federation_of_Rhodesia_and_Nyasaland.svg) | Public domain | — |
 | h-saar.webp | Saar Protectorate | [Flag of Saar (1947–1956).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Saar_(1947–1956).svg) | Public domain | — |
 | h-rgra.webp | Republic of the Rio Grande | [Flag of the Republic of the Rio Grande.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Republic_of_the_Rio_Grande.svg) | Public domain | — |
+| h-quai.webp | Qu'aiti Sultanate | [Flag of Qu'aiti State in Hadhramaut (1880-1939).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Qu'aiti_State_in_Hadhramaut_(1880-1939).svg) | Public domain | — |
 | h-mahr.webp | Mahra Sultanate | [Flag of the Mahra Sultanate.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Mahra_Sultanate.svg) | Public domain | — |
+| h-sar.webp | Kingdom of Sardinia | [Flag of the Kingdom of Sardinia (1848-1851).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Kingdom_of_Sardinia_(1848-1851).svg) | Public domain | — |
+| h-lalt.webp | State of Los Altos | [Flag of the State of Los Altos.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_State_of_Los_Altos.svg) | Public domain | — |
+| h-stel.webp | Republic of Stellaland | [Flag of Stellaland (1883-5).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Stellaland_(1883-5).svg) | Public domain | — |
+| h-cyr.webp | Emirate of Cyrenaica | [Flag of Cyrenaica.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Cyrenaica.svg) | Public domain | — |
+| h-mold.webp | Principality of Moldavia | [Flag of Moldavia in 1831.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Moldavia_in_1831.svg) | CC0 | — |
+| h-wall.webp | Principality of Wallachia | [Flag of Wallachia 1834.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Wallachia_1834.svg) | CC0 | — |
+| h-sept.webp | Septinsular Republic | [Flag of the Septinsular Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Septinsular_Republic.svg) | Public domain | — |
+| h-erum.webp | Eastern Rumelia | [Flag of Eastern Rumelia.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Eastern_Rumelia.svg) | Public domain | — |
+| h-kubn.webp | Kuban People's Republic | [Flag of Kuban People's Republic.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Kuban_People's_Republic.svg) | Public domain | — |
+| h-donr.webp | Don Republic | [Flag of the Don Republic (with coat of arms).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Don_Republic_(with_coat_of_arms).svg) | CC0 | — |
+| h-aceh.webp | Aceh Sultanate | [Flag of Aceh Sultanate.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Aceh_Sultanate.svg) | Public domain | — |
+| h-tjor.webp | Emirate of Transjordan | [Flag of the Emirate of Transjordan.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Emirate_of_Transjordan.svg) | Public domain | — |
+| h-alep.webp | State of Aleppo | [Flag of the State of Aleppo.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_State_of_Aleppo.svg) | Public domain | — |
+| h-alaw.webp | Alawite State | [Flag of the Alawite State (1920–1936).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Alawite_State_(1920–1936).svg) | Public domain | — |
+| h-witu.webp | Sultanate of Witu | [Flag of the Witu Protectorate (1893-1920).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Witu_Protectorate_(1893-1920).svg) | Public domain | — |
+| h-smoa.webp | Kingdom of Samoa | [Flag of the Kingdom of Samoa (1873–1886, 1889–1900).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Kingdom_of_Samoa_(1873–1886,_1889–1900).svg) | Public domain | — |
+| h-smob.webp | Kingdom of Samoa (1886–1889) | [Flag of the Kingdom of Samoa (1886–1889).svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Kingdom_of_Samoa_(1886–1889).svg) | Public domain | — |
+| h-oldb.webp | Grand Duchy of Oldenburg | [Flagge Herzogtum Oldenburg.svg](https://commons.wikimedia.org/wiki/File:Flagge_Herzogtum_Oldenburg.svg) | Public domain | — |
+| h-anhl.webp | Duchy of Anhalt | [Flagge Herzogtum Anhalt.svg](https://commons.wikimedia.org/wiki/File:Flagge_Herzogtum_Anhalt.svg) | Public domain | — |
+| h-brun.webp | Duchy of Brunswick | [Flagge Herzogtum Braunschweig.svg](https://commons.wikimedia.org/wiki/File:Flagge_Herzogtum_Braunschweig.svg) | Public domain | — |
+| h-nass.webp | Duchy of Nassau | [Flagge Herzogtum Nassau (1806-1866).svg](https://commons.wikimedia.org/wiki/File:Flagge_Herzogtum_Nassau_(1806-1866).svg) | Public domain | — |
+| h-lipp.webp | Principality of Lippe | [Flagge Fürstentum Lippe.svg](https://commons.wikimedia.org/wiki/File:Flagge_Fürstentum_Lippe.svg) | Public domain | — |
+| h-schl.webp | Principality of Schaumburg-Lippe | [Flagge Fürstentum Schaumburg-Lippe.svg](https://commons.wikimedia.org/wiki/File:Flagge_Fürstentum_Schaumburg-Lippe.svg) | Public domain | — |
+| h-swei.webp | Grand Duchy of Saxe-Weimar-Eisenach | [Flagge Großherzogtum Sachsen-Weimar-Eisenach (1897-1920).svg](https://commons.wikimedia.org/wiki/File:Flagge_Großherzogtum_Sachsen-Weimar-Eisenach_(1897-1920).svg) | Public domain | — |
+| h-scog.webp | Duchy of Saxe-Coburg and Gotha | [Flagge Herzogtum Sachsen-Coburg-Gotha (1826-1911).svg](https://commons.wikimedia.org/wiki/File:Flagge_Herzogtum_Sachsen-Coburg-Gotha_(1826-1911).svg) | Public domain | — |
+| h-reus.webp | Principality of Reuss (younger line) | [Flagge Fürstentum Reuß jüngere Linie.svg](https://commons.wikimedia.org/wiki/File:Flagge_Fürstentum_Reuß_jüngere_Linie.svg) | Public domain | — |
+| h-swru.webp | Principality of Schwarzburg-Rudolstadt | [Flagge Fürstentum Schwarzburg-Rudolstadt (1815-1866).svg](https://commons.wikimedia.org/wiki/File:Flagge_Fürstentum_Schwarzburg-Rudolstadt_(1815-1866).svg) | Public domain | — |
+| h-laul.webp | Lower Aulaqi Sultanate | [Flag of Lower Aulaqi.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Lower_Aulaqi.svg) | Public domain | — |
+| h-wbal.webp | Wahidi Sultanate of Balhaf | [Flag of Wahidi Balhaf.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Wahidi_Balhaf.svg) | Public domain | — |
+| h-ubs.svg | United Belgian States | Drawn for this project | — | — |
+| h-itr.svg | Italian Republic (Napoleonic) | Drawn for this project | — | — |
+| h-fer.svg | Far Eastern Republic | Drawn for this project | — | — |
