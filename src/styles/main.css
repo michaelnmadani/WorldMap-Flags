@@ -115,11 +115,14 @@ img {
   padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 14px) calc(var(--safe-bottom) + 10px) calc(var(--safe-left) + 14px);
   overflow: hidden;
 }
+/* "backwards", not "both": an opening animation that is held on to after its end now and then left
+   the whole screen undrawn in Chrome (nearly half the time for Challenges). It ends where the
+   screen rests anyway. */
 .screen.enter {
-  animation: screen-in 0.32s var(--spring) both;
+  animation: screen-in 0.32s var(--spring) backwards;
 }
 .screen.enter-back {
-  animation: screen-in-back 0.3s ease-out both;
+  animation: screen-in-back 0.3s ease-out backwards;
 }
 .screen.leave {
   animation: screen-out 0.3s ease-in both;
@@ -751,7 +754,8 @@ img {
 .splash-hero .poppy {
   position: absolute;
   right: -6%;
-  top: -10%;
+  /* Below the tagline, also at the top of her bobbing. */
+  top: 1%;
   width: 34%;
 }
 .splash-hint {

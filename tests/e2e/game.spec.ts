@@ -1021,3 +1021,12 @@ test('Android test app: the pass opens without a payment and says so', async ({ 
   await tap(page, '.pass-actions .btn-primary');
   await expect(page.locator('.screen-pass')).toContainText('You have the Explorer Pass');
 });
+
+test('a screen lets go of its opening animation, so Chrome never leaves it undrawn', async ({ page }) => {
+  for (const edition of ['', 'atlas.html', 'bible.html']) {
+    await page.goto(`./${edition}`);
+    await expect(page.locator('.btn-play')).toBeVisible();
+    // An animation with "both" would still be listed after it has finished.
+    await expect.poll(() => page.evaluate(() => document.querySelector('.stage > .screen')!.getAnimations().length)).toBe(0);
+  }
+});
