@@ -46,7 +46,7 @@ export function entityInfo(e: Entity, opts: { stamped?: boolean; globe?: boolean
     h(
       'div',
       { class: 'info-facts' },
-      e.historical ? h('div', { class: 'info-line' }, `📅 ${e.years}`) : null,
+      e.historical ? h('div', { class: 'info-line' }, `📅 ${e.years}${e.flagYears && e.flag ? ` · this flag ${e.flagYears}` : ''}`) : null,
       h('div', { class: 'info-line' }, `🏛️ Capital: ${e.capital}`),
       h('div', { class: 'info-line' }, `${continentEmoji(e.continent)} ${e.continent}`),
       e.historical && e.today ? h('div', { class: 'info-line' }, `🗺️ Today: ${e.today}`) : null,

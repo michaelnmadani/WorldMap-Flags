@@ -17,6 +17,8 @@ export interface Entity {
   aka?: string;
   historical: boolean;
   years?: string;
+  /** Historical: when the flag shown was used, if only part of `years`. */
+  flagYears?: string;
   today?: string;
   /** flag image URL, if this entity can appear in flag questions */
   flag?: string;
@@ -59,6 +61,7 @@ const historical: Entity[] = HISTORICAL.map((e) => ({
   aka: e.aka,
   historical: true,
   years: e.years,
+  flagYears: e.flagYears,
   today: e.today,
   flag: e.flag ? `flags/${e.flag}` : undefined,
   geoId: e.hasMap ? e.code : undefined,

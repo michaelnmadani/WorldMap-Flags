@@ -42,6 +42,8 @@ export interface HistoricalEntity {
   aka?: string;
   /** e.g. '1922–1991' */
   years: string;
+  /** When the flag shown was in use, if that was only part of `years` (e.g. Yugoslavia's red-star flag, 1946–1992). */
+  flagYears?: string;
   capital: string;
   continent: Continent;
   tier: Tier;
