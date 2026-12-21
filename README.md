@@ -324,6 +324,9 @@ own name ("Atlas"), bundle ID (`com.mikemadaniai.globehopper.atlas`), icon and l
 apps on every push, and the "TestFlight upload" workflow uploads either one: choose **Atlas (grown-up)** under
 "Which app to upload" (it needs its own app record in App Store Connect with that bundle ID first).
 On the website it also installs on its own: open `atlas.html` in Safari → Share → Add to Home Screen.
+It opens on its own launch picture (the line globe on deep blue), as Footprints opens on its parchment
+medallion: `public/launch/`, made by `node scripts/make-launch-images.mjs`, which also lists them in
+`atlas.html` and `bible.html` (one picture per iPhone screen size; they are not part of the offline download).
 Things to know before shipping it:
 
 - It is a separate app on the App Store, with its own listing, screenshots and review. It is not a Kids

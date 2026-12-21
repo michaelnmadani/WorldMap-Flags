@@ -38,7 +38,8 @@ function serviceWorker(): Plugin {
       for (const path of unused[process.env.VITE_EDITION ?? ''] ?? []) rmSync(join(outDir, path), { recursive: true, force: true });
       const files = walk(outDir)
         .map((f) => relative(outDir, f).split('\\').join('/'))
-        .filter((f) => f !== 'sw.js' && !f.endsWith('.map') && !f.endsWith('.woff'))
+        // Launch pictures are fetched by iOS once, when a page is added to the Home Screen: not part of the app.
+        .filter((f) => f !== 'sw.js' && !f.endsWith('.map') && !f.endsWith('.woff') && !f.startsWith('launch/'))
         .sort();
       const isLazy = (f: string) => /^voice(-atlas)?\//.test(f) && !/^voice(-atlas)?\/(p_|manifest)/.test(f);
       const digest = (f: string) => createHash('sha1').update(readFileSync(join(outDir, f))).digest('hex').slice(0, 10);
