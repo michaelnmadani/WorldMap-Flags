@@ -1029,4 +1029,11 @@ test('a screen lets go of its opening animation, so Chrome never leaves it undra
     // An animation with "both" would still be listed after it has finished.
     await expect.poll(() => page.evaluate(() => document.querySelector('.stage > .screen')!.getAnimations().length)).toBe(0);
   }
+  // Nor do the tiles that pop in one after another ("5 min" went missing on Android).
+  await newPlayer(page, 'Ada');
+  await tap(page, '.advanced-tile');
+  await expect(page.locator('.screen-advanced .mode-tile', { hasText: '5 min' })).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => document.querySelector('.screen-advanced')!.getAnimations({ subtree: true }).filter((a) => a.effect!.getTiming().iterations === 1).length))
+    .toBe(0);
 });

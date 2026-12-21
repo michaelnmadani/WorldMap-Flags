@@ -115,6 +115,11 @@ try {
   adb('shell', 'am', 'start', '-W', '-n', `${pkg}/com.mikemadaniai.globehopper.MainActivity`);
   await connect();
   await until('the first screen', () => seen('.btn-play'), 60_000);
+  if (edition === 'bible') {
+    // The map on the title screen comes from a file, a moment after the rest.
+    const drawn = await until('the map on the title screen', () => run("(() => { const c = document.querySelector('.splash-map canvas'); return c && c.width > 300 && c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3] > 0 && Math.round(performance.now()); })()"));
+    console.log(`     the map was drawn ${drawn} ms after the page began`);
+  }
   await settled();
   shot('title');
   check((await run('document.title')) === title, `opens as ${title}`);
