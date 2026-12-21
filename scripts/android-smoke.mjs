@@ -103,6 +103,13 @@ function phoneLog(lines) {
 }
 
 try {
+  // A brand-new emulator may still be setting itself up, with no home screen for an app to give way to.
+  adb('shell', 'settings', 'put', 'global', 'device_provisioned', '1');
+  adb('shell', 'settings', 'put', 'secure', 'user_setup_complete', '1');
+  await until("the phone's home screen", () => {
+    adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
+    return adb('shell', 'dumpsys', 'activity', 'activities').split('\n').some((l) => /ResumedActivity/.test(l) && /launcher/i.test(l) && !/FallbackHome/.test(l));
+  }, 90_000);
   adb('install', '-r', apk);
   adb('logcat', '-c');
   adb('shell', 'am', 'start', '-W', '-n', `${pkg}/com.mikemadaniai.globehopper.MainActivity`);
