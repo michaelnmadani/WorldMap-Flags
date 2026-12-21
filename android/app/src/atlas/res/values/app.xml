@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">Atlas</string>
     <color name="launch">#06113c</color>
+    <color name="edge">#06113c</color>
 </resources>

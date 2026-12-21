@@ -16,7 +16,8 @@ async function until(what, fn, ms = 30_000) {
     let value;
     try {
       value = await fn();
-    } catch {
+    } catch (e) {
+      if (e instanceof Gone) throw e;
       /* not yet */
     }
     if (value) return value;
@@ -44,18 +45,31 @@ async function connect() {
   const ws = new WebSocket(page.webSocketDebuggerUrl.replace(/^ws:\/\/[^/]*/, 'ws://127.0.0.1:9333'));
   await new Promise((ok, no) => ((ws.onopen = ok), (ws.onerror = no)));
   let id = 0;
+  let gone = false;
   const waiting = new Map();
+  // The page went away: its process ended, unless this script stopped the app itself.
+  ws.onclose = () => {
+    gone = true;
+    for (const answer of waiting.values()) answer({ error: { message: 'the app went away' } });
+    waiting.clear();
+  };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
-    if (m.id) waiting.get(m.id)?.(m);
+    if (m.id) (waiting.get(m.id)?.(m), waiting.delete(m.id));
     else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
   };
-  send = (method, params = {}) => new Promise((ok) => (waiting.set(++id, ok), ws.send(JSON.stringify({ id, method, params }))));
+  send = (method, params = {}) => new Promise((ok) => {
+    if (gone) return ok({ error: { message: 'the app went away' } });
+    waiting.set(++id, ok);
+    ws.send(JSON.stringify({ id, method, params }));
+  });
   await send('Runtime.enable');
 }
 const errors = [];
+class Gone extends Error {}
 async function run(expression) {
   const { result, error } = await send('Runtime.evaluate', { expression: `(async () => (${expression}))()`, awaitPromise: true, returnByValue: true, userGesture: true });
+  if (error?.message === 'the app went away') throw new Gone(error.message);
   if (error || result.exceptionDetails) throw new Error(`${expression}: ${error?.message ?? result.exceptionDetails.exception?.description}`);
   return result.result.value;
 }
@@ -65,7 +79,16 @@ async function tap(sel, which = 'at(0)') {
   await until(sel, () => run(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].${which}; if (!e || e.disabled) return false; e.click(); return true; })()`));
   await wait(700);
 }
-const back = async () => (adb('shell', 'input', 'keyevent', 'KEYCODE_BACK'), await wait(900));
+const back = () => adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+/** Whether it comes true in good time (a rented emulator can be slow, so no fixed pauses). */
+const soon = (fn) => until('', fn, 15_000).then(() => true, (e) => { if (e instanceof Gone) throw e; return false; });
+const isOn = (screen) => soon(() => run(`document.getElementById('app').dataset.screen === '${screen}'`));
+/** Everything that moves into place has arrived. */
+const settled = async () => {
+  await soon(() => run("document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity)"));
+  await run('new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))');
+  await wait(1500);
+};
 const inFront = () => adb('shell', 'dumpsys', 'activity', 'activities').split('\n').some((l) => /ResumedActivity/.test(l) && l.includes(pkg));
 function check(ok, what) {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
@@ -78,7 +101,7 @@ try {
   adb('shell', 'am', 'start', '-W', '-n', `${pkg}/com.mikemadaniai.globehopper.MainActivity`);
   await connect();
   await until('the first screen', () => seen('.btn-play'), 60_000);
-  await wait(2500);
+  await settled();
   shot('title');
   check((await run('document.title')) === title, `opens as ${title}`);
   console.log('     web view', await run('navigator.userAgent.match(/Chrome\\/\\S+/)?.[0]'), '| top of the screen', await run("getComputedStyle(document.documentElement).getPropertyValue('--safe-area-inset-top')"));
@@ -89,32 +112,34 @@ try {
   await run("(() => { const i = document.querySelector('.name-input'); i.value = 'Ada'; i.dispatchEvent(new Event('input', { bubbles: true })); })()");
   await tap('.sheet .btn-primary', 'at(-1)');
   await on('home');
-  await wait(800);
+  await settled();
   shot('home');
 
   await tap('.mini-tile', 'at(-1)');
   await on('stickers');
-  await wait(1200);
+  await settled();
   shot('awards');
-  await back();
-  check((await run("document.getElementById('app').dataset.screen")) === 'home', 'Back leaves the awards');
+  back();
+  check(await isOn('home'), 'Back leaves the awards');
 
   await tap('.mode-tile');
   await on('setup');
   await tap('.btn-big, .setup-footer .btn-primary, .btn-primary', 'at(-1)');
   await on('game');
   await until('the first question', () => run("document.querySelectorAll('.choice:not([disabled])').length > 1"), 45_000);
-  await wait(1500);
+  await settled();
   shot('question');
   await tap('.choice:not([disabled])');
   await until('the answer', () => seen('.feedback.show'));
   await wait(900);
   shot('answer');
-  await back();
-  check(await seen('.sheet-backdrop.open .btn-danger'), 'Back in a game asks before leaving it');
-  await back();
-  check(!(await seen('.sheet-backdrop.open')) && (await seen('.screen-game')), 'Back again closes the question and stays in the game');
-  await back();
+  back();
+  check(await soon(() => seen('.sheet-backdrop.open .btn-danger')), 'Back in a game asks before leaving it');
+  await wait(600);
+  back();
+  check((await soon(async () => !(await seen('.sheet-backdrop.open')))) && (await seen('.screen-game')), 'Back again closes the question and stays in the game');
+  await wait(600);
+  back();
   await tap('.sheet-backdrop.open .btn-danger');
   await on('home');
 
@@ -122,8 +147,10 @@ try {
     await tap('.advanced-tile');
     await on('advanced');
     await run("document.querySelector('.screen-advanced .scroll')?.scrollTo(0, 0)");
+    await settled();
     shot('challenges');
-    await back();
+    back();
+    await on('home');
   }
 
   // The phone's own voice, through the plugin. (An emulator may have no voices; a phone does.)
@@ -131,12 +158,11 @@ try {
   console.log('     voices:', voices);
   check(voices !== 'none', "can use the phone's own voice");
 
-  await back();
-  await wait(1200);
-  check(!inFront(), 'Back on the home screen puts the app away');
+  await wait(600);
+  back();
+  check(await soon(() => !inFront()), 'Back on the home screen puts the app away');
   adb('shell', 'am', 'start', '-W', '-n', `${pkg}/com.mikemadaniai.globehopper.MainActivity`);
-  await wait(1500);
-  check(inFront() && (await run("document.getElementById('app').dataset.screen")) === 'home', 'and it comes back where it was');
+  check((await soon(inFront)) && (await isOn('home')), 'and it comes back where it was');
 
   adb('shell', 'am', 'force-stop', pkg);
   adb('shell', 'am', 'start', '-W', '-n', `${pkg}/com.mikemadaniai.globehopper.MainActivity`);
@@ -156,4 +182,10 @@ try {
 check(errors.length === 0, `no errors on the page${errors.length ? `:\n${errors.join('\n')}` : ''}`);
 const crash = adb('logcat', '-d', '-b', 'crash').trim();
 check(!crash.includes(pkg), `no crash${crash.includes(pkg) ? `:\n${crash.slice(0, 4000)}` : ''}`);
+if (process.exitCode) {
+  // What the phone itself says about it: this app, its web view, and anything stopped for memory.
+  const told = adb('logcat', '-d', '-b', 'all').split('\n').filter((l) => l.includes(pkg) || /chromium|Capacitor|lowmemorykiller|lmkd|am_kill|am_proc_died|am_crash|am_anr|FATAL|F DEBUG|libc +:/.test(l));
+  console.log(`---- the phone's log\n${told.slice(-160).map((l) => l.slice(0, 300)).join('\n')}`);
+  console.log(adb('shell', 'cat', '/proc/meminfo').split('\n').slice(0, 3).join(' | '));
+}
 process.exit(process.exitCode ?? 0);

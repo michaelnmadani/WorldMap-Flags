@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- @color/launch is each app's own colour: src/<app>/res/values/app.xml -->
+    <!-- @color/launch is each app's own colour while it starts, @color/edge the one that
+         shows beside the page (behind the status bar): src/<app>/res/values/app.xml -->
 
     <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
         <item name="colorPrimary">@color/launch</item>
@@ -12,7 +13,7 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
-        <item name="android:windowBackground">@color/launch</item>
+        <item name="android:windowBackground">@color/edge</item>
     </style>
 
     <!-- While the app starts: its icon on its colour. -->

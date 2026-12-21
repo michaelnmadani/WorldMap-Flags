@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">Footprints</string>
     <color name="launch">#1a120b</color>
+    <color name="edge">#1a120b</color>
 </resources>

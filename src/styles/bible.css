@@ -144,6 +144,10 @@ html.edition-bible .mode-grid {
 html.edition-bible .mode-tile {
   min-height: 104px;
 }
+/* These tiles are as tall as what is in them, so the picture keeps its own room above the words. */
+html.edition-bible .mode-tile .mode-icon {
+  flex: none;
+}
 html.edition-bible .mode-tile.mode-wide {
   grid-column: 1 / -1;
   min-height: 70px;
@@ -390,4 +394,12 @@ html.edition-bible .sticker.earned .sticker-emoji {
 html.edition-bible .score-row.mine {
   background: rgba(143, 97, 26, 0.45);
   box-shadow: inset 0 0 0 1px rgba(226, 182, 91, 0.6);
+}
+
+/* The narrowest phones: Old Testament, New Testament and Both still fit on one line. */
+@media (max-width: 350px) {
+  html.edition-bible .seg-btn {
+    padding-inline: 4px;
+    font-size: var(--fs-sm);
+  }
 }

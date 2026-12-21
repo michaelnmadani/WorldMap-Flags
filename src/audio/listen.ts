@@ -82,7 +82,7 @@ class VoiceInput {
     if (this.nativeHandles.length) {
       const handles = this.nativeHandles;
       this.nativeHandles = [];
-      void this.native().then(async (p) => {
+      void this.native().then(async ({ SpeechRecognition: p }) => {
         for (const h of handles) await h.remove().catch(() => {});
         await p.stop().catch(() => {});
       });
@@ -95,7 +95,7 @@ class VoiceInput {
   reset(): void {
     if (!this.wanted) return;
     if (isNative()) {
-      void this.native().then((p) => p.stop().catch(() => {}));
+      void this.native().then(({ SpeechRecognition: p }) => p.stop().catch(() => {}));
     } else if (this.rec) {
       try {
         this.rec.abort();
@@ -152,13 +152,14 @@ class VoiceInput {
   }
 
   // ---------------------------------------------------------------- iPhone and Android apps
-  private async native() {
-    return (await import('@capacitor-community/speech-recognition')).SpeechRecognition;
+  /** The module, not the plugin in it: returned by itself a plugin is taken for a promise, and never arrives. */
+  private native() {
+    return import('@capacitor-community/speech-recognition');
   }
 
   private async startNative(gen: number): Promise<boolean> {
     try {
-      const plugin = await this.native();
+      const { SpeechRecognition: plugin } = await this.native();
       const { available } = await plugin.available();
       if (!available) {
         this.setState('unsupported');
@@ -208,7 +209,7 @@ class VoiceInput {
     let quiet = 0;
     this.watchTimer = window.setInterval(() => {
       void this.native()
-        .then((p) => p.isListening())
+        .then(({ SpeechRecognition: p }) => p.isListening())
         .then(({ listening }) => {
           if (!this.wanted || gen !== this.gen) return;
           // Two looks in a row: between two starts it is briefly not listening either.
@@ -224,7 +225,7 @@ class VoiceInput {
   private async listenNative(): Promise<void> {
     if (!this.wanted) return;
     try {
-      const plugin = await this.native();
+      const { SpeechRecognition: plugin } = await this.native();
       this.setState('listening');
       // Not awaited on purpose: with partial results the call returns straight away.
       void plugin.start({ language: 'en-US', maxResults: 3, partialResults: true, popup: false }).catch(() => {

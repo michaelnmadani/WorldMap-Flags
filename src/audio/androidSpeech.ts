@@ -16,7 +16,8 @@ class Utterance {
   constructor(readonly text: string) {}
 }
 
-const plugin = async () => (await import('@capacitor-community/text-to-speech')).TextToSpeech;
+// The plugin stays inside its module: returned by itself it would be taken for a promise, and never arrive.
+const plugin = () => import('@capacitor-community/text-to-speech');
 
 class Speech extends EventTarget {
   private voices: Voice[] = [];
@@ -34,7 +35,8 @@ class Speech extends EventTarget {
   /** The phone's speech service takes a moment to start, so ask again until it lists its voices. */
   async loadVoices(tries = 6): Promise<void> {
     try {
-      const { voices } = await (await plugin()).getSupportedVoices();
+      const { TextToSpeech } = await plugin();
+      const { voices } = await TextToSpeech.getSupportedVoices();
       this.voices = voices;
     } catch {
       /* not started yet */
@@ -53,7 +55,7 @@ class Speech extends EventTarget {
     };
     const voice = u.voice ? this.voices.indexOf(u.voice) : -1;
     plugin()
-      .then((tts) => (this.current === u ? tts.speak({ text: u.text, lang: u.lang, rate: u.rate, pitch: u.pitch, volume: u.volume, ...(voice >= 0 ? { voice } : {}) }) : undefined))
+      .then(({ TextToSpeech }) => (this.current === u ? TextToSpeech.speak({ text: u.text, lang: u.lang, rate: u.rate, pitch: u.pitch, volume: u.volume, ...(voice >= 0 ? { voice } : {}) }) : undefined))
       .then(
         () => done('onend'),
         () => done('onerror'),
@@ -63,7 +65,7 @@ class Speech extends EventTarget {
   cancel(): void {
     this.current = null;
     void plugin()
-      .then((tts) => tts.stop())
+      .then(({ TextToSpeech }) => TextToSpeech.stop())
       .catch(() => {});
   }
 }
