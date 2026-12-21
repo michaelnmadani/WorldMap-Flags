@@ -94,6 +94,13 @@ function check(ok, what) {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
   if (!ok) process.exitCode = 1;
 }
+/** What the phone itself says about it: this app, its web view, and anything stopped for memory. */
+function phoneLog(lines) {
+  const told = adb('logcat', '-d', '-b', 'all')
+    .split('\n')
+    .filter((l) => !/AppsFilter|auditd|avc:|Handling local request|Registering plugin/.test(l) && (l.includes(pkg) || /chromium|Capacitor|lowmemorykiller|lmkd|am_kill|am_proc_died|am_crash|am_anr|input_interaction|FATAL|F DEBUG|libc +:/.test(l)));
+  console.log(`---- the phone's log\n${told.slice(-lines).map((l) => l.slice(0, 300)).join('\n')}\n----`);
+}
 
 try {
   adb('install', '-r', apk);
@@ -160,7 +167,14 @@ try {
 
   await wait(600);
   back();
-  check(await soon(() => !inFront()), 'Back on the home screen puts the app away');
+  const away = await soon(() => !inFront());
+  check(away, 'Back on the home screen puts the app away');
+  if (!away) {
+    shot('still-here');
+    console.log('     on the page:', await run("[...document.querySelectorAll('.stage > .screen, .sheet-backdrop')].map((e) => e.className).join(' | ')"));
+    console.log(adb('shell', 'dumpsys', 'window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp/.test(l)).join('\n'));
+    phoneLog(80);
+  }
   adb('shell', 'am', 'start', '-W', '-n', `${pkg}/com.mikemadaniai.globehopper.MainActivity`);
   check((await soon(inFront)) && (await isOn('home')), 'and it comes back where it was');
 
@@ -182,10 +196,5 @@ try {
 check(errors.length === 0, `no errors on the page${errors.length ? `:\n${errors.join('\n')}` : ''}`);
 const crash = adb('logcat', '-d', '-b', 'crash').trim();
 check(!crash.includes(pkg), `no crash${crash.includes(pkg) ? `:\n${crash.slice(0, 4000)}` : ''}`);
-if (process.exitCode) {
-  // What the phone itself says about it: this app, its web view, and anything stopped for memory.
-  const told = adb('logcat', '-d', '-b', 'all').split('\n').filter((l) => l.includes(pkg) || /chromium|Capacitor|lowmemorykiller|lmkd|am_kill|am_proc_died|am_crash|am_anr|FATAL|F DEBUG|libc +:/.test(l));
-  console.log(`---- the phone's log\n${told.slice(-160).map((l) => l.slice(0, 300)).join('\n')}`);
-  console.log(adb('shell', 'cat', '/proc/meminfo').split('\n').slice(0, 3).join(' | '));
-}
+if (process.exitCode) phoneLog(160);
 process.exit(process.exitCode ?? 0);
