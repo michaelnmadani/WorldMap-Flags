@@ -32,7 +32,7 @@ on:
       gpu:
         description: How the emulator draws (its -gpu setting)
         type: string
-        default: swiftshader_indirect
+        default: swangle_indirect
 
 permissions:
   contents: read
@@ -105,7 +105,8 @@ jobs:
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n phone -k "$image" --force
-          nohup emulator -avd phone -no-window -no-snapshot -no-boot-anim -no-audio -gpu ${GPU:-swiftshader_indirect} -skin 540x1170 -memory 4096 > emulator.log 2>&1 &
+          # The older swiftshader_indirect now and then ended the whole emulator in the middle of a game.
+          nohup emulator -avd phone -no-window -no-snapshot -no-boot-anim -no-audio -gpu ${GPU:-swangle_indirect} -skin 540x1170 -memory 4096 > emulator.log 2>&1 &
           trap 'tail -40 emulator.log; df -h / | tail -1; ls -l /dev/kvm' ERR
           timeout 240 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           adb shell wm density 240
