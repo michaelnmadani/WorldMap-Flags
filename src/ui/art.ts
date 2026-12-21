@@ -602,6 +602,23 @@ const ICON_ART: Record<string, string> = {
 };
 ICON_ART['🔎'] = ICON_ART['🔍'];
 
+// Awards that count something carry the number: days on a calendar page, days in a row on a
+// flame, perfect quizzes on a rosette. They are written as the emoji and its number ('📅10').
+const FUN = 'font-family="Fredoka, Arial Rounded MT Bold, sans-serif" font-weight="700" text-anchor="middle"';
+for (const n of [10, 30, 100]) ICON_ART[`📅${n}`] = ICON_ART['📅'].replace(/font-size="15"([^>]*)>7</, `font-size="${n > 99 ? 14 : 16}"$1>${n}<`);
+for (const n of [3, 7, 14, 30])
+  ICON_ART[`🔥${n}`] = S(
+    `<path d="M24 46c-10.5 0-17-6.5-17-15.5C7 22 13 18 15 10.5c3.5 3 4.5 6.5 4.5 9C22 14 25 9 24 2c9 5.5 17 15.5 17 27.5C41 39.5 34 46 24 46z" fill="${ORANGE_D}" transform="translate(0 1)"/>` +
+      `<path d="M24 46c-10.5 0-17-6.5-17-15.5C7 22 13 18 15 10.5c3.5 3 4.5 6.5 4.5 9C22 14 25 9 24 2c9 5.5 17 15.5 17 27.5C41 39.5 34 46 24 46z" fill="${ORANGE}"/>` +
+      `<circle cx="24" cy="31.5" r="11.5" fill="#fff3d1"/><text x="24" y="37" ${FUN} font-size="${n > 9 ? 15 : 17}" fill="${INK}">${n}</text>`,
+  );
+for (const n of [5, 10, 25, 50])
+  ICON_ART[`💯${n}`] = S(
+    `<path d="M15 28l-5 17 8-3 5 5 3-16zM33 28l5 17-8-3-5 5-3-16z" fill="${RED_D}"/>` +
+      `<g fill="${YEL_D}">${[0, 30, 60].map((a) => `<rect x="10" y="6" width="28" height="28" rx="5" transform="rotate(${a} 24 20)"/>`).join('')}</g>` +
+      `<circle cx="24" cy="20" r="15" fill="${YEL}"/><circle cx="24" cy="20" r="11.5" fill="#fff"/><text x="24" y="25.5" ${FUN} font-size="${n > 9 ? 14 : 17}" fill="${INK}">${n}</text>`,
+  );
+
 // The Flag Colours challenge: a painter's palette.
 const PALETTE_PATH = 'M24 6C13 6 5 13.5 5 23.5S13 41 22 41c3 0 4.6-1.8 4.6-4 0-2.4-1.6-3.2-1.6-5 0-2 1.6-3.4 4-3.4h5c5.5 0 9-3.4 9-8.4C43 12 35 6 24 6z';
 ICON_ART['🎨'] = S(

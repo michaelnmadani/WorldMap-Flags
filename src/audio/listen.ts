@@ -1,5 +1,5 @@
 // Microphone input for voice answers. Two engines behind one interface:
-//  - the native iPhone app uses Apple's speech recogniser through a Capacitor plugin;
+//  - the iPhone and Android apps use the phone's own speech recogniser through a Capacitor plugin;
 //  - browsers use the Web Speech API where it exists (Safari, Chrome, Edge).
 import { Capacitor } from '@capacitor/core';
 
@@ -32,6 +32,7 @@ class VoiceInput {
   private onState: ((s: ListenState) => void) | null = null;
   private rec: WebRecognition | null = null;
   private restartTimer = 0;
+  private watchTimer = 0;
   private nativeHandles: { remove: () => Promise<void> }[] = [];
   private fails = 0;
   /** goes up on every start/stop, so a slow start that was overtaken gives up */
@@ -65,6 +66,7 @@ class VoiceInput {
     this.gen++;
     this.wanted = false;
     window.clearTimeout(this.restartTimer);
+    window.clearInterval(this.watchTimer);
     if (this.rec) {
       const r = this.rec;
       this.rec = null;
@@ -149,7 +151,7 @@ class VoiceInput {
     return true;
   }
 
-  // ---------------------------------------------------------------- iPhone app
+  // ---------------------------------------------------------------- iPhone and Android apps
   private async native() {
     return (await import('@capacitor-community/speech-recognition')).SpeechRecognition;
   }
@@ -189,11 +191,34 @@ class VoiceInput {
       }
       this.nativeHandles.push(results, status);
       await this.listenNative();
+      if (Capacitor.getPlatform() === 'android') this.watchAndroid(gen);
       return true;
     } catch {
       this.setState('unsupported');
       return false;
     }
+  }
+
+  /**
+   * Android's recogniser gives up after a few seconds of silence and says nothing about it,
+   * so look now and then and start it again.
+   */
+  private watchAndroid(gen: number): void {
+    window.clearInterval(this.watchTimer);
+    let quiet = 0;
+    this.watchTimer = window.setInterval(() => {
+      void this.native()
+        .then((p) => p.isListening())
+        .then(({ listening }) => {
+          if (!this.wanted || gen !== this.gen) return;
+          // Two looks in a row: between two starts it is briefly not listening either.
+          quiet = listening ? 0 : quiet + 1;
+          if (quiet < 2) return;
+          quiet = 0;
+          void this.listenNative();
+        })
+        .catch(() => {});
+    }, 1000);
   }
 
   private async listenNative(): Promise<void> {

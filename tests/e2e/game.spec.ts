@@ -100,7 +100,7 @@ test('explore, passport, stickers and settings open', async ({ page }) => {
   await expect(page.locator('.stamp-tile')).toHaveCount(197);
   await tap(page, '.topbar [aria-label="Back"]');
   await tap(page, '.mini-tile:has-text("Stickers")');
-  await expect(page.locator('.sticker')).toHaveCount(23);
+  await expect(page.locator('.sticker')).toHaveCount(34);
   await tap(page, '.topbar [aria-label="Back"]');
   await tap(page, '[aria-label="Settings"]');
   await expect(page.locator('.settings')).toContainText('Narrator');
@@ -971,4 +971,53 @@ test('each edition links to the other from Settings on the website', async ({ pa
   await expect(page.locator('.edition-link')).toHaveAttribute('href', './');
   await expect(page.locator('.screen-settings')).not.toContainText('Poppy');
   await expect(page.locator('.screen-settings')).not.toContainText('Grown-up');
+});
+
+test('Android: the Back button does what the button on the screen would do', async ({ page }) => {
+  await page.addInitScript(() => Object.assign(window, { __GH_ANDROID__: true, __GH_APP__: true }));
+  const back = async () => {
+    const went = await page.evaluate(() => (window as unknown as { __ghBack: () => boolean }).__ghBack());
+    await page.waitForTimeout(500);
+    return went;
+  };
+  const screen = (name: string) => expect(page.locator('#app')).toHaveAttribute('data-screen', name);
+  await newPlayer(page, 'Ada');
+  expect(await back()).toBe(false); // nowhere to go from here: the app is put away
+
+  // Explore: first the card, then the screen.
+  await tap(page, '.mini-tile:has-text("Explore")');
+  await page.waitForTimeout(1200);
+  await tap(page, '[aria-label="Surprise me"]');
+  await expect(page.locator('.explore-card.show')).toBeVisible();
+  expect(await back()).toBe(true);
+  await expect(page.locator('.explore-card.show')).toHaveCount(0);
+  expect(await back()).toBe(true);
+  await screen('home');
+
+  // A game: it asks, and Back again means stay.
+  await tap(page, 'text=Map Quiz');
+  await tap(page, "text=Let's fly!");
+  await page.waitForSelector('.choice:not([disabled])');
+  expect(await back()).toBe(true);
+  await expect(page.locator('.sheet-backdrop.open')).toContainText('Leave this game?');
+  expect(await back()).toBe(true);
+  await expect(page.locator('.sheet-backdrop')).toHaveCount(0);
+  await screen('game');
+  await back();
+  await tap(page, '.sheet-backdrop.open .btn-danger');
+  await screen('home');
+});
+
+test('Android test app: the pass opens without a payment and says so', async ({ page }) => {
+  await page.addInitScript(() => Object.assign(window, { __GH_ANDROID__: true, __GH_APP__: true, __GH_TEST_BUILD__: true, __GH_EDITION__: 'grownup' }));
+  await page.goto('/');
+  await page.locator('.btn-play').click({ force: true });
+  await page.locator('.name-input').fill('Ada');
+  await tap(page, '.sheet .btn-primary');
+  await tap(page, '.advanced-tile');
+  await tap(page, '.pin-tile.locked');
+  await expect(page.locator('.pass-actions')).toContainText('nothing is charged');
+  await expect(page.locator('.pass-actions')).not.toContainText('Family Sharing');
+  await tap(page, '.pass-actions .btn-primary');
+  await expect(page.locator('.screen-pass')).toContainText('You have the Explorer Pass');
 });

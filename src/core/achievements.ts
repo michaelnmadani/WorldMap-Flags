@@ -1,4 +1,5 @@
 // Stickers (achievements) a player can collect.
+import { HABIT_AWARDS, habitRules, isPerfect } from './habits';
 import type { Player } from './store';
 
 export interface Sticker {
@@ -27,7 +28,7 @@ export const STICKERS: Sticker[] = [
   { id: 'streak5', name: 'Hot Streak', emoji: '🔥', desc: '5 right answers in a row', color: '#ff8a3d' },
   { id: 'streak10', name: 'On Fire', emoji: '☄️', desc: '10 right answers in a row', color: '#ff5a5f' },
   { id: 'streak20', name: 'Unstoppable', emoji: '🚀', desc: '20 right answers in a row', color: '#8b5cf6' },
-  { id: 'perfect', name: 'Perfect Trip', emoji: '💯', desc: 'Get every answer right in a game', color: '#ef476f' },
+  { id: 'perfect', name: 'Perfect Trip', emoji: '💯', desc: 'Get every answer right in a game', color: '#ffd9e2' },
   { id: 'speedy', name: 'Speedy', emoji: '⚡', desc: 'Answer correctly in under 2 seconds', color: '#ffd23f' },
   { id: 'map25', name: 'Map Reader', emoji: '🗺️', desc: '25 map questions right', color: '#06d6a0' },
   { id: 'map150', name: 'Cartographer', emoji: '🧭', desc: '150 map questions right', color: '#118ab2' },
@@ -46,6 +47,8 @@ export const STICKERS: Sticker[] = [
   { id: 'tiny', name: 'Tiny Places', emoji: '🔎', desc: 'Stamp 3 of the world\'s tiniest countries', color: '#43aa8b' },
   { id: 'score2000', name: 'High Flyer', emoji: '🎈', desc: 'Score 2,000 points in one game', color: '#f9844a' },
   { id: 'days3', name: 'Daily Explorer', emoji: '📅', desc: 'Play on 3 different days', color: '#577590' },
+  // more days, days in a row, and perfect quizzes
+  ...HABIT_AWARDS,
 ];
 
 export const TINY = ['VA', 'MC', 'SM', 'LI', 'AD', 'MT', 'NR', 'TV', 'PW', 'KN', 'MV', 'SG', 'BH', 'SC', 'MH', 'LC', 'GD', 'VC', 'AG', 'DM', 'BB', 'TO'];
@@ -62,7 +65,7 @@ export function newStickers(player: Player, game?: GameFacts, only?: string[]): 
     streak5: s.bestStreak >= 5,
     streak10: s.bestStreak >= 10,
     streak20: s.bestStreak >= 20,
-    perfect: !!game && !game.survival && game.total >= 10 && game.correct === game.total,
+    perfect: !!game && isPerfect(game),
     speedy: !!game && game.fastestCorrectMs > 0 && game.fastestCorrectMs < 2000,
     map25: s.mapCorrect >= 25,
     map150: s.mapCorrect >= 150,
@@ -81,6 +84,7 @@ export function newStickers(player: Player, game?: GameFacts, only?: string[]): 
     tiny: stamps.filter((c) => TINY.includes(c)).length >= 3,
     score2000: !!game && game.score >= 2000,
     days3: s.daysPlayed.length >= 3,
+    ...habitRules(s),
   };
   const unlocked: string[] = [];
   for (const st of STICKERS) {

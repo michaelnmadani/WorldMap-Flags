@@ -15,10 +15,16 @@
     "typecheck": "tsc --noEmit",
     "ios:sync": "VITE_EDITION=kids npm run build && VITE_EDITION=kids cap sync ios",
     "ios:sync:atlas": "VITE_EDITION=grownup npm run build && VITE_EDITION=grownup cap sync ios && node scripts/ios-edition.mjs",
-    "ios:open": "cap open ios"
+    "ios:open": "cap open ios",
+    "android:sync": "VITE_EDITION=kids npm run build && VITE_EDITION=kids cap sync android",
+    "android:sync:atlas": "VITE_EDITION=grownup npm run build && VITE_EDITION=grownup cap sync android",
+    "android:sync:footprints": "VITE_EDITION=bible npm run build && VITE_EDITION=bible cap sync android"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "^8.0.0",
+    "@capacitor-community/text-to-speech": "^8.0.2",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.3",
     "@capacitor/core": "^8.6.3",
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/ios": "^8.6.3",

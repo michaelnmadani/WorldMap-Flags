@@ -2,6 +2,7 @@ import { canBuzz } from '../../core/haptics';
 import { hasPass } from '../../core/pass';
 import { showPass } from './pass';
 import { Capacitor } from '@capacitor/core';
+import { isAndroidApp } from '../../core/platform';
 import { canSignIn, unlinkPlayer } from '../../community/api';
 import { ICONS } from '../icons';
 import { entityLines, phrase, type Say } from '../../audio/lines';
@@ -32,7 +33,7 @@ export function settingsScreen(): Screen {
   const set = (patch: Partial<typeof s>) => store.updateSettings(patch);
 
   // ---- narrator
-  const voiceSelect = h('select', { class: 'select', 'aria-label': 'iPhone voice' }) as HTMLSelectElement;
+  const voiceSelect = h('select', { class: 'select', 'aria-label': 'Phone voice' }) as HTMLSelectElement;
   const fillVoices = () => {
     const voices = englishVoices();
     voiceSelect.replaceChildren(
@@ -130,7 +131,7 @@ export function settingsScreen(): Screen {
         slider('Effects volume', s.sfxVolume, (v) => set({ sfxVolume: v })),
         toggle('Music', s.music, (v) => set({ music: v })),
         slider('Music volume', s.musicVolume, (v) => set({ musicVolume: v })),
-        h('p', { class: 'note' }, '🔕 No sound on iPhone? Check the silent switch or Action button on the side of the phone.'),
+        isAndroidApp() ? null : h('p', { class: 'note' }, '🔕 No sound on iPhone? Check the silent switch or Action button on the side of the phone.'),
       ),
       section(
         '🎈 Narrator',
@@ -159,7 +160,7 @@ export function settingsScreen(): Screen {
         toggle('Bigger text', s.bigText, (v) => set({ bigText: v })),
         canBuzz() ? toggle('Vibration', s.haptics, (v) => set({ haptics: v }), 'A little buzz on taps and answers') : null,
       ),
-      // The iPhone app carries every clip inside it, so there is nothing to download.
+      // The apps carry every clip inside it, so there is nothing to download.
       native || bible() ? null : section('📶 Offline', offlineRow),
       bible() ? null : section(
         '⭐ Explorer Pass',

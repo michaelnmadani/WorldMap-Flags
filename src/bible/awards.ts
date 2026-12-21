@@ -1,4 +1,5 @@
 // Footprints in the Scriptures: the awards a player can earn.
+import { HABIT_AWARDS, habitRules, isPerfect } from '../core/habits';
 import type { Player } from '../core/store';
 import { JOURNEYS } from './journeys';
 import { PLACE_BY_ID, testamentsOf } from './places';
@@ -45,6 +46,8 @@ export const AWARDS: Award[] = [
   { id: 'explorer', name: 'Explorer', emoji: '🔎', desc: 'Open 15 places in Explore' },
   { id: 'mix', name: 'All Together', emoji: '🎲', desc: 'Two stars or more in Mixed' },
   { id: 'days3', name: 'Day by Day', emoji: '📅', desc: 'Play on 3 different days' },
+  // more days, days in a row, and perfect quizzes
+  ...HABIT_AWARDS,
 ];
 
 const PAUL = ['paul-1', 'paul-2', 'paul-3', 'rome'];
@@ -79,7 +82,7 @@ export function newAwards(player: Player, game?: BibleGameFacts): string[] {
     first: s.correct > 0,
     streak5: s.bestStreak >= 5 || (game?.bestStreak ?? 0) >= 5,
     streak10: s.bestStreak >= 10 || (game?.bestStreak ?? 0) >= 10,
-    perfect: !!game && !game.survival && game.total >= 10 && game.correct === game.total,
+    perfect: !!game && isPerfect(game),
     places10: n.all >= 10,
     places50: n.all >= 50,
     places120: n.all >= 120,
@@ -97,6 +100,7 @@ export function newAwards(player: Player, game?: BibleGameFacts): string[] {
     explorer: s.explored.length >= 15,
     mix: !!game && game.mode === 'mix' && game.stars >= 2,
     days3: s.daysPlayed.length >= 3,
+    ...habitRules(s),
   };
   const out: string[] = [];
   for (const a of AWARDS) {

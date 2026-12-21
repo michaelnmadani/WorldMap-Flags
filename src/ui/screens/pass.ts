@@ -1,7 +1,8 @@
 // The Explorer Pass: what it opens, and (in the app) Apple's purchase sheet behind the grown-ups gate.
 import { ICONS } from '../icons';
 import { sfx } from '../../audio/sfx';
-import { buyPass, canBuyPass, hasPass, onPassChange, passPrice, PASS_PERKS, PASS_PRICE_FALLBACK, restorePass } from '../../core/pass';
+import { buyPass, canBuyPass, hasPass, onPassChange, passPrice, passStore, PASS_PERKS, PASS_PRICE_FALLBACK, restorePass, testBuild } from '../../core/pass';
+import { isAndroidApp } from '../../core/platform';
 import { app, type Screen } from '../app';
 import { button, iconButton, parentGate, toast } from '../components';
 import { balloons } from '../effects';
@@ -65,7 +66,7 @@ export function passScreen(): Screen {
           buy.disabled = false;
           if (r === 'bought') celebrate();
           else if (r === 'pending') toast('Waiting for a grown-up to say yes. It opens as soon as they do.', 4500);
-          else if (r === 'failed') toast('The App Store did not answer. Please try again in a moment.', 4000);
+          else if (r === 'failed') toast(`${passStore().name} did not answer. Please try again in a moment.`, 4000);
         });
       }, { class: 'btn-primary btn-big', icon: '⭐', sound: 'pop' });
       const restore = button('Restore purchase', () => {
@@ -75,7 +76,7 @@ export function passScreen(): Screen {
           const ok = await restorePass();
           busy = false;
           if (ok) celebrate();
-          else toast('No Explorer Pass found for this Apple Account.', 3500);
+          else toast(`No Explorer Pass found for this ${passStore().account}.`, 3500);
         });
       }, { class: 'btn-ghost btn-small', sound: 'select' });
       actions = h(
@@ -83,7 +84,9 @@ export function passScreen(): Screen {
         { class: 'pass-actions' },
         h('p', { class: 'pass-ask' }, '👨‍👩‍👧 Ask a grown-up to help.'),
         buy,
-        h('p', { class: 'pass-note' }, 'One payment, no subscription. Shared with your family through Family Sharing.'),
+        testBuild() ? h('p', { class: 'pass-note' }, 'This is a test app: the button opens the pass and nothing is charged.') : null,
+        // Google Play does not share purchases made inside an app with a family.
+        h('p', { class: 'pass-note' }, isAndroidApp() ? 'One payment, no subscription.' : 'One payment, no subscription. Shared with your family through Family Sharing.'),
         restore,
       );
     }

@@ -2,7 +2,7 @@
 import { sfx } from '../../audio/sfx';
 import type { Screen } from '../../ui/app';
 import { awardIcon } from '../../ui/art';
-import { toast } from '../../ui/components';
+import { habitRow, toast } from '../../ui/components';
 import { h, onTap } from '../../ui/dom';
 import { AWARDS } from '../awards';
 import { needPlayer, topbar } from './common';
@@ -27,6 +27,6 @@ export function awardsScreen(): Screen {
     });
     grid.appendChild(tile);
   }
-  const el = h('div', null, topbar('⭐ Awards'), h('div', { class: 'scroll stickers' }, h('div', { class: 'sticker-count' }, `${got} of ${AWARDS.length} awards earned`), grid));
+  const el = h('div', null, topbar('⭐ Awards'), h('div', { class: 'scroll stickers' }, habitRow(player.stats), h('div', { class: 'sticker-count' }, `${got} of ${AWARDS.length} awards earned`), grid));
   return { el, captions: 'none' };
 }

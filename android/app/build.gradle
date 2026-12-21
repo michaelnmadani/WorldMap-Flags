@@ -1,0 +1,71 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace = "com.mikemadaniai.globehopper"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.mikemadaniai.globehopper"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // Each build must have a higher number than the one it replaces on a phone (-PbuildNumber=...).
+        versionCode((project.findProperty('buildNumber') ?: '1') as Integer)
+        versionName "1.0"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // Three apps from one project. The web files in src/main/assets are one edition's at a time: build and
+    // sync that edition first (npm run android:sync, android:sync:atlas, android:sync:footprints).
+    flavorDimensions = ['edition']
+    productFlavors {
+        kids { dimension 'edition' }
+        atlas {
+            dimension 'edition'
+            applicationIdSuffix '.atlas'
+        }
+        footprints {
+            dimension 'edition'
+            applicationIdSuffix '.footprints'
+        }
+    }
+    signingConfigs {
+        // For the test apps only. The key is public on purpose (it is the usual Android debug key, kept here so
+        // that a newer test app installs over an older one). An app for Google Play is signed with a private key.
+        debug {
+            storeFile file('test-signing.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+    buildTypes {
+        debug {
+            // Its own ID, so a test app and the real one from Google Play can be on one phone.
+            applicationIdSuffix '.test'
+            versionNameSuffix '-test'
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'

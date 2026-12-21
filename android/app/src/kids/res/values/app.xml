@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Globe Hopper</string>
+    <color name="launch">#1b2a6b</color>
+</resources>

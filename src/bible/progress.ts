@@ -1,5 +1,5 @@
 // Footprints in the Scriptures: a player's progress as they play, and the wrap-up of a game.
-import { today } from '../core/progress';
+import { isPerfect, noteGame } from '../core/habits';
 import { store, type Player } from '../core/store';
 import { newAwards, type BibleGameFacts } from './awards';
 import type { BibleQuiz, BQuestion } from './quiz';
@@ -77,9 +77,7 @@ export function finishBibleGame(player: Player, quiz: BibleQuiz, newPlaces: numb
   s.totalScore += quiz.score;
   s.bestStreak = Math.max(s.bestStreak, quiz.bestStreak);
   if (quiz.survival) s.bestSurvival = Math.max(s.bestSurvival, quiz.correct);
-  const d = today();
-  if (!s.daysPlayed.includes(d)) s.daysPlayed.push(d);
-  if (s.daysPlayed.length > 60) s.daysPlayed = s.daysPlayed.slice(-60);
+  noteGame(s, isPerfect({ survival: quiz.survival, correct: quiz.correct, total: quiz.records.length }));
 
   const facts: BibleGameFacts = {
     mode: cfg.mode,

@@ -88,7 +88,11 @@ version: it gives one free Beat the Clock round a day; the rest comes with the E
 - Several players on one device, each with an animal buddy and a colour. Progress is kept per player.
 - **High scores** for every game type, level and length.
 - 🛂 **Passport**: you collect a stamp for each country you get right.
-- ⭐ **Sticker book**: 23 achievements, such as Hot Streak, Perfect Trip, Globe Trotter, Time Traveler and Tiny Places.
+- ⭐ **Sticker book**: 34 achievements, such as Hot Streak, Perfect Trip, Globe Trotter, Time Traveler and Tiny Places.
+  At the top are your days played, your day streak and your perfect quizzes, and each has awards of its own
+  (in all three editions, see `src/core/habits.ts`): 3, 10, 30 and 100 days played; 3, 7, 14 and 30 days in a row;
+  1, 5, 10, 25 and 50 perfect quizzes. A day counts once a game is finished, and a streak lasts until a whole day
+  is missed. A perfect quiz is every answer right in a quiz of 10 or more (not Survival).
 - Countries a player keeps getting wrong come up more often, so they learn them.
 
 **Sound and voice**
@@ -257,6 +261,53 @@ link in App Store Connect and Google Play; the GitHub Pages copy at
 <https://michaelnmadani.github.io/WorldMap-Flags/privacy.html> keeps working). The app shows the same page inside *Settings → About*, so nobody is sent out of
 the app. Update it whenever what is stored changes (for example when the paywall is added).
 
+## Android apps
+
+The `android/` folder makes three Android apps from the same game: **Globe Hopper**, **Atlas** and **Footprints**.
+Each carries its own edition only and plays with no internet.
+
+**To try them on a phone:** open the newest green run of *Actions → Android test apps* (signed in to GitHub) and,
+under *Artifacts*, download `GlobeHopper.apk`, `Atlas.apk` or `Footprints.apk`. Open the file on the phone and
+allow the browser or file app to install it when Android asks. No Play Store account is needed. A newer file
+installs over the older one and keeps the players and scores. They need Android 7 or later.
+
+These are test apps:
+
+- They are signed with a public test key (`android/app/test-signing.keystore`), so Google Play will not take them,
+  and their IDs end in `.test`, so they can sit beside the real apps later.
+- Nothing can be bought in them: the Explorer Pass button opens the pass at once (`VITE_TEST_BUILD`), so that the
+  Challenges can be tried too.
+
+Every push builds all three (`.github/workflows/android.yml`), then starts each one on an Android emulator and
+plays a little (`scripts/android-smoke.mjs`): a game, the awards, the Back button, going to the background and
+coming back. Screenshots are kept with the run.
+
+**On your own computer** (Android Studio, or the Android SDK with Java 21): build and copy in one edition, then
+make its app.
+
+```bash
+npm run android:sync
+```
+
+```bash
+cd android && ./gradlew assembleKidsDebug
+```
+
+For the others use `android:sync:atlas` with `assembleAtlasDebug`, and `android:sync:footprints` with
+`assembleFootprintsDebug`. The names, IDs and colours are in `android/app/build.gradle` and
+`android/app/src/<app>/res/values/app.xml`; the icons are made by `node scripts/make-android-icons.mjs`.
+
+What Android does differently, and where:
+
+- **Back button** (`src/ui/androidBack.ts`): closes what is open, asks before leaving a game, goes back a screen,
+  and on the home screen puts the app away.
+- **The phone's own voice** (`src/audio/androidSpeech.ts`): an Android app's web view has none, so a plugin speaks.
+- **Voice answers** (`src/audio/listen.ts`): Android's listener stops after a short silence and is started again.
+- Footprints asks for no microphone or payment permission: it uses neither.
+
+**Before Google Play:** a Play Console account, a private signing key, the Explorer Pass set up as a product in
+Google Play (`explorer_pass`, `atlas_explorer_pass`), a build without `VITE_TEST_BUILD`, and a store listing.
+
 ## Website hosting
 
 The website is built to be served from Vercel as the project **mike-madani-ai**
@@ -340,7 +391,8 @@ Things to know before shipping it:
 ## Third edition: Footprints in the Scriptures
 
 A quiz and map of the places and journeys of the Bible, for all ages. It is on the website at `bible.html`
-(it installs on its own from Safari → Share → Add to Home Screen as "Footprints"). It is not an iPhone app yet.
+(it installs on its own from Safari → Share → Add to Home Screen as "Footprints"). It is an Android test app
+too (see "Android apps"), but not an iPhone app yet.
 
 - **What it covers:** 170 places and 27 journeys: Abraham, Jacob, Joseph, the Exodus, Joshua, Ruth, David, Elijah,
   the exile and return, the birth and ministry of Jesus, the early church and Paul's three journeys and his voyage
@@ -349,7 +401,7 @@ A quiz and map of the places and journeys of the Bible, for all ages. It is on t
   (an event, then where it happened), Journey Quiz (name a journey from its route, or its next stop), and Mixed.
   Easy, Medium and Hard; 10, 20, 30 questions or Survival; an optional timer.
 - **Also:** a journeys viewer that follows a route stop by stop, an Explore map, the places collected, scoreboards
-  and 21 awards.
+  and 32 awards.
 - **The writing:** every line is in plain words of our own, with the chapter and verse, so no Bible translation is
   quoted. Every reference is checked against the King James Version by `npx tsx scripts/check-bible.ts <folder of
   KJV text>`. The telling is neutral, the map has no modern borders, and places whose site is not known for sure

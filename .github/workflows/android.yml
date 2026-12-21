@@ -1,0 +1,116 @@
+name: Android test apps
+
+# Builds the three Android apps (Globe Hopper, Atlas and Footprints), each as an .apk file that
+# can be put straight on an Android phone, then starts each one on an emulator and plays a little.
+# To get them: open the run (signed in to GitHub) and download the files under "Artifacts".
+#
+# These are test apps, signed with the public test key in android/app: fine for a phone, not for
+# Google Play. In them the Explorer Pass opens without a payment (VITE_TEST_BUILD).
+
+on:
+  push:
+    branches: [main, claude/friendly-wright-ja7bj1]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'android/**'
+      - 'index.html'
+      - 'atlas.html'
+      - 'bible.html'
+      - 'scripts/android-smoke.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.ts'
+      - 'vite.config.ts'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+    inputs:
+      print_screenshots:
+        description: Also write the emulator screenshots into the log (as base64)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: GlobeHopper
+            edition: kids
+            flavor: kids
+          - app: Atlas
+            edition: grownup
+            flavor: atlas
+          - app: Footprints
+            edition: bible
+            flavor: footprints
+    env:
+      VITE_EDITION: ${{ matrix.edition }}
+      VITE_TEST_BUILD: '1'
+      API: '35'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: Build the app
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon "assemble$(echo '${{ matrix.flavor }}' | sed 's/./\U&/')Debug" -PbuildNumber=${{ github.run_number }}
+          cp "app/build/outputs/apk/${{ matrix.flavor }}/debug/app-${{ matrix.flavor }}-debug.apk" "$GITHUB_WORKSPACE/${{ matrix.app }}.apk"
+      - name: What is in it
+        run: |
+          ls -l ${{ matrix.app }}.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/aapt2" dump badging ${{ matrix.app }}.apk | grep -E "^(package|application-label:|uses-permission|minSdk|sdkVersion|targetSdk)"
+          "$tools/apksigner" verify --print-certs ${{ matrix.app }}.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          path: ${{ matrix.app }}.apk
+          archive: false
+          retention-days: 30
+
+      - name: Start an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          image="system-images;android-$API;google_apis;x86_64"
+          (yes || true) | sdkmanager --install emulator "$image" > /dev/null
+          echo no | avdmanager create avd -n phone -k "$image" --force
+          nohup emulator -avd phone -no-window -no-snapshot -no-boot-anim -no-audio -gpu swiftshader_indirect -skin 540x1170 -memory 4096 -partition-size 6144 > emulator.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb shell wm density 240
+      - name: Install it and play
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node scripts/android-smoke.mjs ${{ matrix.app }}.apk ${{ matrix.edition }} shots
+        env:
+          PRINT_SCREENSHOTS: ${{ inputs.print_screenshots && '1' || '' }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ matrix.app }}-screenshots
+          path: shots
+          if-no-files-found: ignore
+          retention-days: 14

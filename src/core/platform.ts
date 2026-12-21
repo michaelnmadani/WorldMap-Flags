@@ -8,6 +8,11 @@ export function isApp(): boolean {
   return Capacitor.isNativePlatform() || (globalThis as { __GH_APP__?: boolean }).__GH_APP__ === true;
 }
 
+/** True in the Android apps. (The browser tests set `__GH_ANDROID__`, together with `__GH_APP__`.) */
+export function isAndroidApp(): boolean {
+  return Capacitor.getPlatform() === 'android' || (globalThis as { __GH_ANDROID__?: boolean }).__GH_ANDROID__ === true;
+}
+
 /** The signed-in grown-up's account has the Explorer Pass for free (the family's own account, gifts). */
 export function accountUnlocked(): boolean {
   return !!store.data.accountUnlock;

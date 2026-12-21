@@ -1,6 +1,8 @@
 // Reusable UI pieces: buttons, segmented pickers, toggles, sheets, toasts, flags.
 import { sfx } from '../audio/sfx';
 import { grownUp } from '../core/edition';
+import { habitCounts } from '../core/habits';
+import type { PlayerStats } from '../core/store';
 import { LINE_ICONS } from '../edition/grownupIcons';
 import { h, onTap, replay } from './dom';
 
@@ -273,4 +275,25 @@ export function confirmSheet(title: string, message: string, confirmLabel: strin
     ),
   );
   close = sheet(body, { title });
+}
+
+/** Days played, days in a row and perfect quizzes, at the top of the awards. */
+export function habitRow(stats: PlayerStats): HTMLElement {
+  const n = habitCounts(stats);
+  const box = (icon: string, value: number, label: string, note = '') =>
+    h(
+      'div',
+      { class: 'card habit' },
+      h('span', { class: 'habit-icon', 'aria-hidden': 'true' }, icon),
+      h('b', { class: 'habit-count' }, String(value)),
+      h('span', { class: 'habit-label' }, label),
+      note ? h('span', { class: 'habit-note' }, note) : null,
+    );
+  return h(
+    'div',
+    { class: 'habits' },
+    box('📅', n.days, n.days === 1 ? 'day played' : 'days played'),
+    box('🔥', n.streak, 'day streak', n.bestStreak > n.streak ? `Best ${n.bestStreak}` : ''),
+    box(grownUp() ? '🎯' : '💯', n.perfect, n.perfect === 1 ? 'perfect quiz' : 'perfect quizzes'),
+  );
 }

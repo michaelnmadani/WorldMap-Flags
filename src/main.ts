@@ -12,6 +12,8 @@ import '@fontsource/inter/latin-700.css';
 import '@fontsource/source-serif-4/latin-600.css';
 import './styles/grownup.css';
 
+import { Capacitor } from '@capacitor/core';
+import { installAndroidSpeech } from './audio/androidSpeech';
 import { audio, installAudioUnlock } from './audio/engine';
 import { music } from './audio/music';
 import { narrator } from './audio/voice';
@@ -19,6 +21,7 @@ import { atlas, bible, brand, edition, grownUp } from './core/edition';
 import { store } from './core/store';
 import { loadExtraFacts } from './core/facts';
 import { app } from './ui/app';
+import { installAndroidBack } from './ui/androidBack';
 import { mountBackdrop } from './ui/backdrop';
 import { startUpdater } from './ui/updater';
 import { loadWorld } from './ui/world';
@@ -51,6 +54,8 @@ export function applySettings(): void {
 }
 
 function boot(): void {
+  installAndroidSpeech();
+  installAndroidBack();
   document.documentElement.classList.toggle('edition-grownup', grownUp());
   document.documentElement.classList.toggle('edition-bible', bible());
   document.documentElement.dataset.edition = edition();
@@ -106,7 +111,8 @@ function boot(): void {
 
   const start = () => {
     app.go('splash');
-    if ('serviceWorker' in navigator && import.meta.env.PROD) startUpdater();
+    // The apps carry every file inside them. (Android's WebView would run the website's offline copy as well.)
+    if ('serviceWorker' in navigator && import.meta.env.PROD && !Capacitor.isNativePlatform()) startUpdater();
   };
   if (!bible()) return start();
   // Footprints in the Scriptures brings its own screens (and its map and places), fetched only on its page.

@@ -83,3 +83,11 @@ export const LINE_ICONS: Record<string, string> = {
   '⛰': L('<path d="M2.500 19.500L9.500 7l3.500 6 2.500-3.500 6 10zM7.500 10.500l2 1.500 2-1.500"/>'),
   '🌊': L('<path d="M3 9c2 0 2-1.500 4.500-1.500S9.500 9 12 9s2.500-1.500 4.500-1.500S19 9 21 9M3 14c2 0 2-1.500 4.500-1.500S9.500 14 12 14s2.500-1.500 4.500-1.500S19 14 21 14M3 19c2 0 2-1.500 4.500-1.500S9.500 19 12 19s2.500-1.500 4.500-1.500S19 19 21 19"/>'),
 };
+
+// Awards that count something carry the number (see ui/art.ts).
+const count = (n: number, y: number, size: number) =>
+  `<text x="12" y="${y}" text-anchor="middle" font-size="${size}" font-family="system-ui,sans-serif" font-weight="700" fill="currentColor" stroke="none">${n}</text>`;
+for (const n of [10, 30, 100]) LINE_ICONS[`📅${n}`] = L(`<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9h18M8 2.5v4M16 2.5v4"/>${count(n, 18, n > 99 ? 7 : 8)}`);
+for (const n of [3, 7, 14, 30])
+  LINE_ICONS[`🔥${n}`] = L(`<path d="M12 22c5 0 8-3.2 8-7.8 0-5.2-3.900-7.2-5-12.2-2.8 1.600-4.2 4.2-4.100 7.2-1.400-.6-2.5-2-2.600-4C5.600 7.400 4 10.600 4 14.2 4 18.8 7 22 12 22z"/>${count(n, 18.5, n > 9 ? 7.5 : 8.5)}`);
+for (const n of [5, 10, 25, 50]) LINE_ICONS[`💯${n}`] = L(`<circle cx="12" cy="9.5" r="7"/><path d="M8 15.5L6.5 22l5.5-2.8 5.5 2.8-1.5-6.5"/>${count(n, 12.4, n > 9 ? 7.5 : 8.5)}`);

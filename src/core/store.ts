@@ -1,4 +1,5 @@
 // Persistent game state: players, settings and high scores (saved in localStorage).
+import { isPerfect } from './habits';
 import { bible, grownUp } from './edition';
 import { bibleBoardKey, type BiblePrefs, type BibleScore } from '../bible/types';
 
@@ -90,6 +91,8 @@ export interface PlayerStats {
   continentsCorrect: string[];
   daysPlayed: string[];
   bestSurvival: number;
+  /** quizzes of 10 or more with every answer right (see core/habits.ts) */
+  perfectGames?: number;
   /** The Bible edition: right answers by kind of question ('place', 'finder', 'story', 'journey'). */
   kinds?: Record<string, number>;
   /** The Bible edition: journeys followed to the end in the journeys viewer. */
@@ -307,6 +310,16 @@ function pickStorage(): Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> {
   }
 }
 
+/**
+ * Perfect quizzes were not counted at first. For a save from before that, count the ones still on
+ * the scoreboards, and at least one for anyone who has the award for a first perfect quiz.
+ */
+function withPerfectGames(stats: PlayerStats, p: Partial<Player>, save: Partial<SaveData>): PlayerStats {
+  if (stats.perfectGames !== undefined) return stats;
+  const known = [...(save.scores ?? []), ...(save.bibleScores ?? [])].filter((s) => s.playerId === p.id && isPerfect({ survival: s.length === 'survival', correct: s.correct, total: s.total }));
+  return { ...stats, perfectGames: Math.max(known.length, p.stickers?.perfect ? 1 : 0) };
+}
+
 class Store {
   data: SaveData;
   private storage = pickStorage();
@@ -327,7 +340,7 @@ class Store {
         players: (parsed.players ?? []).map((p) => ({
           ...p,
           prefs: { ...defaultPrefs(), ...(p.prefs ?? {}) },
-          stats: { ...emptyStats(), ...(p.stats ?? {}) },
+          stats: withPerfectGames({ ...emptyStats(), ...(p.stats ?? {}) }, p, parsed),
           stickers: p.stickers ?? {},
         })),
         activePlayerId: parsed.activePlayerId ?? null,

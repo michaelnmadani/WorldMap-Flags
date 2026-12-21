@@ -1,12 +1,15 @@
-// The Explorer Pass: a one-time purchase in the iPhone (and later Android) app that opens
-// the Challenges. Bought through Apple's own payment system
-// (StoreKit) on the device: no payment server and no third-party service.
+// The Explorer Pass: a one-time purchase in the iPhone and Android apps that opens
+// the Challenges. Bought through the phone's own store (Apple's StoreKit or Google Play
+// Billing) on the device: no payment server and no third-party service.
+//
+// The Android test apps (VITE_TEST_BUILD, see .github/workflows/android.yml) are not in a store,
+// so there is nothing to buy: there the button opens the pass at once and nothing is charged.
 //
 // Free for everyone: the four everyday games on every level, today's countries and the
 // ones from long ago, every region, Explore, Passport and Stickers, plus one Beat the Clock
 // round a day.
 import { Capacitor } from '@capacitor/core';
-import { isApp, accountUnlocked } from './platform';
+import { isApp, isAndroidApp, accountUnlocked } from './platform';
 import { today } from './progress';
 import { store, type Advanced, type Player } from './store';
 import { ed } from './edition';
@@ -24,6 +27,13 @@ export const PASS_PERKS: { icon: string; title: string; sub: string }[] = [
   { icon: '🎨', title: 'Flag Colours', sub: 'Whose flag has this much of each colour?' },
   { icon: '🏘️', title: 'Neighbours', sub: 'Which country is next door?' },
 ];
+
+/** An app handed out for testing: the pass opens without a payment. (Browser tests set `__GH_TEST_BUILD__`.) */
+export const testBuild = (): boolean => import.meta.env.VITE_TEST_BUILD === '1' || (globalThis as { __GH_TEST_BUILD__?: boolean }).__GH_TEST_BUILD__ === true;
+
+/** The store the pass is bought from on this phone, and what a purchase there belongs to. */
+export const passStore = (): { name: string; account: string } =>
+  isAndroidApp() ? { name: 'Google Play', account: 'Google account' } : { name: 'The App Store', account: 'Apple Account' };
 
 type Listener = () => void;
 const listeners = new Set<Listener>();
@@ -71,7 +81,7 @@ export function useFreeClock(player: Player): void {
 type Purchases = typeof import('@capgo/native-purchases');
 let plugin: Promise<Purchases> | null = null;
 const native = (): Promise<Purchases> | null => {
-  if (!Capacitor.isNativePlatform()) return null;
+  if (!Capacitor.isNativePlatform() || testBuild()) return null;
   plugin ??= import('@capgo/native-purchases');
   return plugin;
 };
@@ -123,8 +133,12 @@ export async function startPass(): Promise<void> {
 
 export type BuyResult = 'bought' | 'pending' | 'cancelled' | 'failed';
 
-/** Shows Apple's own purchase sheet. */
+/** Shows the store's own purchase sheet. */
 export async function buyPass(): Promise<BuyResult> {
+  if (testBuild()) {
+    setOwned(true);
+    return 'bought';
+  }
   const mod = native();
   if (!mod) return 'failed';
   try {

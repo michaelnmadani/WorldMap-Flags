@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from 'vite';
 import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 function walk(dir: string): string[] {
@@ -27,7 +27,7 @@ function serviceWorker(): Plugin {
       outDir = config.build.outDir;
     },
     closeBundle() {
-      // An app built as one edition (VITE_EDITION, the iPhone apps) carries only what that edition
+      // An app built as one edition (VITE_EDITION, the iPhone and Android apps) carries only what that edition
       // uses: its own voice, and the Bible edition's map only in the Bible app (which has no
       // recorded voice and no flags). The website is every edition, so it keeps everything.
       const unused: Record<string, string[]> = {
@@ -36,6 +36,13 @@ function serviceWorker(): Plugin {
         bible: ['voice', 'voice-atlas', 'flags', 'data/world.json', 'data/historical.json', 'data/meta.json'],
       };
       for (const path of unused[process.env.VITE_EDITION ?? ''] ?? []) rmSync(join(outDir, path), { recursive: true, force: true });
+      if (process.env.VITE_EDITION) {
+        // An app opens index.html: make that the edition's own page, so its title and first colours are right too.
+        const page = { grownup: 'atlas.html', bible: 'bible.html' }[process.env.VITE_EDITION];
+        if (page && existsSync(join(outDir, page))) renameSync(join(outDir, page), join(outDir, 'index.html'));
+        // Only the website needs these: the other editions' pages, Home Screen launch pictures and previews.
+        for (const path of ['atlas.html', 'bible.html', 'launch', 'atlas-preview.jpg', 'bible-preview.jpg']) rmSync(join(outDir, path), { recursive: true, force: true });
+      }
       const files = walk(outDir)
         .map((f) => relative(outDir, f).split('\\').join('/'))
         // Launch pictures are fetched by iOS once, when a page is added to the Home Screen: not part of the app.

@@ -2117,6 +2117,36 @@ img {
 }
 
 /* ---------------------------------------------------------------- stickers */
+.habits {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 2px 0 14px;
+}
+.habit {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding: 10px 4px;
+  text-align: center;
+  line-height: 1.15;
+}
+.habit-icon {
+  font-size: var(--fs-xl);
+}
+.habit-count {
+  font-family: var(--font-fun);
+  font-size: var(--fs-2xl);
+}
+.habit-label {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.habit-note {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  opacity: 0.75;
+}
 .sticker-count {
   text-align: center;
   font-family: var(--font-fun);

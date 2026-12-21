@@ -1,13 +1,11 @@
 // Updates a player's stats as they play, and wraps up a finished game.
 import { newStickers, type GameFacts } from './achievements';
+import { isPerfect, noteGame, today } from './habits';
 import type { Entity } from './entities';
 import type { QKind, QuizEngine } from './quiz';
 import { boardScores, spins, store, type Player, type ScoreEntry } from './store';
 
-export function today(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
+export { today };
 
 /** Returns true when this answer earned a brand-new passport stamp. */
 export function recordAnswer(player: Player, answer: Entity, kind: QKind, correct: boolean): boolean {
@@ -59,9 +57,7 @@ export function finishGame(player: Player, engine: QuizEngine, newStampCount: nu
   s.totalScore += engine.score;
   s.bestStreak = Math.max(s.bestStreak, engine.bestStreak);
   if (engine.survival) s.bestSurvival = Math.max(s.bestSurvival, engine.correct);
-  const d = today();
-  if (!s.daysPlayed.includes(d)) s.daysPlayed.push(d);
-  if (s.daysPlayed.length > 60) s.daysPlayed = s.daysPlayed.slice(-60);
+  noteGame(s, isPerfect({ survival: engine.survival, correct: engine.correct, total: engine.records.length }));
 
   const correctTimes = engine.records.filter((r) => r.correct).map((r) => r.timeMs);
   const facts: GameFacts = {

@@ -1,17 +1,26 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
-// Wraps the web game (the dist folder) in a native iPhone app.
-// See README "iPhone app" for how to build it in Xcode.
+// Wraps the web game (the dist folder) in native iPhone and Android apps.
+// See README "iPhone app" and "Android apps" for how to build them.
 //
-// VITE_EDITION=grownup builds the grown-up edition's app instead (see README "Two editions"
-// and scripts/ios-edition.mjs, which gives the Xcode project the same name and bundle ID).
-const grownup = process.env.VITE_EDITION === 'grownup';
-const background = grownup ? '#06113c' : '#1b2a6b';
+// VITE_EDITION chooses which edition's app to build: the kids' (the default), grownup (Atlas) or
+// bible (Footprints, Android only so far). The names and IDs here match scripts/ios-edition.mjs
+// on iPhone and the flavours in android/app/build.gradle on Android.
+const APPS = {
+  kids: { appId: 'com.mikemadaniai.globehopper', appName: 'Globe Hopper', background: '#1b2a6b' },
+  grownup: { appId: 'com.mikemadaniai.globehopper.atlas', appName: 'Atlas', background: '#06113c' },
+  bible: { appId: 'com.mikemadaniai.globehopper.footprints', appName: 'Footprints', background: '#1a120b' },
+};
+const edition = process.env.VITE_EDITION === 'grownup' || process.env.VITE_EDITION === 'bible' ? process.env.VITE_EDITION : 'kids';
+const { appId, appName, background } = APPS[edition];
+
+// Footprints listens to nothing and sells nothing, so it has no microphone or billing permission.
+const microphoneAndShop = ['@capacitor-community/speech-recognition', '@capgo/native-purchases'];
 
 const config: CapacitorConfig = {
   // The bundle ID is permanent once the app is on the App Store: change it here first if you want another.
-  appId: grownup ? 'com.mikemadaniai.globehopper.atlas' : 'com.mikemadaniai.globehopper',
-  appName: grownup ? 'Atlas' : 'Globe Hopper',
+  appId,
+  appName,
   webDir: 'dist',
   backgroundColor: background,
   ios: {
@@ -20,6 +29,16 @@ const config: CapacitorConfig = {
     // Children should stay inside the game: no rubber-band scrolling, no link previews.
     scrollEnabled: false,
     allowsLinkPreview: false,
+    includePlugins: ['@capacitor-community/speech-recognition', '@capacitor/haptics', '@capgo/native-purchases'],
+  },
+  android: {
+    backgroundColor: background,
+    // The Back button and a spoken voice need a plugin on Android (iPhone web views have a voice of their own).
+    includePlugins: ['@capacitor/app', '@capacitor/haptics', '@capacitor-community/text-to-speech', ...(edition === 'bible' ? [] : microphoneAndShop)],
+  },
+  plugins: {
+    // White clock and battery at the top of the screen: every edition has a strong colour there.
+    SystemBars: { style: 'DARK' },
   },
 };
 

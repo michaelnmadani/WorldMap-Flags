@@ -108,6 +108,11 @@ class AudioEngine {
     return this.ready;
   }
 
+  /** Silence everything while the app is in the background (resumeIfNeeded starts it again). */
+  sleep(): void {
+    if (this.ctx?.state === 'running') void this.ctx.suspend().catch(() => {});
+  }
+
   /** Keep the context alive when the app comes back from the background. */
   resumeIfNeeded(): void {
     if (this.ctx && this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
@@ -130,5 +135,7 @@ export function installAudioUnlock(onFirst?: () => void): void {
   }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') audio.resumeIfNeeded();
+    // iPhones silence an app that is put away; Android lets the music play on, so stop it here.
+    else if (/Android/i.test(navigator.userAgent)) audio.sleep();
   });
 }

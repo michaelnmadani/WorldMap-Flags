@@ -5,7 +5,7 @@ import { sfx } from '../../audio/sfx';
 import { STICKERS } from '../../core/achievements';
 import { store } from '../../core/store';
 import { app, type Screen } from '../app';
-import { iconButton, toast } from '../components';
+import { habitRow, iconButton, toast } from '../components';
 import { h, onTap } from '../dom';
 import { awardIcon } from '../art';
 
@@ -47,6 +47,7 @@ export function stickersScreen(): Screen {
     h(
       'div',
       { class: 'scroll stickers' },
+      habitRow(player.stats),
       h('div', { class: 'sticker-count' }, `${got} of ${STICKERS.length} stickers collected`),
       grid,
     ),
