@@ -109,7 +109,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const globeSlot = h('div', { class: 'globe-slot' });
   const flagImgEl = flagImg('', 'Mystery flag', 'flag-big');
   const flagCard = h('div', { class: 'flag-card' }, flagImgEl, h('div', { class: 'flag-shine' }));
-  const flagStage = h('div', { class: 'flag-stage hidden' }, flagCard);
+  const flagStage = h('div', { class: 'flag-stage hidden' }, h('div', { class: 'flag-hoist' }, flagCard));
   const finderName = h('div', { class: 'finder-name' });
   const finderAka = h('div', { class: 'finder-aka' });
   const finderStage = h('div', { class: 'finder-stage hidden' }, h('div', { class: 'finder-label' }, 'Find the flag of'), finderName, finderAka);
@@ -381,8 +381,10 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   };
 
   // ---------------------------------------------------------------- question flow
-  const showStage = (kind: 'map' | 'flag' | 'finder' | 'colours') => {
-    globeSlot.classList.toggle('hidden', kind !== 'map');
+  /** `onGlobe`: a Flag Finder question whose country is shown on the globe, under its name. */
+  const showStage = (kind: 'map' | 'flag' | 'finder' | 'colours', onGlobe = false) => {
+    globeSlot.classList.toggle('hidden', kind !== 'map' && !onGlobe);
+    finderStage.classList.toggle('on-globe', onGlobe);
     flagStage.classList.toggle('hidden', kind !== 'flag');
     finderStage.classList.toggle('hidden', kind !== 'finder');
     coloursStage.classList.toggle('hidden', kind !== 'colours');
@@ -548,10 +550,19 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       replay(flagCard, 'flip-in');
       await wait(clock ? 150 : 450);
     } else {
-      showStage('finder');
+      const { shape, meta } = world ? shapeOf(world, q.answer) : { shape: null, meta: null };
+      const onGlobe = !!(globe && meta);
+      showStage('finder', onGlobe);
       finderName.textContent = q.answer.name;
       finderAka.textContent = q.answer.historical ? q.answer.years ?? '' : q.answer.aka ?? '';
       replay(finderStage, 'pop-in');
+      if (globe && meta) {
+        // The question gives the country's name, so the globe can show where it is meanwhile.
+        globe.setPin(null);
+        globe.setHighlight(shape, meta, { color: '#ff3b6b' });
+        globeSlot.dataset.roll = '0';
+        void globe.flyTo(meta.p, Globe.zoomFor(meta.r, 'wide'), clock ? 450 : 1100, 0);
+      }
       await wait(300);
     }
     if (destroyed || current !== q || runOver) return;

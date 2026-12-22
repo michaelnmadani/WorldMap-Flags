@@ -4091,3 +4091,280 @@ html.reduce-motion *::after {
   color: var(--blue);
   font-weight: 800;
 }
+
+
+/* ================================================================ pictures: the landscape, the game tiles, stickers */
+/* Hills, sea and mountains along the bottom of the sky, drawn by scripts/make-land.py. Screens full of
+   rows and cards see them through a haze, so the words on top stay easy to read. */
+html:not(.edition-grownup) #app {
+  --haze: rgba(196, 234, 255, 0.66);
+  background:
+    linear-gradient(var(--haze), var(--haze)),
+    url('../assets/land-kids.svg') center bottom / max(100vw, 105vh) auto no-repeat,
+    linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 45%, var(--sky-3) 100%);
+}
+html:not(.edition-grownup) #app:is([data-screen='splash'], [data-screen='home'], [data-screen='players'], [data-screen='results']) {
+  --haze: transparent;
+}
+.cloud {
+  width: 150px;
+  height: 75px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='.35' stop-color='%23fff'/%3E%3Cstop offset='1' stop-color='%23dcefff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M38 92C18 92 6 80 6 66s11-25 25-25c2-15 15-26 31-26 5-9 16-14 28-14 18 0 32 12 35 29 4-2 8-3 13-3 15 0 27 10 29 24 15 0 27 9 27 21 0 11-10 20-24 20z' fill='url(%23g)'/%3E%3C/svg%3E") center / contain no-repeat;
+  border-radius: 0;
+  filter: none;
+  opacity: 0.92;
+}
+.cloud::before,
+.cloud::after {
+  display: none;
+}
+
+/* The four games: a picture above the words. */
+.mode-art {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-height: 0;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  margin: -6px -6px 2px;
+  transition: transform 0.25s var(--spring);
+}
+.mode-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mode-art.no-picture {
+  font-size: var(--fs-3xl);
+}
+.mode-tile.pressed .mode-art {
+  transform: scale(1.05);
+}
+.mode-tile :is(.mode-title, .mode-sub) {
+  position: relative;
+  z-index: 1;
+}
+.mode-tile .mode-best {
+  z-index: 2;
+}
+.mode-tile:has(.mode-art)::after {
+  top: -14%;
+  right: -10%;
+  width: 120%;
+  height: 90%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0));
+}
+@media (max-height: 620px) {
+  .mode-art {
+    margin: -2px -6px 0;
+  }
+}
+
+/* Volume sliders: a filled track on a pale one, whatever the browser's own would look like. */
+.slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: none;
+  --track: #d5def3;
+  --fill: var(--pink);
+}
+.slider::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--fill) var(--at, 50%), var(--track) var(--at, 50%));
+}
+.slider::-moz-range-track {
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, var(--fill) var(--at, 50%), var(--track) var(--at, 50%));
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: #fff;
+  border: 5px solid var(--fill);
+  box-shadow: 0 2px 6px rgba(27, 42, 107, 0.35);
+}
+.slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 5px solid var(--fill);
+  box-shadow: 0 2px 6px rgba(27, 42, 107, 0.35);
+}
+
+/* Stickers are die-cut: a white scalloped edge round the colour. One not earned yet shows as a grey shape. */
+.sticker-emoji {
+  position: relative;
+  isolation: isolate;
+  width: 74px;
+  height: 74px;
+  border: none;
+}
+.sticker.earned .sticker-emoji {
+  border: none;
+  box-shadow: none;
+  background: none;
+  filter: drop-shadow(0 3px 3px rgba(27, 42, 107, 0.35));
+}
+html:not(.edition-grownup) .sticker .sticker-emoji::before,
+html:not(.edition-grownup) .sticker .sticker-emoji::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+}
+html:not(.edition-grownup) .sticker .sticker-emoji::before {
+  inset: 0;
+  background: #fff;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M94.0 50.0A10.0 10.0 0 0 1 89.6 69.1A10.0 10.0 0 0 1 77.4 84.4A10.0 10.0 0 0 1 59.8 92.9A10.0 10.0 0 0 1 40.2 92.9A10.0 10.0 0 0 1 22.6 84.4A10.0 10.0 0 0 1 10.4 69.1A10.0 10.0 0 0 1 6.0 50.0A10.0 10.0 0 0 1 10.4 30.9A10.0 10.0 0 0 1 22.6 15.6A10.0 10.0 0 0 1 40.2 7.1A10.0 10.0 0 0 1 59.8 7.1A10.0 10.0 0 0 1 77.4 15.6A10.0 10.0 0 0 1 89.6 30.9A10.0 10.0 0 0 1 94.0 50.0Z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M94.0 50.0A10.0 10.0 0 0 1 89.6 69.1A10.0 10.0 0 0 1 77.4 84.4A10.0 10.0 0 0 1 59.8 92.9A10.0 10.0 0 0 1 40.2 92.9A10.0 10.0 0 0 1 22.6 84.4A10.0 10.0 0 0 1 10.4 69.1A10.0 10.0 0 0 1 6.0 50.0A10.0 10.0 0 0 1 10.4 30.9A10.0 10.0 0 0 1 22.6 15.6A10.0 10.0 0 0 1 40.2 7.1A10.0 10.0 0 0 1 59.8 7.1A10.0 10.0 0 0 1 77.4 15.6A10.0 10.0 0 0 1 89.6 30.9A10.0 10.0 0 0 1 94.0 50.0Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html:not(.edition-grownup) .sticker .sticker-emoji::after {
+  inset: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 24%, color-mix(in srgb, var(--st) 45%, #fff), var(--st) 72%);
+}
+html:not(.edition-grownup) .sticker.earned {
+  background: rgba(255, 255, 255, 0.92);
+}
+html:not(.edition-grownup) .sticker.locked .sticker-emoji {
+  background: none;
+  filter: grayscale(1) opacity(0.45);
+}
+
+/* The flag question. In the kids' edition the flag flies from the top of a pole. */
+.flag-hoist {
+  position: relative;
+  width: min(88%, 420px, calc((100% - 10px) * 1.333));
+}
+.flag-hoist .flag-card {
+  width: 100%;
+}
+html:not(.edition-grownup) .flag-stage {
+  clip-path: inset(-24px -24px 0 -24px);
+}
+html:not(.edition-grownup) .flag-hoist {
+  left: 6px;
+}
+html:not(.edition-grownup) .flag-hoist::before {
+  content: '';
+  position: absolute;
+  left: -13px;
+  top: -24px;
+  width: 12px;
+  height: 100vh;
+  background:
+    radial-gradient(circle at 6px 7px, #fff2b8 0 2px, #ffc23c 4px, #e89a12 6px, transparent 6.5px) center top / 12px 14px no-repeat,
+    linear-gradient(90deg, #fff, #dfe7fb 45%, #9fb0dc) 0 13px / 100% 100% no-repeat;
+  filter: drop-shadow(0 4px 6px rgba(27, 42, 107, 0.3));
+}
+html:not(.edition-grownup) .flag-card {
+  border-radius: 3px 10px 10px 3px;
+  box-shadow: 0 0 0 3px #fff, 0 12px 26px rgba(27, 42, 107, 0.35);
+}
+
+/* Flag Finder with the country on the globe: its name on a plate across the top. */
+.finder-stage.on-globe {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 100%;
+  padding: 8px 22px 10px;
+}
+.finder-stage.on-globe .finder-label {
+  display: none;
+}
+.finder-stage.on-globe .finder-name {
+  font-size: clamp(1.4rem, 6.4vw, 2.1rem);
+}
+.finder-stage.on-globe .finder-aka {
+  font-size: var(--fs-sm);
+}
+
+/* The answer card: the cross in white on red, and the last line of the fact clear of the button. */
+.fb-mark {
+  color: #fff;
+}
+.fb-mark svg :is(path, line) {
+  stroke: #fff;
+}
+.fb-fact {
+  margin-bottom: 4px;
+}
+
+/* How many of each help are left: a badge on the corner. */
+.lifeline {
+  overflow: visible;
+}
+.lifeline::after {
+  top: -7px;
+  right: -5px;
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.75rem;
+  opacity: 1;
+}
+
+/* On the home screen Poppy says her words where the greeting is, right beside her. */
+#app[data-screen='home'][data-captions='top'] .caption {
+  top: calc(var(--safe-top) + 92px);
+  left: calc(var(--safe-left) + 112px);
+  justify-content: flex-start;
+}
+html:not(.edition-grownup) #app[data-screen='home']:has(.caption.show) .home-hello {
+  opacity: 0;
+}
+.home-hello {
+  transition: opacity 0.2s;
+}
+/* Explore keeps its buttons down the right-hand side: the words stay clear of them. */
+#app[data-screen='explore'][data-captions='top'] .caption {
+  right: calc(var(--safe-right) + 76px);
+  justify-content: flex-start;
+}
+/* On tall phones the game tiles use the room there is. */
+.mode-grid {
+  max-height: 560px;
+}
+/* The Next button hides what scrolls under it, without fading the last line of a fact above it. */
+.feedback .btn-next {
+  box-shadow: 0 5px 0 #c2245a, 0 14px 0 8px #fff;
+}
+.feedback {
+  gap: 10px;
+}
+.results > .btn-ghost {
+  margin-top: 8px;
+}
+/* Small phones: shorter words on the game tiles, so the pictures keep their room. */
+@media (max-width: 374px) {
+  .mode-tile .mode-title {
+    font-size: 1.08rem;
+  }
+  html:not(.edition-grownup) .mode-tile {
+    padding: 10px 12px;
+    background: linear-gradient(200deg, color-mix(in srgb, var(--tile) 82%, #fff) 0%, color-mix(in srgb, var(--tile) 82%, #000) 50%, color-mix(in srgb, var(--tile) 66%, #000) 100%);
+  }
+}
+@media (max-width: 374px) and (max-height: 700px) {
+  html:not(.edition-grownup) .mode-tile .mode-sub {
+    display: none;
+  }
+}

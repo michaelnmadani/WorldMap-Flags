@@ -1,5 +1,6 @@
 // Footprints in the Scriptures: the awards.
 import { sfx } from '../../audio/sfx';
+import { medalOf } from '../../core/achievements';
 import type { Screen } from '../../ui/app';
 import { awardIcon } from '../../ui/art';
 import { habitRow, toast } from '../../ui/components';
@@ -16,8 +17,8 @@ export function awardsScreen(): Screen {
     const when = player.stickers[a.id];
     const tile = h(
       'button',
-      { class: `sticker ${when ? 'earned' : 'locked'}`, type: 'button' },
-      h('span', { class: 'sticker-emoji', 'aria-hidden': 'true' }, when ? awardIcon(a.emoji) : '🔒'),
+      { class: `sticker ${when ? 'earned' : 'locked'} medal-${medalOf(a.id)}`, type: 'button' },
+      h('span', { class: 'sticker-emoji', 'aria-hidden': 'true' }, awardIcon(a.emoji)),
       h('span', { class: 'sticker-name' }, a.name),
       h('span', { class: 'sticker-desc' }, a.desc),
     );

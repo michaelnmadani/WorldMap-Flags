@@ -6,6 +6,7 @@ import { app, type Screen } from '../../ui/app';
 import { avatarBadge, iconButton } from '../../ui/components';
 import { formatNumber, h, onTap } from '../../ui/dom';
 import { ICONS } from '../../ui/icons';
+import { picture } from '../../ui/picture';
 import { AWARDS } from '../awards';
 import { journeysFor } from '../journeys';
 import { PLACES, TESTAMENT_NAME } from '../places';
@@ -39,6 +40,7 @@ export function homeScreen(): Screen {
   const journeysTile = h(
     'button',
     { class: 'home-link journeys-tile', type: 'button' },
+    picture('journeys', 'mode-art'),
     h('span', { class: 'mini-icon', 'aria-hidden': 'true' }, '🚶'),
     h('span', { class: 'home-link-text' }, h('b', null, 'Journeys'), journeysSub),
     h('span', { class: 'tile-chevron', 'aria-hidden': 'true' }, '›'),
@@ -54,7 +56,7 @@ export function homeScreen(): Screen {
     const t = h(
       'button',
       { class: `mode-tile ${m.mode === 'mix' ? 'mode-wide' : ''}`, type: 'button' },
-      h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, m.icon),
+      picture(m.mode, 'mode-art', m.icon),
       h('span', { class: 'mode-title' }, m.title),
       h('span', { class: 'mode-sub' }, m.sub),
       best > 0 ? h('span', { class: 'mode-best' }, `Best ${formatNumber(best)}`) : null,

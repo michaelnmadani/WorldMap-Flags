@@ -139,7 +139,7 @@ html.reduce-motion .twinkle {
   transition: background-color 0.5s ease;
 }
 #app[data-screen='splash'] .space-scrim {
-  background: linear-gradient(180deg, rgba(4, 11, 44, 0.78) 0%, rgba(4, 11, 44, 0.15) 34%, rgba(4, 11, 44, 0) 50%, rgba(4, 11, 44, 0.2) 70%, rgba(4, 11, 44, 0.8) 100%);
+  background: linear-gradient(180deg, rgba(4, 11, 44, 0.8) 0%, rgba(4, 11, 44, 0.66) 27%, rgba(4, 11, 44, 0) 48%, rgba(4, 11, 44, 0.2) 70%, rgba(4, 11, 44, 0.8) 100%);
 }
 #app:is([data-screen='home'], [data-screen='players']) .space-scrim {
   background: rgba(4, 11, 44, 0.36);
@@ -460,7 +460,8 @@ html.edition-grownup .seg-btn.on .seg-label {
   font-weight: 600;
 }
 html.edition-grownup .seg-btn.on .seg-sub {
-  color: #dbe7ff;
+  color: #fff;
+  opacity: 1;
 }
 /* Text-only choices: the little pictures on Easy, Medium and Hard are for the kids' edition. */
 html.edition-grownup .seg-btn .seg-icon {
@@ -772,4 +773,134 @@ html.edition-grownup #rotate {
 html.edition-grownup .edition-link {
   color: var(--accent);
   font-weight: 600;
+}
+
+/* ================================================================ pictures */
+/* The game tiles: a picture from edge to edge, darker where the words are. */
+html.edition-grownup .mode-tile:has(.mode-art) {
+  background: var(--card-solid);
+  isolation: isolate;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+html.edition-grownup .mode-tile .mode-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  margin: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+html.edition-grownup .mode-tile .mode-art img {
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+html.edition-grownup .mode-tile .mode-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  --shade: 5, 12, 40;
+  background: linear-gradient(180deg, rgba(var(--shade), 0.05) 0%, rgba(var(--shade), 0.22) 38%, rgba(var(--shade), 0.86) 72%, rgba(var(--shade), 0.95) 100%);
+}
+html.edition-grownup .mode-tile .mode-art.no-picture::after {
+  display: none;
+}
+html.edition-grownup .mode-tile:has(.mode-art) :is(.mode-title, .mode-sub) {
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 4, 20, 0.7);
+}
+html.edition-grownup .mode-tile.pressed:has(.mode-art) {
+  background: var(--card-solid);
+  border-color: var(--accent);
+  transform: scale(0.98);
+}
+html.edition-grownup .mode-tile.pressed .mode-art {
+  transform: none;
+}
+html.edition-grownup .mode-best {
+  background: rgba(6, 14, 44, 0.82);
+  color: #fff;
+}
+
+html.edition-grownup .slider {
+  --track: rgba(190, 212, 255, 0.24);
+  --fill: var(--accent);
+}
+html.edition-grownup .mini-globe {
+  border-radius: 50%;
+  overflow: hidden;
+  border: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.7), 0 6px 18px rgba(0, 4, 20, 0.55);
+}
+html.edition-grownup .lifeline::after {
+  background: var(--accent-fill);
+}
+
+/* The answer card floats clear of the edges, and its title starts where everything else does. */
+html.edition-grownup .feedback {
+  border-radius: var(--r-lg);
+}
+html.edition-grownup .fb-poppy {
+  display: none;
+}
+html.edition-grownup .feedback .btn-next {
+  margin-top: 6px;
+  box-shadow: none;
+}
+/* Rows of choices are dark enough to read over snow and desert passing behind. */
+html.edition-grownup .seg {
+  background: rgba(16, 28, 74, 0.72);
+}
+html.edition-grownup .row.column .seg {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* Stars are filled in: gold when won, faint when not. */
+html.edition-grownup :is(.big-star, .stars .star) svg path {
+  fill: currentColor;
+}
+html.edition-grownup .big-star.on {
+  filter: drop-shadow(0 0 14px rgba(242, 184, 75, 0.45));
+}
+
+/* Awards are medals: bronze, silver or gold, by how hard they are to earn. */
+html.edition-grownup .sticker-emoji {
+  width: 66px;
+  height: 66px;
+  margin-bottom: 4px;
+}
+html.edition-grownup .sticker.locked .sticker-emoji {
+  opacity: 0.75;
+}
+html.edition-grownup .sticker {
+  --m1: #f6cda4;
+  --m2: #c07a41;
+  --m3: #7a4419;
+  --m-ink: #3b1c05;
+}
+html.edition-grownup .sticker.medal-silver {
+  --m1: #ffffff;
+  --m2: #b9c4d6;
+  --m3: #6d7a92;
+  --m-ink: #1d2740;
+}
+html.edition-grownup .sticker.medal-gold {
+  --m1: #fff0b8;
+  --m2: #e9b23c;
+  --m3: #95640c;
+  --m-ink: #412800;
+}
+html.edition-grownup .sticker.earned .sticker-emoji {
+  color: var(--m-ink);
+  border: none;
+  background: conic-gradient(from 30deg, var(--m3), var(--m1), var(--m3), var(--m2), var(--m1), var(--m3), var(--m2), var(--m3));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+html.edition-grownup .sticker.earned .sticker-emoji::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 24%, var(--m1) 0%, var(--m2) 62%, var(--m3) 105%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+  z-index: -1;
 }

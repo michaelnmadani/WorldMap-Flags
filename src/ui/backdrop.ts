@@ -3,10 +3,11 @@
 // they slide over it. While a game or Explore shows its own globe, the Earth steps aside and
 // stops drawing; the stars stay.
 //
-// The Earth is a flat map painted once, then wrapped round a ball by the graphics chip (WebGL),
-// which also lights it: a day side, a night side and a thin blue atmosphere. Turning it costs
-// almost nothing, so it can fill the screen on a phone. Where WebGL is missing, a still picture
-// of the Earth is drawn instead.
+// The Earth is NASA's satellite picture (public/earth, made by scripts/make-earth.py) wrapped round
+// a ball by the graphics chip (WebGL), which also lights it: a day side with the sun glinting on the
+// sea, a night side with the lights of the cities, and a thin blue atmosphere. Turning it costs
+// almost nothing, so it can fill the screen on a phone. If the pictures cannot be fetched, a map
+// painted here takes their place; where WebGL is missing, a still picture of the Earth is drawn.
 import { geoEquirectangular, geoGraticule10, geoOrthographic, geoPath, type GeoProjection } from 'd3-geo';
 import { store } from '../core/store';
 import { app, type ScreenName } from './app';
@@ -161,6 +162,7 @@ uniform float uRadius;
 uniform float uLon;
 uniform float uTilt;
 uniform sampler2D uMap;
+uniform sampler2D uLights;
 const vec3 SUN = vec3(-0.52, 0.46, 0.72);
 const vec3 AIR = vec3(0.42, 0.67, 1.0);
 void main() {
@@ -185,8 +187,14 @@ void main() {
     vec3 ground = texture2D(uMap, uv).rgb;
     // Day fades into night across a soft line; the night side keeps a little light so the land still shows.
     float sun = dot(n, normalize(SUN));
-    float light = 0.2 + 0.92 * smoothstep(-0.3, 0.75, sun);
-    color = ground * light;
+    float day = smoothstep(-0.22, 0.7, sun);
+    color = ground * (0.12 + 1.06 * day);
+    // The sun glints on the sea (which is bluer than it is red), never on the land or the ice.
+    float sea = smoothstep(0.06, 0.2, ground.b - ground.r);
+    vec3 half_ = normalize(normalize(SUN) + vec3(0.0, 0.0, 1.0));
+    color += vec3(0.75, 0.88, 1.0) * sea * 0.34 * pow(max(dot(n, half_), 0.0), 26.0);
+    // City lights come up as the daylight goes.
+    color += texture2D(uLights, uv).rgb * (1.0 - smoothstep(-0.12, 0.3, sun)) * 0.95;
     // Looking through more air near the edge: the limb turns blue.
     float rim = pow(1.0 - z, 3.2);
     color = mix(color, AIR, rim * (0.25 + 0.5 * smoothstep(-0.4, 0.6, sun)));
@@ -195,6 +203,36 @@ void main() {
   vec3 lit = color * onBall + AIR * halo * (1.0 - onBall);
   gl_FragColor = vec4(lit, alpha);
 }`;
+
+/** The satellite pictures: the day side, and the city lights of the night side. */
+interface Photos {
+  day: HTMLImageElement;
+  lights: HTMLImageElement;
+}
+
+async function loadPhotos(): Promise<Photos | null> {
+  const get = async (name: string) => {
+    const img = new Image();
+    img.src = `${import.meta.env.BASE_URL}earth/${name}`;
+    await img.decode();
+    return img;
+  };
+  try {
+    const [day, lights] = await Promise.all([get('earth.webp'), get('lights.webp')]);
+    return { day, lights };
+  } catch {
+    return null;
+  }
+}
+
+/** The picture at a smaller size, for chips and phones with less room. */
+function shrink(img: HTMLImageElement, width: number): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = width / 2;
+  canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
 
 interface Earth {
   /** Draw the Earth with this longitude at the middle. */
@@ -205,7 +243,7 @@ interface Earth {
 }
 
 /** The Earth as a lit ball on the graphics chip; null where WebGL is not available. */
-function webglEarth(canvas: HTMLCanvasElement, world: WorldData): Earth | null {
+function webglEarth(canvas: HTMLCanvasElement, world: WorldData, photos: Photos | null): Earth | null {
   const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
   if (!gl) return null;
   let ready = false;
@@ -239,19 +277,35 @@ function webglEarth(canvas: HTMLCanvasElement, world: WorldData): Earth | null {
     const max = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
     const roomy = ((navigator as { deviceMemory?: number }).deviceMemory ?? 4) >= 3;
     const width = (window.devicePixelRatio || 1) > 1.4 && max >= 4096 && roomy ? 4096 : 2048;
-    const map = paintMap(world, width);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, map);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    map.width = map.height = 0;
+    const texture = (unit: number, picture: TexImageSource) => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, picture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    };
+    if (photos && photos.day.naturalWidth <= width) texture(0, photos.day);
+    else {
+      const map = photos ? shrink(photos.day, width) : paintMap(world, width);
+      texture(0, map);
+      map.width = map.height = 0;
+    }
+    if (photos) texture(1, photos.lights);
+    else {
+      // Nothing lit up: one black dot.
+      const dark = document.createElement('canvas');
+      dark.width = dark.height = 1;
+      dark.getContext('2d')!.fillRect(0, 0, 1, 1);
+      texture(1, dark);
+    }
     uRes = gl.getUniformLocation(program, 'uRes');
     uRadius = gl.getUniformLocation(program, 'uRadius');
     uLon = gl.getUniformLocation(program, 'uLon');
     uTilt = gl.getUniformLocation(program, 'uTilt');
     gl.uniform1i(gl.getUniformLocation(program, 'uMap'), 0);
+    gl.uniform1i(gl.getUniformLocation(program, 'uLights'), 1);
     gl.uniform1f(uTilt, (TILT_DEG * Math.PI) / 180);
     gl.disable(gl.DEPTH_TEST);
     gl.clearColor(0, 0, 0, 0);
@@ -407,9 +461,9 @@ export function mountBackdrop(root: HTMLElement): void {
     drawn = Number.NaN;
   }).observe(box);
 
-  loadWorld()
-    .then((world) => {
-      earth = webglEarth(canvas, world);
+  Promise.all([loadWorld(), loadPhotos()])
+    .then(([world, photos]) => {
+      earth = webglEarth(canvas, world, photos);
       if (!earth) {
         // A canvas that was asked for WebGL cannot draw the ordinary way: use a fresh one.
         const plain = h('canvas', { class: 'space-earth-canvas' }) as HTMLCanvasElement;

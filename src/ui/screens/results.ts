@@ -1,7 +1,7 @@
 import { gotRight, phrase, type Say } from '../../audio/lines';
 import { sfx } from '../../audio/sfx';
 import { narrator } from '../../audio/voice';
-import { sticker } from '../../core/achievements';
+import { medalOf, sticker } from '../../core/achievements';
 import { entity, withThe } from '../../core/entities';
 import type { GameSummary } from '../../core/progress';
 import type { AnswerRecord } from '../../core/quiz';
@@ -118,7 +118,7 @@ export function resultsScreen(params: {
         }
         for (const id of summary.newStickers) {
           const st = sticker(id);
-          if (st) stickerRow.appendChild(h('div', { class: 'sticker earned', style: { '--st': st.color } as Partial<CSSStyleDeclaration> }, h('span', { class: 'sticker-emoji' }, awardIcon(st.emoji)), h('span', { class: 'sticker-name' }, st.name)));
+          if (st) stickerRow.appendChild(h('div', { class: `sticker earned medal-${medalOf(st.id)}`, style: { '--st': st.color } as Partial<CSSStyleDeclaration> }, h('span', { class: 'sticker-emoji' }, awardIcon(st.emoji)), h('span', { class: 'sticker-name' }, st.name)));
         }
         return;
       }
@@ -184,7 +184,7 @@ export function resultsScreen(params: {
           stickerRow.appendChild(
             h(
               'div',
-              { class: 'sticker earned pop-in', style: { '--st': st.color } as Partial<CSSStyleDeclaration> },
+              { class: `sticker earned pop-in medal-${medalOf(st.id)}`, style: { '--st': st.color } as Partial<CSSStyleDeclaration> },
               h('span', { class: 'sticker-emoji' }, awardIcon(st.emoji)),
               h('span', { class: 'sticker-name' }, st.name),
             ),

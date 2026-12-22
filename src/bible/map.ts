@@ -160,6 +160,8 @@ export interface BibleMapOptions {
   interactive?: boolean;
   /** A small overview map: no names, no paper grain, one dot. */
   mini?: boolean;
+  /** False leaves out the scale bar (pictures made from the map). */
+  scale?: boolean;
   onTap?: (lonLat: LonLat, screen: [number, number]) => void;
 }
 
@@ -259,6 +261,10 @@ export function nameKeys(name: string): string[] {
   return words.length ? words : plain ? [plain] : [];
 }
 
+/** How far a name may move to find clear ground, in letter heights: where it belongs first, then nearby. */
+const NUDGES: [number, number][] = [[0, 0]];
+for (const far of [1, 1.8]) for (const [dx, dy] of [[0, -1], [0, 1], [-1.4, 0], [1.4, 0], [-1.2, -1], [1.2, -1], [-1.2, 1], [1.2, 1]]) NUDGES.push([dx * far, dy * far]);
+
 interface Box {
   x: number;
   y: number;
@@ -315,7 +321,7 @@ export class BibleMap {
 
   constructor(data: BibleMapData, opts: BibleMapOptions = {}) {
     this.data = data;
-    this.opts = { interactive: opts.interactive ?? true, mini: opts.mini ?? false, onTap: opts.onTap };
+    this.opts = { interactive: opts.interactive ?? true, mini: opts.mini ?? false, scale: opts.scale ?? true, onTap: opts.onTap };
     this.el = document.createElement('div');
     this.el.className = `bmap ${this.opts.mini ? 'bmap-mini' : ''}`;
     this.canvas = document.createElement('canvas');
@@ -521,18 +527,14 @@ export class BibleMap {
   }
 
   setPins(pins: MapPin[]): void {
-    // A named pin takes its name off the sheet underneath, so the sheet is drawn again.
-    const named = pins.some((p) => p.label) || this.pins.some((p) => p.label);
+    // The names on the sheet keep clear of the pins, so the sheet is drawn again.
     this.pins = pins;
-    if (named) this.changed();
-    else this.dirty = true;
+    this.changed();
   }
 
   setHighlight(hl: Highlight | null): void {
-    const named = !!hl?.label || !!this.highlight?.label;
     this.highlight = hl ? { ...hl, born: performance.now() } : null;
-    if (named) this.changed();
-    else this.dirty = true;
+    this.changed();
   }
 
   setHighlightColor(color: string): void {
@@ -824,7 +826,7 @@ export class BibleMap {
       ctx.fillRect(0, 0, w, h);
       this.renderNames(ctx);
       this.renderMarkers(ctx);
-      this.renderScale(ctx);
+      if (this.opts.scale) this.renderScale(ctx);
     }
   }
 
@@ -840,9 +842,52 @@ export class BibleMap {
   }
 
   /**
+   * What a name of a land or sea must not be written across: the places and their names, the pins,
+   * the ring round the answer and the scale bar (`solid`), and, less strictly, the line of a journey.
+   */
+  private obstacles(ctx: CanvasRenderingContext2D): { solid: Box[]; line: [number, number][] } {
+    const solid = this.renderMarkers(ctx, true);
+    solid.push({ x: 0, y: this.h - 32, w: this.scaleWidth() + 24, h: 32 });
+    for (const p of this.pins) {
+      const [x, y] = this.project(p.ll);
+      solid.push({ x: x - 15, y: y - 40, w: 30, h: 42 });
+      if (p.label) {
+        ctx.font = `600 ${12.5 * (store.settings.bigText ? 1.12 : 1)}px ${SERIF}`;
+        const wide = ctx.measureText(p.label).width + 12;
+        solid.push({ x: x - wide / 2, y: y + 4, w: wide, h: 24 });
+      }
+    }
+    const hl = this.highlight;
+    if (hl && !hl.shape && !hl.radiusKm) {
+      const [x, y] = this.project(hl.ll);
+      solid.push({ x: x - 25, y: y - 25, w: 50, h: 50 });
+      if (hl.label) {
+        ctx.font = `600 ${14 * (store.settings.bigText ? 1.12 : 1)}px ${SERIF}`;
+        const wide = ctx.measureText(hl.label).width + 12;
+        solid.push({ x: x - wide / 2, y: y + 14, w: wide, h: 34 });
+      }
+    }
+    const line: [number, number][] = [];
+    for (const leg of this.legs) {
+      // A point every few pixels, so a long straight stretch counts all the way along.
+      const total = leg.len[leg.len.length - 1];
+      const n = clamp(Math.ceil((total * this.k) / 8), 1, 400);
+      for (let i = 0; i <= n; i++) {
+        const { p } = this.along(leg, i / n);
+        line.push([(p[0] - this.cx) * this.k + this.w / 2, (p[1] - this.cy) * this.k + this.h / 2]);
+      }
+    }
+    for (const stop of this.routeStops) {
+      const [x, y] = this.project(stop.ll);
+      solid.push({ x: x - 7, y: y - 7, w: 14, h: 14 });
+    }
+    return { solid, line };
+  }
+
+  /**
    * The names of lands and seas for the chosen testament, each only at the scales where it helps.
-   * Bigger names are written first and a name that would run into one already written is left out,
-   * as is one that a marker on the map already carries.
+   * Bigger names are written first. A name moves a little to keep clear of what is on the map, and
+   * is left out where it would still run into something, or where a marker already carries it.
    */
   private renderNames(ctx: CanvasRenderingContext2D): void {
     if (!this.labels) return;
@@ -866,8 +911,9 @@ export class BibleMap {
       .map((l, i) => ({ l, i }))
       .sort((a, b) => (b.l.size ?? 13) - (a.l.size ?? 13) || a.i - b.i);
     const placed: Array<[number, number, number, number]> = [];
+    const { solid, line } = this.obstacles(ctx);
     for (const { l } of wanted) {
-      const [x, y] = this.project(l.ll);
+      const [x0, y0] = this.project(l.ll);
       const water = l.kind === 'sea';
       const size = (l.size ?? 13) * big;
       const gap = size * 0.22;
@@ -876,12 +922,23 @@ export class BibleMap {
       const widths = lines.map((line) => ctx.measureText(line).width + (water ? 0 : gap * (line.length - 1)));
       const bw = Math.max(...widths);
       const bh = lines.length * size * 1.15;
-      const box: [number, number, number, number] = [x - bw / 2 - 5, y - bh / 2 - 2, x + bw / 2 + 5, y + bh / 2 + 2];
-      // A name mostly off the sheet reads as a mistake, so it waits until it fits.
-      const cut = Math.max(0, -box[0]) + Math.max(0, box[2] - this.w);
-      if (cut > bw * 0.25 || box[1] < -2 || box[3] > this.h + 2) continue;
-      if (placed.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) continue;
-      placed.push(box);
+      // Where it belongs if that is clear, or a little to one side.
+      let best: { x: number; y: number; box: [number, number, number, number]; cost: number } | null = null;
+      for (const [ox, oy] of NUDGES) {
+        const x = x0 + ox * size;
+        const y = y0 + oy * size;
+        const box: [number, number, number, number] = [x - bw / 2 - 5, y - bh / 2 - 2, x + bw / 2 + 5, y + bh / 2 + 2];
+        // A name running off the sheet reads as a mistake, so it waits until it fits.
+        if (box[0] < 0 || box[2] > this.w || box[1] < 0 || box[3] > this.h) continue;
+        if (placed.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) continue;
+        if (solid.some((o) => box[0] < o.x + o.w && box[2] > o.x && box[1] < o.y + o.h && box[3] > o.y)) continue;
+        const crossed = line.filter(([px, py]) => px > box[0] && px < box[2] && py > box[1] && py < box[3]).length;
+        const cost = crossed * 3 + Math.hypot(ox, oy);
+        if (!best || cost < best.cost) best = { x, y, box, cost };
+      }
+      if (!best) continue;
+      const { x, y } = best;
+      placed.push(best.box);
       ctx.fillStyle = water ? LOOK.seaText : LOOK.regionText;
       ctx.strokeStyle = water ? 'rgba(200, 220, 216, 0.55)' : 'rgba(240, 228, 198, 0.55)';
       ctx.lineWidth = 2.5;
@@ -950,7 +1007,7 @@ export class BibleMap {
   }
 
   /** A name beside a point, moved to whichever side is free; given up when no side is (unless `force`). */
-  private placeLabel(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, taken: Box[], force: boolean, color = LOOK.placeText, size = 12.5): boolean {
+  private placeLabel(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, taken: Box[], force: boolean, color = LOOK.placeText, size = 12.5, measure = false): boolean {
     const px = size * (store.settings.bigText ? 1.12 : 1);
     ctx.font = `600 ${px}px ${SERIF}`;
     const wd = ctx.measureText(text).width;
@@ -977,6 +1034,7 @@ export class BibleMap {
       spot = { x: clamp(x + gap - 2, 2, Math.max(2, this.w - wd - 6)), y: clamp(y - hgt / 2 - 1, 2, Math.max(2, this.h - hgt - 4)), w: wd + 4, h: hgt + 2 };
     }
     taken.push(spot);
+    if (measure) return true;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.lineJoin = 'round';
@@ -988,28 +1046,40 @@ export class BibleMap {
     return true;
   }
 
-  private renderMarkers(ctx: CanvasRenderingContext2D): void {
-    if (!this.markers.length) return;
+  /** The places and their names; with `measure`, only where they will go, with nothing drawn. */
+  private renderMarkers(ctx: CanvasRenderingContext2D, measure = false): Box[] {
     const taken: Box[] = [];
+    if (!this.markers.length) return taken;
     const span = this.spanKm;
     const shown = this.markers
       .filter((m) => !m.maxSpan || span <= m.maxSpan)
       .map((m) => ({ m, s: this.project(m.ll) }))
       .filter(({ s }) => s[0] > -20 && s[0] < this.w + 20 && s[1] > -20 && s[1] < this.h + 20);
     for (const { s } of shown) taken.push({ x: s[0] - 6, y: s[1] - 6, w: 12, h: 12 });
-    for (const { m, s } of shown) this.drawMarker(ctx, m.kind, s[0], s[1], m.color ?? LOOK.marker, !!m.color);
+    // No name is written across the scale bar either.
+    taken.push({ x: 0, y: this.h - 32, w: this.scaleWidth() + 24, h: 32 });
+    if (!measure) for (const { m, s } of shown) this.drawMarker(ctx, m.kind, s[0], s[1], m.color ?? LOOK.marker, !!m.color);
     // The best-known places get their names first; the rest fit in where there is room.
     for (const { m, s } of [...shown].sort((a, b) => (a.m.rank ?? 2) - (b.m.rank ?? 2))) {
-      if (m.label) this.placeLabel(ctx, m.label, s[0], s[1], taken, !!m.color, m.color ? '#14603a' : LOOK.placeText);
+      if (m.label) this.placeLabel(ctx, m.label, s[0], s[1], taken, !!m.color, m.color ? '#14603a' : LOOK.placeText, 12.5, measure);
     }
+    return taken;
+  }
+
+  /** The scale bar's length on screen, and the round number of km it stands for. */
+  private scaleKm(): number {
+    const want = this.kmPerPixel * 90;
+    const steps = [5, 10, 20, 50, 100, 200, 500, 1000, 2000];
+    return steps.reduce((best, s) => (Math.abs(s - want) < Math.abs(best - want) ? s : best), steps[0]);
+  }
+  private scaleWidth(): number {
+    return this.scaleKm() / this.kmPerPixel;
   }
 
   /** A scale bar in the corner: a round number of km, and the same in miles. */
   private renderScale(ctx: CanvasRenderingContext2D): void {
     const kmpp = this.kmPerPixel;
-    const want = kmpp * 90;
-    const steps = [5, 10, 20, 50, 100, 200, 500, 1000, 2000];
-    const km = steps.reduce((best, s) => (Math.abs(s - want) < Math.abs(best - want) ? s : best), steps[0]);
+    const km = this.scaleKm();
     const px = km / kmpp;
     const x = 12;
     const y = this.h - 14;

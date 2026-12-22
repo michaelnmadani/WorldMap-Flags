@@ -2,6 +2,7 @@
 import { sfx } from '../../audio/sfx';
 import { app, type Screen } from '../../ui/app';
 import { h, onTap } from '../../ui/dom';
+import { picture } from '../../ui/picture';
 import { GROUP_NAME, GROUP_ORDER, GROUP_TESTAMENT, journeysFor } from '../journeys';
 import type { TestamentChoice } from '../types';
 import { needPlayer, prefsOf, savePrefs, testamentSwitch, topbar } from './common';
@@ -25,6 +26,7 @@ export function journeysScreen(): Screen {
         const row = h(
           'button',
           { class: `journey-row ${followed.includes(j.id) ? 'done' : ''}`, type: 'button' },
+          picture(`journeys/${j.id}`, 'journey-row-map'),
           h('span', { class: 'journey-row-text' }, h('b', null, j.title), h('span', null, `${j.who} · ${j.stops.length} stops · ${j.ref}`)),
           h('span', { class: 'journey-row-mark', 'aria-hidden': 'true' }, followed.includes(j.id) ? '✓' : '›'),
         );

@@ -403,3 +403,152 @@ html.edition-bible .score-row.mine {
     font-size: var(--fs-sm);
   }
 }
+
+/* ================================================================ pictures */
+/* Evening over a walled town and its palms, along the bottom of every screen (scripts/make-land.py). */
+html.edition-grownup.edition-bible body #app {
+  --haze: rgba(32, 20, 11, 0.62);
+  background:
+    linear-gradient(var(--haze), var(--haze)),
+    url('../assets/land-bible.svg') center bottom / max(100vw, 105vh) auto no-repeat,
+    linear-gradient(180deg, #1c1626 0%, #2c1a14 40%, #2a1a0d 100%);
+}
+html.edition-grownup.edition-bible body #app:is([data-screen='splash'], [data-screen='home'], [data-screen='players'], [data-screen='results']) {
+  --haze: transparent;
+}
+html.edition-bible .screen-splash {
+  padding-bottom: 12vh;
+}
+html.edition-bible .splash-content .tagline {
+  margin-bottom: 8px;
+  text-wrap: balance;
+}
+html.edition-bible .mode-tile .mode-art::after {
+  --shade: 30, 18, 8;
+}
+html.edition-bible .mode-best {
+  background: rgba(30, 18, 8, 0.86);
+  color: var(--accent);
+}
+html.edition-bible .mode-tile {
+  min-height: 132px;
+  padding: 12px;
+}
+html.edition-bible .mode-tile .mode-title {
+  font-size: 1.12rem;
+}
+html.edition-bible .mode-tile .mode-art img {
+  object-position: 50% 0;
+}
+html.edition-bible .mode-tile.mode-wide {
+  min-height: 100px;
+}
+html.edition-bible .mode-tile .mode-best {
+  top: 8px;
+  left: 8px;
+}
+html.edition-bible .seg {
+  background: rgba(50, 35, 21, 0.86);
+}
+html.edition-bible .player-card.add {
+  background: rgba(46, 32, 19, 0.6);
+  border-color: rgba(226, 182, 91, 0.5);
+}
+/* Explore fills the screen, but its bar sits where every other screen has it. */
+html.edition-bible .bible-explore .topbar {
+  padding: 14px 14px 4px;
+}
+html.edition-bible .places .sticker-count,
+html.edition-bible .seg + .sticker-count {
+  margin-top: 14px;
+}
+/* The way in to the journeys: a map with a route on it. */
+html.edition-bible .journeys-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 96px;
+  align-items: flex-end;
+  background: var(--card-solid);
+}
+html.edition-bible .journeys-tile .mode-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  margin: 0;
+}
+html.edition-bible .journeys-tile .mode-art img {
+  object-fit: cover;
+  object-position: 50% 45%;
+}
+html.edition-bible .journeys-tile .mode-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(30, 18, 8, 0) 0%, rgba(30, 18, 8, 0.35) 40%, rgba(30, 18, 8, 0.92) 78%);
+}
+html.edition-bible .journeys-tile .home-link-text {
+  text-shadow: 0 1px 3px rgba(20, 10, 0, 0.8);
+}
+.journey-row {
+  padding: 8px 14px 8px 8px;
+}
+.journey-row-map {
+  flex: none;
+  width: 84px;
+  height: 66px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: #e9dcb9;
+  box-shadow: 0 0 0 1px rgba(226, 182, 91, 0.55);
+}
+.journey-row-map img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Warm where Atlas is blue. */
+html.edition-bible .slider {
+  --track: rgba(246, 236, 217, 0.2);
+}
+html.edition-bible .sheet-backdrop,
+html.edition-bible .update-gate.show {
+  background: rgba(16, 9, 3, 0.68);
+}
+html.edition-bible .name-input::placeholder {
+  color: #b7a27d;
+}
+html.edition-bible :is(.toast, .toast-gold, .caption-text) {
+  background: #f8edd6;
+  color: #3a2410;
+  box-shadow: 0 6px 24px rgba(10, 5, 0, 0.55);
+}
+html.edition-bible .sticker.earned .sticker-emoji {
+  color: var(--m-ink);
+}
+html.edition-bible .setup-lead {
+  margin-bottom: 14px;
+}
+html.edition-bible .fb-fact {
+  margin-bottom: 6px;
+}
+html.edition-bible .feedback .btn-next {
+  margin-top: 8px;
+}
+@media (min-width: 700px) {
+  html.edition-bible .mode-tile {
+    min-height: 168px;
+  }
+  html.edition-bible .mode-tile .mode-art img {
+    object-position: 50% 38%;
+  }
+  html.edition-bible .mode-tile.mode-wide {
+    min-height: 112px;
+  }
+}
+/* Pale parchment needs a deeper shade than photographs do behind the names of the games. */
+html.edition-bible .mode-tile .mode-art::after {
+  background: linear-gradient(180deg, rgba(30, 18, 8, 0) 18%, rgba(30, 18, 8, 0.72) 50%, rgba(30, 18, 8, 0.93) 100%);
+}

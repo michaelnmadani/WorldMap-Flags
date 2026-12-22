@@ -107,7 +107,13 @@ export function toggle(label: string, value: boolean, onChange: (v: boolean) => 
 export function slider(label: string, value: number, onChange: (v: number) => void): HTMLElement {
   const input = h('input', { type: 'range', min: '0', max: '100', class: 'slider', 'aria-label': label }) as HTMLInputElement;
   input.value = String(Math.round(value * 100));
-  input.addEventListener('input', () => onChange(Number(input.value) / 100));
+  // How far the track is filled, for the styles.
+  const fill = () => input.style.setProperty('--at', `${input.value}%`);
+  fill();
+  input.addEventListener('input', () => {
+    fill();
+    onChange(Number(input.value) / 100);
+  });
   input.addEventListener('change', () => sfx.select());
   return h('div', { class: 'row' }, h('span', { class: 'row-label' }, label), input);
 }

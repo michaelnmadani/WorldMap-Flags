@@ -659,8 +659,10 @@ test('the grown-up edition: plain words, no balloon guide, the same game', async
   await expect(page.locator('.home-hello')).toContainText('Choose a quiz');
   await expect(page.locator('.mini-grid')).toContainText('Progress');
   await expect(page.locator('.mini-grid')).toContainText('Awards');
-  // No emoji and none of the kids' drawings: every picture is a line icon.
-  await expect(page.locator('.mode-tile .art-line')).toHaveCount(4);
+  // No emoji and none of the kids' drawings: Atlas has its own pictures on the tiles, and line icons elsewhere.
+  await expect(page.locator('.mode-tile .mode-art img[src*="art/atlas/"]')).toHaveCount(4);
+  await expect(page.locator('.mode-tile .no-picture')).toHaveCount(0);
+  await expect(page.locator('.mini-tile .art-line')).toHaveCount(4);
   await expect(page.locator('.screen-home .art:not(.art-line)')).toHaveCount(0);
 
   await tap(page, 'text=Map Quiz');
@@ -1036,4 +1038,30 @@ test('a screen lets go of its opening animation, so Chrome never leaves it undra
   await expect
     .poll(() => page.evaluate(() => document.querySelector('.screen-advanced')!.getAnimations({ subtree: true }).filter((a) => a.effect!.getTiming().iterations === 1).length))
     .toBe(0);
+});
+
+test('every game tile shows its own picture, in all three editions', async ({ page }) => {
+  for (const [url, folder, tiles] of [
+    ['./', 'kids', 4],
+    ['./atlas.html', 'atlas', 4],
+    ['./bible.html', 'bible', 5],
+  ] as const) {
+    await page.goto(url);
+    await page.waitForLoadState('networkidle');
+    const sizes = await page.evaluate(
+      async ([f, n]) => {
+        const names = n === 5 ? ['place', 'finder', 'story', 'journey', 'mix', 'journeys'] : ['map', 'flag', 'finder', 'mix'];
+        return Promise.all(
+          names.map(async (name) => {
+            const img = new Image();
+            img.src = `art/${f}/${name}.webp`;
+            await img.decode();
+            return img.naturalWidth;
+          }),
+        );
+      },
+      [folder, tiles] as const,
+    );
+    expect(Math.min(...sizes), folder).toBeGreaterThan(300);
+  }
 });

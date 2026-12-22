@@ -15,9 +15,10 @@ import { formatNumber, h, onTap } from '../dom';
 import { Mascot } from '../mascot';
 import { nickname } from '../../community/names';
 import { ed } from '../../core/edition';
+import { picture } from '../picture';
 
 export const MODES: { mode: Mode; icon: string; title: string; sub: string; color: string }[] = [
-  { mode: 'map', icon: '🌍', title: 'Map Quiz', sub: 'Which country is glowing?', color: '#0f9a8b' },
+  { mode: 'map', icon: '🌍', title: 'Map Quiz', sub: 'Which one is glowing?', color: '#0f9a8b' },
   { mode: 'flag', icon: '🚩', title: 'Flag Quiz', sub: 'Whose flag is this?', color: '#f0457c' },
   { mode: 'finder', icon: '🔍', title: 'Flag Finder', sub: 'Tap the right flag!', color: '#e8590c' },
   { mode: 'mix', icon: '🎲', title: 'Mix It Up', sub: 'A bit of everything!', color: '#a06cd5' },
@@ -56,7 +57,7 @@ export function homeScreen(params: { greet?: boolean }): Screen {
     const t = h(
       'button',
       { class: 'mode-tile', type: 'button', style: { '--tile': m.color } as Partial<CSSStyleDeclaration> },
-      h('span', { class: 'mode-icon', 'aria-hidden': 'true' }, m.icon),
+      picture(m.mode, 'mode-art', m.icon),
       h('span', { class: 'mode-title' }, m.title),
       h('span', { class: 'mode-sub' }, ed(m.sub, GROWN_SUB[m.mode] ?? m.sub)),
       best > 0 ? h('span', { class: 'mode-best' }, `⭐ Best ${formatNumber(best)}`) : null,
@@ -127,7 +128,7 @@ export function homeScreen(params: { greet?: boolean }): Screen {
 
   return {
     el,
-    captions: 'bottom',
+    captions: 'top',
     enter() {
       if (params.greet) {
         mascot.setMood('wave', 2600);

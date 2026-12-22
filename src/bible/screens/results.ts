@@ -1,4 +1,5 @@
 // Footprints in the Scriptures: how a game went.
+import { medalOf } from '../../core/achievements';
 import { sfx } from '../../audio/sfx';
 import { app, type Screen } from '../../ui/app';
 import { awardIcon } from '../../ui/art';
@@ -54,7 +55,7 @@ export function resultsScreen(params: { summary: BibleSummary; records: BRecord[
   const showAwards = () => {
     for (const id of summary.newAwards) {
       const a = award(id);
-      if (a) awardRow.appendChild(h('div', { class: 'sticker earned' }, h('span', { class: 'sticker-emoji' }, awardIcon(a.emoji)), h('span', { class: 'sticker-name' }, a.name)));
+      if (a) awardRow.appendChild(h('div', { class: `sticker earned medal-${medalOf(a.id)}` }, h('span', { class: 'sticker-emoji' }, awardIcon(a.emoji)), h('span', { class: 'sticker-name' }, a.name)));
     }
   };
   const showBanner = () => {

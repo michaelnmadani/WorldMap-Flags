@@ -53,6 +53,11 @@ export const STICKERS: Sticker[] = [
 
 export const TINY = ['VA', 'MC', 'SM', 'LI', 'AD', 'MT', 'NR', 'TV', 'PW', 'KN', 'MV', 'SG', 'BH', 'SC', 'MH', 'LC', 'GD', 'VC', 'AG', 'DM', 'BB', 'TO'];
 
+/** What an award's medal is made of in the grown-up editions: the harder it is to earn, the finer. */
+const GOLD = ['streak20', 'map150', 'flag150', 'stamps150', 'eagle', 'days100', 'dayrow30', 'perfect25', 'perfect50', 'places120', 'followAll', 'hard'];
+const SILVER = ['streak10', 'perfect', 'trotter', 'survivor', 'lightning', 'stamps75', 'tiny', 'score2000', 'days30', 'dayrow7', 'dayrow14', 'perfect5', 'perfect10', 'places50', 'follow5', 'paul'];
+export const medalOf = (id: string): 'gold' | 'silver' | 'bronze' => (GOLD.includes(id) ? 'gold' : SILVER.includes(id) ? 'silver' : 'bronze');
+
 const CONTINENTS = 6;
 
 /** Checks every sticker against the player's stats (and, optionally, the game just played). */

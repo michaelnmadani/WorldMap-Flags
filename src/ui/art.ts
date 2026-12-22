@@ -3,7 +3,7 @@
 // `dom.append` swaps any of these emoji in on-screen text for its drawing automatically.
 
 import { grownUp, tx } from '../core/edition';
-import { LINE_ICONS } from '../edition/grownupIcons';
+import { awardKey, LINE_ICONS } from '../edition/grownupIcons';
 
 const S = (body: string) => `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
 
@@ -159,14 +159,17 @@ const AVATARS: Record<string, string> = {
   '🦁': face({
     fur: YEL,
     shade: YEL_D,
+    // A dark mane in two rings of tufts, so it shows on the orange background too.
     ears:
-      `<circle cx="24" cy="25" r="22" fill="${ORANGE_D}"/><circle cx="24" cy="24" r="22" fill="${ORANGE}"/>` +
-      Array.from({ length: 10 }, (_, i) => {
-        const a = (i / 10) * Math.PI * 2;
-        return `<circle cx="${(24 + Math.cos(a) * 20).toFixed(1)}" cy="${(24 + Math.sin(a) * 20).toFixed(1)}" r="5" fill="${ORANGE}"/>`;
-      }).join('') +
-      roundEars(YEL, YEL_D, 11, 12),
-    front: `<ellipse cx="24" cy="32" rx="7" ry="5" fill="#fff3d6"/>`,
+      `<path d="M43.5 24.0Q51.2 30.7 41.3 33.1Q45.0 42.6 35.1 40.0Q33.9 50.2 26.4 43.4Q20.6 51.8 17.1 42.2Q8.1 47.0 9.4 36.9Q-0.8 37.0 5.1 28.7Q-4.0 24.0 5.1 19.3Q-0.8 11.0 9.4 11.1Q8.1 1.0 17.1 5.8Q20.6 -3.8 26.4 4.6Q33.9 -2.2 35.1 8.0Q45.0 5.4 41.3 14.9Q51.2 17.3 43.5 24.0Z" fill="#7a3a12"/><path d="M40.0 27.9Q45.7 35.3 36.4 34.9Q38.0 44.1 29.9 39.4Q27.0 48.3 22.0 40.4Q15.4 46.9 14.6 37.6Q5.7 40.3 9.4 31.7Q0.2 29.9 7.5 24.0Q0.2 18.2 9.4 16.4Q5.6 7.8 14.6 10.4Q15.3 1.1 22.0 7.6Q26.9 -0.3 29.8 8.6Q37.9 3.8 36.3 13.0Q45.7 12.6 40.0 20.0Q48.5 24.0 40.0 27.9Z" fill="#a9541c"/>` +
+      roundEars(YEL, '#a9541c', 13.5, 13.5),
+    head: `<circle cx="24" cy="27" r="14" fill="${YEL_D}"/><circle cx="24" cy="26" r="14" fill="${YEL}"/><path d="M20.5 12.3q3.5 6 7 0-3.5-1.3-7 0z" fill="#a9541c"/>`,
+    eyes: `<circle cx="18.8" cy="24" r="2.3" fill="${INK}"/><circle cx="29.2" cy="24" r="2.3" fill="${INK}"/><circle cx="19.6" cy="23.2" r=".8" fill="#fff"/><circle cx="30" cy="23.2" r=".8" fill="#fff"/>`,
+    nose:
+      `<ellipse cx="20.8" cy="31.8" rx="4.4" ry="3.7" fill="#fff3d6"/><ellipse cx="27.2" cy="31.8" rx="4.4" ry="3.7" fill="#fff3d6"/>` +
+      `<path d="M21 27.3h6l-3 3.2z" fill="#7a3a12" stroke="#7a3a12" stroke-width="1.2" stroke-linejoin="round"/>` +
+      `<path d="M24 30.5v1.8M20.8 32.8q1.8 1.6 3.2-.5 1.4 2.1 3.2.5" fill="none" stroke="#7a3a12" stroke-width="1.4" stroke-linecap="round"/>`,
+    cheeks: false,
   }),
   '🐨': face({
     fur: GREY,
@@ -192,11 +195,17 @@ const AVATARS: Record<string, string> = {
   '🐙': face({
     fur: PURPLE,
     shade: PURPLE_D,
+    // Curling arms with suckers under a round head, so it can only be an octopus.
+    ears:
+      ['M14 26C4 24 1 33 5 38c3 3 7 0 5-3', 'M18 30C9 31 7 41 13 44c3.5 1.5 6-2 3.5-4', 'M34 26c10-2 13 7 9 12-3 3-7 0-5-3', 'M30 30c9 1 11 11 5 14-3.5 1.5-6-2-3.5-4', 'M21.5 32c-2 5-2 8-.5 13', 'M26.5 32c2 5 2 8 .5 13']
+        .map((d) => `<path d="${d}" fill="none" stroke="${PURPLE_D}" stroke-width="6" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#a98bff" stroke-width="3.8" stroke-linecap="round"/>`)
+        .join('') + `<g fill="#fff" opacity=".6"><circle cx="5.5" cy="31.5" r="1"/><circle cx="42.5" cy="31.5" r="1"/><circle cx="11" cy="38" r="1"/><circle cx="37" cy="38" r="1"/><circle cx="20.5" cy="40" r=".9"/><circle cx="27.5" cy="40" r=".9"/></g>`,
     head:
-      `<path d="M8 26c0-11 7-19 16-19s16 8 16 19v12c-2 3-4 3-5 0-1 3-4 3-5 0-1 3-4 3-6 0-2 3-5 3-6 0-1 3-4 3-5 0-1 3-3 3-5 0z" fill="${PURPLE_D}" transform="translate(0 1.5)"/>` +
-      `<path d="M8 26c0-11 7-19 16-19s16 8 16 19v12c-2 3-4 3-5 0-1 3-4 3-5 0-1 3-4 3-6 0-2 3-5 3-6 0-1 3-4 3-5 0-1 3-3 3-5 0z" fill="${PURPLE}"/>` +
-      `<circle cx="16" cy="14" r="2" fill="#fff" opacity=".35"/><circle cx="33" cy="17" r="1.6" fill="#fff" opacity=".3"/>`,
-    nose: SMILE,
+      `<path d="M24 3C13.5 3 8.5 10 9 18.5c.4 7 5 14.5 15 14.5s14.6-7.5 15-14.5C39.5 10 34.5 3 24 3z" fill="${PURPLE_D}" transform="translate(0 1.5)"/><path d="M24 3C13.5 3 8.5 10 9 18.5c.4 7 5 14.5 15 14.5s14.6-7.5 15-14.5C39.5 10 34.5 3 24 3z" fill="#a98bff"/>` +
+      `<ellipse cx="17" cy="9.5" rx="3.4" ry="2.2" fill="#fff" opacity=".45" transform="rotate(-32 17 9.5)"/><circle cx="31" cy="9" r="1.7" fill="${PURPLE}" opacity=".6"/><circle cx="34.5" cy="13" r="1.2" fill="${PURPLE}" opacity=".6"/>`,
+    eyes: `<circle cx="18" cy="20" r="4.2" fill="#fff"/><circle cx="30" cy="20" r="4.2" fill="#fff"/><circle cx="18.7" cy="20.5" r="2.3" fill="${INK}"/><circle cx="29.3" cy="20.5" r="2.3" fill="${INK}"/><circle cx="19.4" cy="19.7" r=".8" fill="#fff"/><circle cx="30" cy="19.7" r=".8" fill="#fff"/>`,
+    nose: `<path d="M20.5 27q3.5 3 7 0" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="13.5" cy="25" rx="2" ry="1.3" fill="${PINK}" opacity=".5"/><ellipse cx="34.5" cy="25" rx="2" ry="1.3" fill="${PINK}" opacity=".5"/>`,
+    cheeks: false,
   }),
   '🦄': face({
     fur: '#fff',
@@ -291,15 +300,15 @@ const AVATARS: Record<string, string> = {
     front: `<path d="M8.5 34h31M11 39h26" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" opacity=".9"/>`,
     nose: SMILE,
   }),
-  '🐢': face({
-    fur: '#8fd16a',
-    shade: '#5fae3c',
-    ears: `<path d="M6 34c0-14 8-26 18-26s18 12 18 26z" fill="${TEAL_D}"/><path d="M14 14l5 6-3 7M34 14l-5 6 3 7M19 20h10" fill="none" stroke="${TEAL}" stroke-width="2.4" stroke-linecap="round"/>`,
-    head: `<ellipse cx="24" cy="33" rx="13" ry="11" fill="#5fae3c" transform="translate(0 1.5)"/><ellipse cx="24" cy="33" rx="13" ry="11" fill="#8fd16a"/>`,
-    eyes: `<circle cx="19" cy="31" r="2.4" fill="${INK}"/><circle cx="29" cy="31" r="2.4" fill="${INK}"/><circle cx="19.8" cy="30.2" r=".8" fill="#fff"/><circle cx="29.8" cy="30.2" r=".8" fill="#fff"/>`,
-    nose: `<path d="M21 37q3 2.2 6 0" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`,
-    cheeks: false,
-  }),
+  // The whole turtle from the side: only the shell makes it one.
+  '🐢': S(
+    `<path d="M8 36l-5 3.5 7 .5zM12 37h7v5.5a2 2 0 01-2 2h-3a2 2 0 01-2-2zM25 37h7v5.5a2 2 0 01-2 2h-3a2 2 0 01-2-2z" fill="#6bb548" stroke="#6bb548" stroke-width="1.5" stroke-linejoin="round"/>` +
+      `<path d="M30 34c4 1 5-2 5-8 0-6 3.5-9.5 7.5-9.5 3.5 0 5 3 5 6 0 4-2.5 6-5 7-1.5 6-5 8.5-10 8.5z" fill="#8fd16a"/><path d="M47.3 24.5c-.6 2.8-2.7 4.3-4.8 5" fill="none" stroke="#5fae3c" stroke-width="1.4" stroke-linecap="round"/>` +
+      `<path d="M4 35C4 21 11 12 20.5 12S36.5 21 36.5 35z" fill="#c9772e"/><path d="M4 33.5C4 20 11 10.5 20.5 10.5S36.5 20 36.5 33.5z" fill="#e79a45"/>` +
+      `<path d="M15.5 17.5h10l4 7-4 7h-10l-4-7z" fill="#f6bd6b" stroke="#c9772e" stroke-width="1.7" stroke-linejoin="round"/><path d="M15.5 17.5l-3.3-4M25.5 17.5l3.3-4M11.5 24.5H5.4M29.5 24.5h6M15.5 31.5v2M25.5 31.5v2" stroke="#c9772e" stroke-width="1.7" stroke-linecap="round"/>` +
+      `<path d="M2.5 35.5c0-1.8 1.3-3 3-3h30c1.7 0 3 1.2 3 3s-1.3 3-3 3h-30c-1.7 0-3-1.2-3-3z" fill="#fbe3b4"/><path d="M3 37c.4 1 1.4 1.5 2.5 1.5h30c1.1 0 2.1-.5 2.5-1.5z" fill="#e8c583"/>` +
+      `<circle cx="42" cy="21.5" r="2.2" fill="${INK}"/><circle cx="42.7" cy="20.8" r=".8" fill="#fff"/><path d="M43 26.5q2 .4 3.2-1.2" fill="none" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="39.5" cy="25.5" rx="1.7" ry="1.1" fill="${PINK}" opacity=".45"/>`,
+  ),
   '🐣': face({
     fur: YEL,
     shade: YEL_D,
@@ -709,5 +718,7 @@ export function withArt(raw: string): (Node | string)[] {
 
 /** An award's picture: its own in the kids' edition; in the grown-up edition its line icon, or a star. */
 export function awardIcon(emoji: string): string {
-  return !grownUp() || LINE_ICONS[emoji.replace(VS16, '')] ? emoji : '⭐';
+  if (!grownUp()) return emoji;
+  const plain = emoji.replace(VS16, '');
+  return LINE_ICONS[awardKey(plain)] ? awardKey(plain) : LINE_ICONS[plain] ? emoji : '⭐';
 }

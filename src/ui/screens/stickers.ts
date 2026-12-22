@@ -2,7 +2,7 @@ import { ICONS } from '../icons';
 import { phrase } from '../../audio/lines';
 import { narrator } from '../../audio/voice';
 import { sfx } from '../../audio/sfx';
-import { STICKERS } from '../../core/achievements';
+import { medalOf, STICKERS } from '../../core/achievements';
 import { store } from '../../core/store';
 import { app, type Screen } from '../app';
 import { habitRow, iconButton, toast } from '../components';
@@ -21,8 +21,8 @@ export function stickersScreen(): Screen {
     const when = player.stickers[s.id];
     const tile = h(
       'button',
-      { class: `sticker ${when ? 'earned' : 'locked'}`, type: 'button', style: { '--st': s.color } as Partial<CSSStyleDeclaration> },
-      h('span', { class: 'sticker-emoji', 'aria-hidden': 'true' }, when ? awardIcon(s.emoji) : '❔'),
+      { class: `sticker ${when ? 'earned' : 'locked'} medal-${medalOf(s.id)}`, type: 'button', style: { '--st': s.color } as Partial<CSSStyleDeclaration> },
+      h('span', { class: 'sticker-emoji', 'aria-hidden': 'true' }, awardIcon(s.emoji)),
       h('span', { class: 'sticker-name' }, s.name),
       h('span', { class: 'sticker-desc' }, s.desc),
     );

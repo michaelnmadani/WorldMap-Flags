@@ -181,6 +181,18 @@ scripts/                data / icon / voice generators
 tests/                  unit (Vitest) and end-to-end (Playwright) tests
 ```
 
+### Pictures
+
+The app makes its own pictures, so they always match the game:
+
+- `node scripts/make-art.mjs [kids] [atlas] [bible]` photographs the game's own globe, flags and maps for the
+  tiles on the home screens and the 27 journey thumbnails (`public/art/`). Run it after changing a map or its colours.
+- `python3 scripts/make-land.py` draws the landscapes at the foot of the screens (`src/assets/land-*.svg`).
+- `python3 scripts/make-earth.py <folder of NASA pictures> public/earth` prepares the Earth behind Atlas.
+
+`src/ui/picture.ts` shows one of these pictures, or an icon if it cannot be fetched. Each app carries only its
+own edition's pictures (`unused` in `vite.config.ts`).
+
 ### Changing the content
 
 - **Countries and facts** live in `src/data/countries.ts` and `src/data/historical.ts`.
@@ -492,6 +504,7 @@ The browser tests never call the real database: they answer the community's requ
 
 ## Credits
 
+- The Earth and the city lights behind Atlas: NASA Visible Earth (public domain), from the copies packaged in [three-globe](https://github.com/vasturiano/three-globe).
 - Map data: [Natural Earth](https://www.naturalearthdata.com/) (public domain), via [world-atlas](https://github.com/topojson/world-atlas) and [us-atlas](https://github.com/topojson/us-atlas).
 - Flags of today's countries: [flag-icons](https://github.com/lipis/flag-icons) (MIT).
 - Historical flags: most are drawn for this project. Ten with detailed emblems (Siam, Persia, the Empire of Brazil,
