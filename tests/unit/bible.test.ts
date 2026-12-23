@@ -5,6 +5,9 @@ import { BibleQuiz, givesAway, kindsFor, lessonFor, poolCounts, quizName, region
 import { PLACES, PLACE_BY_ID, inTestament } from '../../src/bible/places';
 import { JOURNEYS, stopsOf } from '../../src/bible/journeys';
 import { AWARDS } from '../../src/bible/awards';
+import { scriptureFor, verseText } from '../../src/bible/scripture';
+import { JOURNEY_VERSES, PLACE_VERSES } from '../../src/bible/data/verse-choice';
+import { VERSES } from '../../src/bible/data/verses';
 import type { BiblePrefs, BLevel, BMode, TestamentChoice } from '../../src/bible/types';
 
 const as = (e: 'kids' | 'grownup' | 'bible' | undefined) => {
@@ -38,6 +41,26 @@ function play(prefs: BiblePrefs, seed: number) {
     quiz.answer(asked.length % 2 ? q.answer : wrong.id, 3000, 0);
   }
   return { quiz, asked };
+}
+
+/** Whether a verse lies inside a passage such as "Acts 9:32-11:18" or "Genesis 23:17-20; 24:1, 5". */
+function inPassage(verse: string, passage: string): boolean {
+  const v = /^(.+) (\d+):(\d+)$/.exec(verse)!;
+  const at = Number(v[2]) * 1000 + Number(v[3]);
+  let book = '';
+  let chapter = 0;
+  for (const raw of passage.split(/[;,]/)) {
+    const m = /^((?:\d )?[A-Za-z][A-Za-z ]*? )?(?:(\d+):)?(\d+)(?:-(?:(\d+):)?(\d+))?$/.exec(raw.trim())!;
+    if (!m) throw new Error(`Cannot read ${raw} in ${passage}`);
+    if (m[1]) [book, chapter] = [m[1].trim(), 0];
+    const whole = !m[2] && (m[1] || !chapter);
+    if (m[2]) chapter = Number(m[2]);
+    const from = whole ? Number(m[3]) * 1000 : chapter * 1000 + Number(m[3]);
+    const to = whole ? Number(m[5] ?? m[3]) * 1000 + 999 : Number(m[4] ?? chapter) * 1000 + Number(m[5] ?? m[3]);
+    if (m[4]) chapter = Number(m[4]);
+    if (book === v[1] && at >= from && at <= to) return true;
+  }
+  return false;
 }
 
 describe('Lands of Milk and Honey', () => {
@@ -141,7 +164,7 @@ describe('Lands of Milk and Honey', () => {
     }
   });
 
-  it('keeps a scripture section back when its name is the answer', () => {
+  it('keeps the name of the book back when it is the answer', () => {
     let kept = 0;
     let shown = 0;
     for (const mode of MODES)
@@ -159,6 +182,56 @@ describe('Lands of Milk and Honey', () => {
         }
     expect(kept).toBeGreaterThan(0);
     expect(shown).toBeGreaterThan(kept * 10);
+  });
+
+  it('has the words of a verse for every line, from the passage the line cites', () => {
+    const used = new Set<string>();
+    const check = (what: string, verse: string | undefined, passage: string) => {
+      expect(verse, what).toBeTruthy();
+      expect(VERSES[verse!]?.length, `${what}: ${verse}`).toBeGreaterThan(20);
+      expect(inPassage(verse!, passage), `${what}: ${verse} in ${passage}`).toBe(true);
+      used.add(verse!);
+    };
+    for (const p of PLACES) {
+      expect(PLACE_VERSES[p.id], p.id).toHaveLength(p.facts.length);
+      p.facts.forEach((f, i) => check(`${p.id} ${i}`, PLACE_VERSES[p.id][i], f.ref));
+    }
+    for (const j of JOURNEYS) {
+      expect(JOURNEY_VERSES[j.id], j.id).toHaveLength(j.stops.length + 1);
+      check(j.id, JOURNEY_VERSES[j.id][0], j.ref);
+      j.stops.forEach((s, i) => check(`${j.id} stop ${i}`, JOURNEY_VERSES[j.id][i + 1], s.ref ?? j.ref));
+    }
+    expect(Object.keys(VERSES).filter((v) => !used.has(v))).toEqual([]);
+    // Spaces are lost easily where a footnote stood.
+    for (const [ref, t] of Object.entries(VERSES)) expect(t, ref).not.toMatch(/ [.,;!?]|[.,;?!][A-Za-z]|”[A-Za-z]|\s{2}|[<>{}|\\]/);
+  });
+
+  it('leaves a gap in the verse where it names the answer', () => {
+    let gaps = 0;
+    for (const mode of MODES)
+      for (let seed = 1; seed < 12; seed++)
+        for (const q of play({ mode, level: 'hard', testament: 'both', region: 'all', length: 30, timer: 0 }, seed).asked) {
+          const lesson = lessonFor(q, 'both', seed, true)!;
+          const { pieces, ref } = scriptureFor(q, lesson);
+          expect(pieces.join('').trim().length, lesson.verse).toBeGreaterThan(15);
+          expect(ref).toBe(givesAway(q, lesson.verse) ? null : lesson.verse);
+          if (q.kind === 'finder') {
+            expect(pieces).toEqual([verseText(lesson)]);
+            continue;
+          }
+          gaps += pieces.length - 1;
+          // The words that are left are the verse's own, in order.
+          let from = 0;
+          for (const t of pieces) {
+            from = verseText(lesson).indexOf(t, from);
+            expect(from, `${lesson.verse}: ${t}`).toBeGreaterThanOrEqual(0);
+            from += t.length;
+          }
+          const right = q.choices.find((c) => c.id === q.answer)!;
+          const names = [right.label, right.place?.name, ...(right.place?.aka?.split(', ') ?? [])].filter((n): n is string => !!n && n !== 'On');
+          for (const n of names) expect(new RegExp(`\\b${n}\\b`).test(pieces.join(' ____ ')), `${lesson.verse}: ${n}`).toBe(false);
+        }
+    expect(gaps).toBeGreaterThan(300);
   });
 
   it('has awards with names and different ids', () => {

@@ -101,10 +101,10 @@ test('draws a chosen journey on the Explore map, and takes it off again', async 
   expect(errors).toEqual([]);
 });
 
-test('shows the scripture section under the choices only when asked, and the same one afterwards', async ({ page }) => {
+test('shows a verse under the choices only when asked, and the whole of it afterwards', async ({ page }) => {
   const errors = await newPlayer(page);
   await page.click('.mode-tile >> nth=2');
-  const toggle = page.getByRole('switch', { name: /Show the scripture section/ });
+  const toggle = page.getByRole('switch', { name: /Show the scripture/ });
   await expect(toggle).not.toBeChecked();
   await page.click('.btn-go');
   await expect(page.locator('.choice').first()).toBeVisible();
@@ -113,21 +113,25 @@ test('shows the scripture section under the choices only when asked, and the sam
   const leave = page.locator('.sheet button', { hasText: /Leave|Quit|End/ });
   if (await leave.count()) await leave.first().click();
   await page.click('.mode-tile >> nth=2');
-  await page.locator('.setup-toggle', { hasText: 'Show the scripture section' }).locator('.toggle-track').click();
+  await page.locator('.setup-toggle', { hasText: 'Show the scripture' }).locator('.toggle-track').click();
   await expect(toggle).toBeChecked();
   await page.locator('.seg-btn', { hasText: '90s' }).click();
   await page.click('.btn-go');
   for (let i = 0; i < 4; i++) {
     const line = page.locator('.screen-game:not([inert]) .scripture');
     await expect(line).toBeVisible();
-    const said = await page.locator('.screen-game:not([inert]) .scripture-ref').textContent({ timeout: 1000 }).catch(() => null);
+    const words = await page.locator('.screen-game:not([inert]) .scripture-text').evaluate((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent!));
+    expect(words.join('').trim().length).toBeGreaterThan(15);
+    await expect(page.locator('.screen-game:not([inert]) .scripture .scripture-ref')).toHaveText(/\(BSB\)$|^Berean Standard Bible$/);
     const box = (await line.boundingBox())!;
     const choices = (await page.locator('.choices').last().boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(choices.y + choices.height - 1);
     expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
     await page.locator('.choice[data-right]').click();
     await expect(page.locator('.feedback.show')).toContainText('Correct');
-    if (said) await expect(page.locator('.feedback.show .fb-ref')).toHaveText(said);
+    const verse = page.locator('.feedback.show .fb-verse');
+    for (const w of words) await expect(verse).toContainText(w.trim());
+    await expect(verse.locator('.scripture-ref')).toHaveText(/^(\d )?[A-Z][a-z]+ \d+:\d+ \(BSB\)$/);
     await page.locator('.feedback.show .btn-next').click();
     await expect(page.locator('.feedback.show')).toHaveCount(0);
   }

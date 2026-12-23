@@ -80,7 +80,7 @@ export function setupScreen(params: { mode: BMode }): Screen {
     { name: 'Timer' },
   );
   const facts = h('div', { class: 'setup-toggle' }, toggle('Show what happened there', store.settings.showFacts, (v) => store.updateSettings({ showFacts: v }), 'After each answer, with the chapter and verse'));
-  const refs = h('div', { class: 'setup-toggle' }, toggle('Show the scripture section', store.settings.showRefs, (v) => store.updateSettings({ showRefs: v }), 'Below the choices, while you answer'));
+  const refs = h('div', { class: 'setup-toggle' }, toggle('Show the scripture', store.settings.showRefs, (v) => store.updateSettings({ showRefs: v }), 'A verse below the choices, while you answer'));
 
   refresh = () => {
     const n = poolCounts(prefs);

@@ -143,7 +143,7 @@ export interface Settings {
   /** settings schema version, used to migrate old saves */
   v?: number;
   showFacts: boolean;
-  /** Lands of Milk and Honey: the scripture section under the choices while a question is open. */
+  /** Lands of Milk and Honey: the verse under the choices while a question is open. */
   showRefs: boolean;
   lifelines: boolean;
   reduceMotion: boolean;

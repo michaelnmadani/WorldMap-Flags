@@ -12,7 +12,8 @@ import { stopsOf } from '../journeys';
 import { BibleMap, MAP_COLORS, bibleMapIfLoaded, loadBibleMap, type MapMarker } from '../map';
 import { PLACES, siteNote, spanFor, whereLine } from '../places';
 import { finishBibleGame, recordBibleAnswer } from '../progress';
-import { BibleQuiz, givesAway, lessonFor, type BChoice, type BQuestion, type Lesson } from '../quiz';
+import { scriptureFor, verseText } from '../scripture';
+import { BibleQuiz, lessonFor, type BChoice, type BQuestion, type Lesson } from '../quiz';
 import type { BiblePrefs, Place } from '../types';
 import { needPlayer } from './common';
 import { routeFrame, routeStops } from './route';
@@ -68,7 +69,7 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
   const hintBtn = button('Hint', () => useHint(), { class: 'lifeline', icon: '💡', sound: 'none' });
   const lifelines = h('div', { class: `lifelines ${store.settings.lifelines ? '' : 'hidden'}` }, fiftyBtn, hintBtn);
   const choices = h('div', { class: 'choices', role: 'group', 'aria-label': 'Choices', tabindex: '-1' });
-  const scripture = h('p', { class: `scripture ${store.settings.showRefs ? '' : 'hidden'}` });
+  const scripture = h('p', { class: `scripture ${store.settings.showRefs ? '' : 'hidden'}`, role: 'group', 'aria-label': 'Scripture' });
   const feedback = h('div', { class: 'feedback', role: 'group', 'aria-label': 'Answer', 'aria-live': 'assertive' });
 
   const quit = iconButton(ICONS.close, 'Quit game', () => {
@@ -299,11 +300,17 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
     });
   };
 
-  /** The section of scripture, for someone who wants to look the answer up. */
+  /** The verse, with a gap where it names the answer. */
   const renderScripture = (q: BQuestion) => {
     if (!store.settings.showRefs || !lesson) return;
     scripture.replaceChildren();
-    append(scripture, givesAway(q, lesson.ref) ? ['📖 ', 'Shown after you answer'] : ['📖 ', h('span', { class: 'scripture-ref' }, factText(lesson.ref))]);
+    const { pieces, ref } = scriptureFor(q, lesson);
+    const words = pieces.flatMap((t, i) => (i ? [h('span', { class: 'scripture-gap', role: 'img', 'aria-label': 'blank' }), factText(t)] : [factText(t)]));
+    append(scripture, [h('span', { class: 'scripture-ref' }, ref ? factText(`${ref} (BSB)`) : 'Berean Standard Bible'), ' ', h('span', { class: 'scripture-text' }, ...words)]);
+    scripture.scrollTop = 0;
+    // A verse too long for its box can be scrolled with the keys as well.
+    if (scripture.scrollHeight > scripture.clientHeight + 1) scripture.tabIndex = 0;
+    else scripture.removeAttribute('tabindex');
   };
 
   const nextQuestion = async () => {
@@ -395,6 +402,7 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
     const right = q.choices.find((c) => c.id === q.answer)!;
     const place: Place | undefined = q.kind === 'journey' && q.form === 'who' ? undefined : right.place;
     const teach = store.settings.showFacts ? lesson : null;
+    const verse = store.settings.showRefs ? lesson : null;
     const note = place ? siteNote(place) : null;
     feedback.className = `feedback ${correct ? 'good' : 'bad'}`;
     feedback.replaceChildren();
@@ -416,7 +424,8 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
           !correct && picked ? h('div', { class: 'fb-picked' }, 'You picked ', factText(picked.full ?? picked.label), '.') : null,
         ),
       ),
-      teach ? h('div', { class: 'fb-fact' }, factText(teach.text), h('span', { class: 'fb-ref' }, factText(teach.ref))) : store.settings.showRefs && lesson ? h('div', { class: 'fb-fact' }, h('span', { class: 'fb-ref' }, factText(lesson.ref))) : null,
+      teach ? h('div', { class: 'fb-fact' }, factText(teach.text), h('span', { class: 'fb-ref' }, factText(teach.ref))) : null,
+      verse ? h('div', { class: 'fb-verse' }, factText(verseText(verse)), h('span', { class: 'scripture-ref' }, factText(`${verse.verse} (BSB)`))) : null,
       note && store.settings.showFacts ? h('div', { class: 'fb-note' }, note) : null,
       next,
     ]);
@@ -429,7 +438,8 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
     const auto = store.settings.autoNext;
     if (auto > 0) {
       // Time to read what happened there before the countdown starts.
-      const readMs = teach ? Math.min(25_000, 3000 + teach.text.length * 70) : 1500;
+      const toRead = (teach?.text.length ?? 0) + (verse ? verseText(verse).length : 0);
+      const readMs = toRead ? Math.min(40_000, 3000 + toRead * 70) : 1500;
       setTimeout(() => {
         if (!destroyed && card === feedbackToken) startCountdown(next, auto, goOn);
       }, readMs);

@@ -152,7 +152,7 @@ export function settingsScreen(): Screen {
         ),
         bible() ? null : voiceRow,
         toggle(bible() ? 'Show what happened there' : 'Show fun facts', s.showFacts, (v) => set({ showFacts: v })),
-        bible() ? toggle('Show the scripture section', s.showRefs, (v) => set({ showRefs: v }), 'Below the choices, while you answer') : null,
+        bible() ? toggle('Show the scripture', s.showRefs, (v) => set({ showRefs: v }), 'A verse below the choices, while you answer') : null,
         toggle('Hints and 50:50', s.lifelines, (v) => set({ lifelines: v }), 'Helpers you can use once or twice per game'),
       ),
       section(
@@ -193,7 +193,7 @@ export function settingsScreen(): Screen {
             'p',
             { class: 'credits' },
             bible()
-              ? 'Place positions: OpenBible.info Bible Geocoding Data (CC BY 4.0). Map data: Natural Earth (public domain). Verses checked against the King James Version (public domain). Fonts: Inter, Source Serif 4 and Young Serif (OFL).'
+              ? 'Scripture: The Holy Bible, Berean Standard Bible, BSB (public domain). Place positions: OpenBible.info Bible Geocoding Data (CC BY 4.0). Map data: Natural Earth (public domain). References checked against the King James Version (public domain). Fonts: Inter, Source Serif 4 and Young Serif (OFL).'
               : ed(
               'Map data: Natural Earth (public domain) via world-atlas. Flags: flag-icons (MIT). Poppy’s voice: Kokoro text-to-speech (Apache 2.0). Fonts: Fredoka and Nunito (OFL).',
               'Map data: Natural Earth (public domain) via world-atlas. Earth and city lights: NASA Visible Earth (public domain). Flags: flag-icons (MIT). Narration: Kokoro text-to-speech (Apache 2.0). Fonts: Inter and Source Serif 4 (OFL).',

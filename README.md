@@ -435,13 +435,16 @@ too (see "Android apps"), but not an iPhone app yet.
 - **No question gives its answer away:** a journey whose title names a place on its route ("Paul's voyage to Rome")
   has a second name for questions (`ask` in `journeys.ts`: "Paul's voyage as a prisoner"). The full title comes back
   after the answer, and everywhere else. A unit test checks every journey.
-- **The scripture section** (chapter and verse) can be shown below the choices while a question is open. It is off
-  until switched on, on the set-up screen or in Settings. Where the book's own name would be the answer (Ephesians for
-  Ephesus), it is kept for after the answer.
+- **The scripture** can be shown below the choices while a question is open: a verse with its reference, and a gap
+  where it names the answer. The whole verse comes with the answer. It is off until switched on, on the set-up screen or
+  in Settings. Where the book's own name would be the answer (Ephesians for Ephesus), the reference is kept back too.
+- **The verses** are the Berean Standard Bible (BSB), which is in the
+  [public domain](https://berean.bible/terms.htm), word for word. `verse-choice.ts` holds the verse chosen by hand for
+  each line; `npx tsx scripts/make-verses.ts <folder of BSB .usj files>` puts the words in `verses.ts`. They ship with
+  the app, so they work offline. Other translations (NIV, ESV and so on) are under copyright and need a licence.
 - **Also:** a journeys viewer that follows a route stop by stop, an Explore map, the places collected, scoreboards
   and 32 awards. On the Explore map a journey can be chosen, and its route is drawn over the places.
-- **The writing:** every line is in plain words of our own, with the chapter and verse, so no Bible translation is
-  quoted. Every reference is checked against the King James Version by `npx tsx scripts/check-bible.ts <folder of
+- **The writing:** every line is in plain words of our own, with the chapter and verse. Every reference is checked against the King James Version by `npx tsx scripts/check-bible.ts <folder of
   KJV text>`. The telling is neutral, the map has no modern borders, and places whose site is not known for sure
   say so.
 - **Sound:** off to begin with. Narration uses the phone's own voice, if it is switched on.
@@ -555,5 +558,5 @@ The browser tests never call the real database: they answer the community's requ
   `scripts/extract-admin1.ts`.
 - Poppy's voice and the grown-up edition's voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) text-to-speech (Apache 2.0).
 - Fonts: Fredoka and Nunito (SIL Open Font License), via Fontsource.
-- Lands of Milk and Honey: place positions from the [OpenBible.info Bible Geocoding Data](https://github.com/openbibleinfo/Bible-Geocoding-Data) (CC BY 4.0); references checked against the King James Version (public domain); Source Serif 4 and Inter fonts (SIL Open Font License).
+- Lands of Milk and Honey: place positions from the [OpenBible.info Bible Geocoding Data](https://github.com/openbibleinfo/Bible-Geocoding-Data) (CC BY 4.0); scripture from the [Berean Standard Bible](https://berean.bible) (public domain); references checked against the King James Version (public domain); Source Serif 4 and Inter fonts (SIL Open Font License).
 - Globe rendering: [d3-geo](https://github.com/d3/d3-geo) and [topojson-client](https://github.com/topojson/topojson-client).

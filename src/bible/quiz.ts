@@ -10,6 +10,7 @@ import { MAX_SURVIVAL_QUESTIONS, SURVIVAL_LIVES, pointsFor, shuffle, starsFor } 
 import type { EntityStat } from '../core/store';
 import { kmBetween, spanToHold } from './geo';
 import { journeysFor, stopsOf } from './journeys';
+import { JOURNEY_VERSES, PLACE_VERSES } from './data/verse-choice';
 import { KIND_NAME, PLACES, factsFor, inTestament, onMap, placesFor, spanFor, whereLine } from './places';
 import type { BiblePrefs, BLevel, BMode, BRegion, Journey, Place, PlaceFact, PlaceKind, Tier } from './types';
 
@@ -607,7 +608,10 @@ export const quizName = (j: Journey): string => j.ask ?? j.title;
 
 export interface Lesson {
   text: string;
+  /** The passage. */
   ref: string;
+  /** The verse of it that says it best (its words are in data/verses.ts). */
+  verse: string;
 }
 
 /**
@@ -626,11 +630,12 @@ export function givesAway(q: BQuestion, ref: string): boolean {
  * stories takes `turn` about. With `guarded`, one whose reference does not give the answer away, if there is one.
  */
 export function lessonFor(q: BQuestion, testament: BiblePrefs['testament'], turn: number, guarded = false): Lesson | null {
-  if (q.kind === 'story' && q.fact) return { text: q.fact.text, ref: q.fact.ref };
+  const ofPlace = (p: Place, f: PlaceFact): Lesson => ({ text: f.text, ref: f.ref, verse: PLACE_VERSES[p.id][p.facts.indexOf(f)] });
+  if (q.kind === 'story' && q.fact && q.place) return ofPlace(q.place, q.fact);
   if (q.kind === 'journey' && q.journey) {
-    if (q.form === 'who') return { text: q.journey.summary, ref: q.journey.ref };
+    if (q.form === 'who') return { text: q.journey.summary, ref: q.journey.ref, verse: JOURNEY_VERSES[q.journey.id][0] };
     const s = stopsOf(q.journey)[q.stop!];
-    return { text: s.text, ref: s.ref ?? q.journey.ref };
+    return { text: s.text, ref: s.ref ?? q.journey.ref, verse: JOURNEY_VERSES[q.journey.id][q.stop! + 1] };
   }
   if (!q.place) return null;
   const own = factsFor(q.place, testament);
@@ -638,7 +643,7 @@ export function lessonFor(q: BQuestion, testament: BiblePrefs['testament'], turn
   const quiet = guarded ? all.filter((f) => !givesAway(q, f.ref)) : all;
   const list = quiet.length ? quiet : all;
   const f = list[turn % Math.max(1, list.length)];
-  return f ? { text: f.text, ref: f.ref } : null;
+  return f ? ofPlace(q.place, f) : null;
 }
 
 /** A clue that narrows the answer down without giving it. */
