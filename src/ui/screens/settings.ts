@@ -15,7 +15,7 @@ import { avatarBadge, button, confirmSheet, iconButton, parentGate, segmented, s
 import { withArt } from '../art';
 import { h } from '../dom';
 import { playerSheet } from './players';
-import { atlas, bible, brand, ed } from '../../core/edition';
+import { atlas, bible, brand, ed, grownUp } from '../../core/edition';
 
 /** What the voice test says: Poppy introduces herself; the grown-up edition reads out a country. */
 function testLine(): Say {
@@ -157,7 +157,7 @@ export function settingsScreen(): Screen {
       ),
       section(
         '✨ Display',
-        bible() ? toggle('Mountains and valleys', s.showGround, (v) => set({ showGround: v }), 'The lie of the land on every map') : null,
+        grownUp() ? toggle('Mountains and valleys', s.showGround, (v) => set({ showGround: v }), bible() ? 'The lie of the land on every map' : 'Shading on the globe') : null,
         toggle('Calm motion', s.reduceMotion, (v) => set({ reduceMotion: v }), 'Less spinning, shaking and confetti'),
         toggle('Bigger text', s.bigText, (v) => set({ bigText: v })),
         canBuzz() ? toggle('Vibration', s.haptics, (v) => set({ haptics: v }), 'A little buzz on taps and answers') : null,
@@ -197,7 +197,7 @@ export function settingsScreen(): Screen {
               ? 'Scripture: The Holy Bible, Berean Standard Bible, BSB (public domain). Mountains and valleys: Terrain Tiles, from SRTM and GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA) and EU-DEM (produced using Copernicus data and information funded by the European Union). Place positions: OpenBible.info Bible Geocoding Data (CC BY 4.0). Map data: Natural Earth (public domain). References checked against the King James Version (public domain). Fonts: Inter, Source Serif 4 and Young Serif (OFL).'
               : ed(
               'Map data: Natural Earth (public domain) via world-atlas. Flags: flag-icons (MIT). Poppy’s voice: Kokoro text-to-speech (Apache 2.0). Fonts: Fredoka and Nunito (OFL).',
-              'Map data: Natural Earth (public domain) via world-atlas. Earth and city lights: NASA Visible Earth (public domain). Flags: flag-icons (MIT). Narration: Kokoro text-to-speech (Apache 2.0). Fonts: Inter and Source Serif 4 (OFL).',
+              'Map data: Natural Earth (public domain) via world-atlas. Earth and city lights: NASA Visible Earth (public domain). Mountains and valleys: Terrain Tiles, from GMTED2010 and SRTM (U.S. Geological Survey) and ETOPO1 (NOAA). Flags: flag-icons (MIT). Narration: Kokoro text-to-speech (Apache 2.0). Fonts: Inter and Source Serif 4 (OFL).',
             ),
           ),
         ),

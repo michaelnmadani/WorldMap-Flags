@@ -23,6 +23,7 @@ import { loadExtraFacts } from './core/facts';
 import { app } from './ui/app';
 import { installAndroidBack, stepBack } from './ui/androidBack';
 import { mountBackdrop } from './ui/backdrop';
+import { loadRelief } from './ui/relief';
 import { toast } from './ui/components';
 import { startUpdater } from './ui/updater';
 import { loadWorld } from './ui/world';
@@ -64,7 +65,11 @@ function boot(): void {
   const root = document.getElementById('app')!;
   app.mount(root);
   // Atlas plays in space: stars, and the Earth turning slowly behind the screens.
-  if (atlas()) mountBackdrop(root);
+  if (atlas()) {
+    mountBackdrop(root);
+    // Ready before the first globe is, without holding up the title screen.
+    setTimeout(() => store.settings.showGround && void loadRelief(), 2000);
+  }
   app.register('splash', splashScreen);
   app.register('players', playersScreen);
   app.register('home', homeScreen);

@@ -188,6 +188,7 @@ The app makes its own pictures, so they always match the game:
 - `node scripts/make-art.mjs [kids] [atlas] [bible]` photographs the game's own globe, flags and maps for the
   tiles on the home screens and the 27 journey thumbnails (`public/art/`). Run it after changing a map or its colours.
 - `python3 scripts/make-land.py` draws the landscapes at the foot of the screens (`src/assets/land-*.svg`).
+- `python3 scripts/make-world-relief.py` draws the mountains and valleys of Atlas's globe from heights of the ground.
 - `python3 scripts/make-earth.py <folder of NASA pictures> public/earth` prepares the Earth behind Atlas.
 
 `src/ui/picture.ts` shows one of these pictures, or an icon if it cannot be fetched. Each app carries only its
@@ -396,6 +397,9 @@ Where the grown-up edition lives:
 - `src/edition/grownupIcons.ts`: the line icons.
 - `src/styles/grownup.css`: the whole theme, scoped to `html.edition-grownup`, so the kids' edition is untouched.
 - `src/ui/globe.ts` (`LOOKS`): the globe's colours for each edition.
+- `src/ui/relief.ts`: the mountains and valleys on Atlas's globe (Explore, the quizzes and the country cards), shaded
+  from real heights and laid over the coloured countries by the graphics chip. Without WebGL the globe stays flat. A
+  switch in Settings turns them off. The kids' globe never has them. The pictures are in `public/relief`.
 - `src/ui/backdrop.ts`: the stars and the turning Earth. The map is painted once and wrapped round a ball by the
   graphics chip (WebGL), so turning it costs the phone almost nothing; without WebGL a still Earth is shown.
   It turns once in three minutes, stands still when *Reduce motion* is on, and steps aside
@@ -547,6 +551,7 @@ The browser tests never call the real database: they answer the community's requ
 
 ## Credits
 
+- The mountains and valleys on Atlas's globe: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), from GMTED2010 and SRTM (U.S. Geological Survey) and ETOPO1 (NOAA).
 - The Earth and the city lights behind Atlas: NASA Visible Earth (public domain), from the copies packaged in [three-globe](https://github.com/vasturiano/three-globe).
 - Map data: [Natural Earth](https://www.naturalearthdata.com/) (public domain), via [world-atlas](https://github.com/topojson/world-atlas) and [us-atlas](https://github.com/topojson/us-atlas).
 - Flags of today's countries: [flag-icons](https://github.com/lipis/flag-icons) (MIT).

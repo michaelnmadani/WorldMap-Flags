@@ -2,7 +2,8 @@
 import { geoCircle, geoContains, geoDistance, geoGraticule10, geoInterpolate, geoOrthographic, geoPath, type GeoProjection } from 'd3-geo';
 import type { WorldData, Shape, GeoMeta } from './world';
 import { store } from '../core/store';
-import { grownUp } from '../core/edition';
+import { atlas, grownUp } from '../core/edition';
+import { drawRelief, loadRelief, onRelief, reliefVersion } from './relief';
 
 export type Palette = 'quiz' | 'explore';
 
@@ -172,6 +173,11 @@ export class Globe {
     this.projection = geoOrthographic().clipAngle(90).precision(0.4);
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(this.el);
+    // Atlas shows the mountains and valleys; its small locator globe is too small for them.
+    if (atlas() && !this.opts.mini && store.settings.showGround) {
+      this.stopRelief = onRelief(() => (this.dirty = true));
+      void loadRelief();
+    }
     if (this.opts.interactive) this.bindPointers();
     this.start();
   }
@@ -549,6 +555,41 @@ export class Globe {
       .rotate(this.rotation);
   }
 
+  /** The light and shade of the ground for the view on show, kept to lay over a highlighted country as well. */
+  private stopRelief: (() => void) | null = null;
+  private relief: HTMLCanvasElement | null = null;
+
+  private renderRelief(ctx: CanvasRenderingContext2D): void {
+    const { width, height } = this.canvas;
+    const drawn = this.stopRelief && drawRelief({ width, height, radius: this.radius * this.zoom * this.dpr, rotation: this.rotation });
+    if (!drawn) {
+      this.relief = null;
+      return;
+    }
+    const own = (this.relief ??= document.createElement('canvas'));
+    if (own.width !== width || own.height !== height) {
+      own.width = width;
+      own.height = height;
+    }
+    const to = own.getContext('2d')!;
+    to.globalCompositeOperation = 'copy';
+    to.drawImage(drawn, 0, drawn.height - height, width, height, 0, 0, width, height);
+    ctx.drawImage(own, 0, 0, this.w, this.h);
+    this.el.dataset.relief = 'on';
+  }
+
+  /** The mountains of a country that has just been painted over in one colour. */
+  private reliefOver(ctx: CanvasRenderingContext2D, path: ReturnType<typeof geoPath>, shape: Shape): void {
+    if (!this.relief) return;
+    ctx.save();
+    ctx.beginPath();
+    path(shape);
+    ctx.clip();
+    ctx.globalAlpha = 0.6;
+    ctx.drawImage(this.relief, 0, 0, this.w, this.h);
+    ctx.restore();
+  }
+
   /** Static layer (ocean, land, borders): only redrawn when the view changes. */
   private base: HTMLCanvasElement | null = null;
   private baseKey = '';
@@ -622,6 +663,8 @@ export class Globe {
       ctx.fill();
     }
 
+    this.renderRelief(ctx);
+
     // Coastlines and borders: dark ink so every country edge is easy to see.
     const mini = this.opts.mini;
     const ink = L.ink[this.opts.palette];
@@ -660,7 +703,7 @@ export class Globe {
     const cy = h / 2;
 
     // Reuse the static layer while the globe is not moving (e.g. during a question).
-    const key = `${this.rotation.map((v) => v.toFixed(3)).join(',')}|${this.zoom.toFixed(4)}|${w}x${h}@${dpr}|${this.opts.palette}|${this.outlinesVersion}`;
+    const key = `${this.rotation.map((v) => v.toFixed(3)).join(',')}|${this.zoom.toFixed(4)}|${w}x${h}@${dpr}|${this.opts.palette}|${this.outlinesVersion}|${this.stopRelief ? reliefVersion() : 0}`;
     if (!this.base) this.base = document.createElement('canvas');
     const base = this.base;
     if (key !== this.baseKey || base.width !== this.canvas.width || base.height !== this.canvas.height) {
@@ -687,6 +730,7 @@ export class Globe {
       ctx.globalAlpha = 0.9;
       ctx.fill();
       ctx.restore();
+      this.reliefOver(ctx, path, this.second.shape);
       ctx.beginPath();
       path(this.second.shape);
       ctx.strokeStyle = 'rgba(255,255,255,0.95)';
@@ -708,6 +752,7 @@ export class Globe {
         ctx.shadowBlur = (8 + 10 * pulse) * look().glowBlur;
         ctx.fill();
         ctx.restore();
+        this.reliefOver(ctx, path, hl.shape);
         ctx.beginPath();
         path(hl.shape);
         ctx.strokeStyle = 'rgba(255,255,255,0.95)';
@@ -862,6 +907,9 @@ export class Globe {
     this.flight?.resolve();
     if (this.base) this.base.width = this.base.height = 0;
     this.base = null;
+    this.stopRelief?.();
+    if (this.relief) this.relief.width = this.relief.height = 0;
+    this.relief = null;
     // iOS keeps canvas memory until garbage collection unless the canvas is emptied.
     this.canvas.width = this.canvas.height = 0;
     this.el.remove();

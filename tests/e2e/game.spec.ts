@@ -1065,3 +1065,43 @@ test('every game tile shows its own picture, in all three editions', async ({ pa
     expect(Math.min(...sizes), folder).toBeGreaterThan(300);
   }
 });
+
+test('Atlas: mountains and valleys on the globe, unless they are switched off; none in Globe Hopper', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.length) return;
+    const ada = { id: 'ada1', name: 'Ada', avatar: '🦊', color: '#5b7cfa', created: 1 };
+    localStorage.setItem('globe-hopper.save.v1', JSON.stringify({ version: 1, players: [ada], activePlayerId: 'ada1', scores: [] }));
+  });
+  const home = async (url: string) => {
+    await page.goto(url);
+    await page.waitForTimeout(300);
+    await page.locator('.btn-play').click({ force: true });
+    await tap(page, '.player-card:not(.add)');
+  };
+  const explore = async () => {
+    await page.locator('button', { hasText: /Explore/ }).first().click();
+    await expect(page.locator('.explore-globe .globe canvas')).toBeVisible();
+  };
+  await home('/atlas.html');
+  await explore();
+  await expect(page.locator('.explore-globe .globe')).toHaveAttribute('data-relief', 'on');
+
+  await home('/atlas.html');
+  await tap(page, '[aria-label="Settings"]');
+  const toggle = page.locator('.screen-settings .toggle:has-text("Mountains and valleys")');
+  await expect(toggle.locator('.toggle-input')).toBeChecked();
+  await toggle.click();
+  await expect(toggle.locator('.toggle-input')).not.toBeChecked();
+  await home('/atlas.html');
+  await explore();
+  await page.waitForTimeout(3000);
+  await expect(page.locator('.explore-globe .globe')).not.toHaveAttribute('data-relief');
+
+  await home('/');
+  await tap(page, '[aria-label="Settings"]');
+  await expect(page.locator('.screen-settings')).not.toContainText('Mountains and valleys');
+  await home('/');
+  await explore();
+  await page.waitForTimeout(1500);
+  await expect(page.locator('.explore-globe .globe')).not.toHaveAttribute('data-relief');
+});

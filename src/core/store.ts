@@ -145,7 +145,7 @@ export interface Settings {
   showFacts: boolean;
   /** Lands of Milk and Honey: the verse under the choices while a question is open. */
   showRefs: boolean;
-  /** Lands of Milk and Honey: mountains, valleys and deserts on the maps. */
+  /** Atlas, and Lands of Milk and Honey: mountains and valleys on the maps. */
   showGround: boolean;
   lifelines: boolean;
   reduceMotion: boolean;
