@@ -623,6 +623,11 @@ html.edition-bible .review-q {
   flex-direction: column;
   gap: 8px;
 }
+/* Mountains and valleys on: the button is filled. */
+html.edition-bible .explore-ground[aria-pressed='true'] {
+  background: var(--accent-fill);
+  border-color: #d58d10;
+}
 .explore-hint {
   text-align: center;
   color: var(--ink-soft);

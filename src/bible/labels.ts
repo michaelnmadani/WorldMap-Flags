@@ -6,12 +6,19 @@ import type { Testament } from './types';
 export interface MapLabel {
   text: string;
   ll: [number, number];
-  kind: 'land' | 'sea';
+  /** Lands and seas; and the lie of the land (data/features.ts). */
+  kind: 'land' | 'sea' | 'range' | 'peak' | 'plain' | 'desert';
   t: Testament | 'both';
   /** Only when that testament is shown on its own (JUDAH gives way to JUDEA when both are on). */
   only?: boolean;
   show: [number, number];
   size?: number;
+  /** Turned this many degrees, to run along a range or a valley. */
+  angle?: number;
+  /** Written before the names of the lesser-known places. */
+  first?: boolean;
+  /** Never moved off the land, or off the water. */
+  on?: 'land' | 'water';
 }
 
 const FAR: [number, number] = [900, 9000];

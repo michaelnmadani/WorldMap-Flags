@@ -444,6 +444,10 @@ too (see "Android apps"), but not an iPhone app yet.
   the app, so they work offline. Other translations (NIV, ESV and so on) are under copyright and need a licence.
 - **Also:** a journeys viewer that follows a route stop by stop, an Explore map, the places collected, scoreboards
   and 32 awards. On the Explore map a journey can be chosen, and its route is drawn over the places.
+- **The lie of the land:** every map shows mountains, valleys, plains and deserts, shaded from real heights and named,
+  with the smaller rivers of the Holy Land. In a quiz a name that shares a word with a choice is left off. A button on
+  the Explore map, or a switch in Settings, turns them off and on. `scripts/make-relief.py`
+  draws the pictures and traces the rivers; the names are in `src/bible/data/features.ts`.
 - **The writing:** every line is in plain words of our own, with the chapter and verse. Every reference is checked against the King James Version by `npx tsx scripts/check-bible.ts <folder of
   KJV text>`. The telling is neutral, the map has no modern borders, and places whose site is not known for sure
   say so.
@@ -558,5 +562,5 @@ The browser tests never call the real database: they answer the community's requ
   `scripts/extract-admin1.ts`.
 - Poppy's voice and the grown-up edition's voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) text-to-speech (Apache 2.0).
 - Fonts: Fredoka and Nunito (SIL Open Font License), via Fontsource.
-- Lands of Milk and Honey: place positions from the [OpenBible.info Bible Geocoding Data](https://github.com/openbibleinfo/Bible-Geocoding-Data) (CC BY 4.0); scripture from the [Berean Standard Bible](https://berean.bible) (public domain); references checked against the King James Version (public domain); Source Serif 4 and Inter fonts (SIL Open Font License).
+- Lands of Milk and Honey: place positions from the [OpenBible.info Bible Geocoding Data](https://github.com/openbibleinfo/Bible-Geocoding-Data) (CC BY 4.0); scripture from the [Berean Standard Bible](https://berean.bible) (public domain); references checked against the King James Version (public domain); heights from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/): SRTM and GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA) and EU-DEM (produced using Copernicus data and information funded by the European Union); Source Serif 4 and Inter fonts (SIL Open Font License).
 - Globe rendering: [d3-geo](https://github.com/d3/d3-geo) and [topojson-client](https://github.com/topojson/topojson-client).

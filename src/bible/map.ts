@@ -8,7 +8,9 @@
 import type { Feature, FeatureCollection, LineString, MultiLineString, MultiPolygon, Polygon, Position } from 'geojson';
 import { feature } from 'topojson-client';
 import { store } from '../core/store';
-import { MAP_LABELS, type MapLabel } from './labels';
+import { FEATURES } from './data/features';
+import { RELIEF, STREAMS } from './data/relief';
+import { MAP_LABELS } from './labels';
 import type { PlaceKind, TestamentChoice } from './types';
 
 const RAD = Math.PI / 180;
@@ -97,6 +99,37 @@ export function bibleMapIfLoaded(): BibleMapData | null {
   return loaded;
 }
 
+/** Pictures of the ground's height, each with the corners it is stretched between (in map units). */
+interface Ground {
+  pictures: { img: ImageBitmap | HTMLImageElement; x: number; y: number; w: number; h: number }[];
+  streams: Path2D;
+}
+let ground: Promise<Ground> | null = null;
+
+export function loadGround(): Promise<Ground> {
+  if (!ground) {
+    ground = (async () => {
+      const pictures = await Promise.all(
+        RELIEF.map(async ({ src, box: [W, N, E, S] }) => {
+          const img = new Image();
+          img.src = src;
+          await img.decode();
+          // Opened out once, so that moving the map does not have to do it again and again.
+          const open = typeof createImageBitmap === 'function' ? await createImageBitmap(img).catch(() => img) : img;
+          return { img: open, x: W, y: projY(N), w: E - W, h: projY(S) - projY(N) };
+        }),
+      );
+      const streams = new Path2D();
+      for (const line of Object.values(STREAMS)) trace(streams, line, false);
+      return { pictures, streams };
+    })();
+    ground.catch(() => {
+      ground = null;
+    });
+  }
+  return ground;
+}
+
 // ---------------------------------------------------------------- what can be put on the map
 
 export interface MapMarker {
@@ -178,6 +211,12 @@ const LOOK = {
   river: 'rgba(86, 132, 150, 0.85)',
   regionText: 'rgba(110, 78, 44, 0.62)',
   seaText: 'rgba(52, 96, 112, 0.72)',
+  regionTextOnGround: 'rgba(92, 62, 30, 0.9)',
+  /** On the relief the names of water sit on brown and green, not on paper. */
+  seaTextOnGround: 'rgba(30, 78, 98, 0.95)',
+  range: 'rgba(98, 54, 20, 0.95)',
+  plain: 'rgba(58, 88, 34, 0.98)',
+  desert: 'rgba(140, 82, 16, 0.98)',
   placeText: '#3d2c1a',
   halo: 'rgba(253, 245, 222, 0.94)',
   marker: '#4a3824',
@@ -254,11 +293,20 @@ function bowed(a: [number, number], b: [number, number], side: number): [number,
  * What a name is matched by against the names on the sheet: its telling words ('River Jordan'
  * gives 'jordan'), or the whole name when it has none ('The Great Sea', 'Red Sea').
  */
-const PLAIN_WORDS = new Set(['the', 'of', 'sea', 'river', 'mount', 'land', 'great', 'and', 'valley', 'plain', 'city', 'lake', 'brook']);
-export function nameKeys(name: string): string[] {
+const PLAIN_WORDS = new Set(['the', 'of', 'sea', 'river', 'mount', 'land', 'great', 'and', 'valley', 'plain', 'city', 'lake', 'brook', 'mountains', 'hill', 'hills', 'country', 'desert', 'wilderness']);
+function nameKeys(name: string): string[] {
   const plain = name.toLowerCase().replace(/[^a-z\s-]/g, ' ').replace(/\s+/g, ' ').trim();
   const words = plain.split(/[\s-]+/).filter((w) => w.length >= 4 && !PLAIN_WORDS.has(w));
   return words.length ? words : plain ? [plain] : [];
+}
+
+/** Whether a name written on the sheet gives away the name of a place: they share a telling word, or one holds the other. */
+export function sharesName(written: string, name: string): boolean {
+  const flat = (n: string) => ` ${n.toLowerCase().replace(/[^a-z]+/g, ' ').trim()} `;
+  const [a, b] = [flat(written), flat(name)];
+  if (a.includes(b) || b.includes(a)) return true;
+  const keys = nameKeys(name);
+  return nameKeys(written).some((w) => keys.some((x) => w.startsWith(x) || x.startsWith(w)));
 }
 
 /** How far a name may move to find clear ground, in letter heights: where it belongs first, then nearby. */
@@ -295,8 +343,13 @@ export class BibleMap {
   private hidden: string[] = [];
   private markers: MapMarker[] = [];
   /** the names of the stops of the journey on show, written over its line */
+  /** Where the names of the land that go before those of lesser places are written. */
+  private reserved: Box[] = [];
   private overLine: { text: string; box: Box }[] = [];
   private pins: MapPin[] = [];
+  /** The lie of the land, when it is on show, and whether its names are written too. */
+  private ground: Ground | null = null;
+  private groundNames = true;
   private highlight: (Highlight & { born: number }) | null = null;
   private legs: Leg[] = [];
   private routeStops: RouteStop[] = [];
@@ -317,6 +370,7 @@ export class BibleMap {
   private velocity: [number, number] = [0, 0];
   private lastMove = 0;
   private ro: ResizeObserver;
+  private probe: CanvasRenderingContext2D | null = null;
   private base: HTMLCanvasElement | null = null;
   private baseKey = '';
   private version = 0;
@@ -519,8 +573,23 @@ export class BibleMap {
    */
   setLabels(t: TestamentChoice | null, hide: string[] = []): void {
     this.labels = t;
-    this.hidden = hide.flatMap((n) => nameKeys(n));
+    this.hidden = hide;
     this.changed();
+  }
+
+  /**
+   * Mountains, valleys, deserts and the smaller rivers, unless the player has turned them off. The map is there to
+   * use while the pictures are on their way; if they cannot be had it stays a plain sheet.
+   */
+  showGround(names = true): void {
+    this.groundNames = names;
+    const set = (g: Ground | null) => {
+      if (this.destroyed || g === this.ground) return;
+      this.ground = g;
+      this.changed();
+    };
+    if (!store.settings.showGround) return set(null);
+    void loadGround().then((g) => set(store.settings.showGround ? g : null), () => {});
   }
 
   setMarkers(markers: MapMarker[]): void {
@@ -795,6 +864,17 @@ export class BibleMap {
     }
     ctx.fillStyle = LOOK.land;
     ctx.fill(this.data.land, 'evenodd');
+    if (this.ground) {
+      ctx.imageSmoothingQuality = moving ? 'low' : 'high';
+      const [halfW, halfH] = [this.w / 2 / k, this.h / 2 / k];
+      for (const p of this.ground.pictures) {
+        if (p.x > this.cx + halfW || p.x + p.w < this.cx - halfW || p.y > this.cy + halfH || p.y + p.h < this.cy - halfH) continue;
+        // Drawn out far beyond its own size a picture is only a blur, so it steps back.
+        ctx.globalAlpha = clamp(1.3 - (k * p.w) / p.img.width / 12, 0.45, 1);
+        ctx.drawImage(p.img, p.x, p.y, p.w, p.h);
+      }
+      ctx.globalAlpha = 1;
+    }
     // A warm tint just inside the coast, like hand-coloured paper.
     if (!mini && !moving) {
       ctx.save();
@@ -808,6 +888,10 @@ export class BibleMap {
     ctx.strokeStyle = LOOK.river;
     ctx.lineWidth = (mini ? 0.6 : clamp(0.9 + Math.log10(k) * 0.5, 1, 2.2)) / k;
     ctx.stroke(this.data.rivers);
+    if (this.ground && this.spanKm < 700) {
+      ctx.lineWidth = 1.1 / k;
+      ctx.stroke(this.ground.streams);
+    }
     ctx.fillStyle = LOOK.lake;
     ctx.fill(this.data.lakes, 'evenodd');
     ctx.strokeStyle = LOOK.coast;
@@ -848,8 +932,8 @@ export class BibleMap {
    * What a name of a land or sea must not be written across: the places and their names, the pins,
    * the ring round the answer and the scale bar (`solid`), and, less strictly, the line of a journey.
    */
-  private obstacles(ctx: CanvasRenderingContext2D): { solid: Box[]; line: [number, number][] } {
-    const solid = this.renderMarkers(ctx, true);
+  private obstacles(ctx: CanvasRenderingContext2D, upTo = Infinity): { solid: Box[]; line: [number, number][] } {
+    const solid = this.renderMarkers(ctx, true, upTo);
     solid.push({ x: 0, y: this.h - 32, w: this.scaleWidth() + 24, h: 32 });
     for (const p of this.pins) {
       const [x, y] = this.project(p.ll);
@@ -899,6 +983,7 @@ export class BibleMap {
    * is left out where it would still run into something, or where a marker already carries it.
    */
   private renderNames(ctx: CanvasRenderingContext2D): void {
+    this.reserved = [];
     if (!this.labels) return;
     const span = this.spanKm;
     const taken = new Set<string>();
@@ -909,56 +994,111 @@ export class BibleMap {
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.lineJoin = 'round';
-    const wanted = (MAP_LABELS as MapLabel[])
+    const wanted = (this.ground && this.groundNames ? [...MAP_LABELS, ...FEATURES] : MAP_LABELS)
       .filter((l) => {
         if (span < l.show[0] || span > l.show[1]) return false;
         if (l.t !== 'both' && this.labels !== 'both' && l.t !== this.labels) return false;
         if (l.only && this.labels === 'both') return false;
-        if (this.hidden.length && nameKeys(l.text).some((w) => this.hidden.some((x) => w.startsWith(x) || x.startsWith(w)))) return false;
+        if (this.hidden.some((name) => sharesName(l.text, name))) return false;
         return !taken.has(l.text.replace('\n', ' ').toLowerCase());
       })
       .map((l, i) => ({ l, i }))
-      .sort((a, b) => (b.l.size ?? 13) - (a.l.size ?? 13) || a.i - b.i);
-    const placed: Array<[number, number, number, number]> = [];
-    const { solid, line } = this.obstacles(ctx);
+      .sort((a, b) => Number(!!b.l.first) - Number(!!a.l.first) || (b.l.size ?? 13) - (a.l.size ?? 13) || a.i - b.i);
+    type Bounds = [number, number, number, number];
+    const placed: Bounds[] = [];
+    let { solid, line } = this.obstacles(ctx, wanted[0]?.l.first ? 1 : Infinity);
+    let ahead = !!wanted[0]?.l.first;
     for (const { l } of wanted) {
+      if (ahead && !l.first) {
+        // The names of the lesser places come next: the rest of the land's names keep clear of those as well.
+        ahead = false;
+        ({ solid, line } = this.obstacles(ctx));
+      }
       const [x0, y0] = this.project(l.ll);
-      const water = l.kind === 'sea';
+      if (x0 < -200 || x0 > this.w + 200 || y0 < -200 || y0 > this.h + 200) continue;
+      const land = l.kind === 'land';
       const size = (l.size ?? 13) * big;
       const gap = size * 0.22;
-      ctx.font = water ? `italic 400 ${size}px ${SERIF}` : `600 ${size}px ${SERIF}`;
-      const lines = water ? l.text.split('\n') : l.text.toUpperCase().split('\n');
-      const widths = lines.map((line) => ctx.measureText(line).width + (water ? 0 : gap * (line.length - 1)));
+      ctx.font = land ? `600 ${size}px ${SERIF}` : `italic 400 ${size}px ${SERIF}`;
+      const lines = (land ? l.text.toUpperCase() : l.text).split('\n');
+      const widths = lines.map((line) => ctx.measureText(line).width + (land ? gap * (line.length - 1) : 0));
       const bw = Math.max(...widths);
       const bh = lines.length * size * 1.15;
       // Where it belongs if that is clear, or a little to one side.
-      let best: { x: number; y: number; box: [number, number, number, number]; cost: number } | null = null;
-      for (const [ox, oy] of NUDGES) {
+      let best: { x: number; y: number; boxes: Bounds[]; cost: number } | null = null;
+      // A turned name is kept clear of others piece by piece: one box round it all would be mostly empty.
+      const turn = (l.angle ?? 0) * RAD;
+      const pieces = turn ? Math.ceil(bw / bh) : 1;
+      const pw = turn ? (bw / pieces) * Math.abs(Math.cos(turn)) + bh * Math.abs(Math.sin(turn)) : bw;
+      const ph = turn ? (bw / pieces) * Math.abs(Math.sin(turn)) + bh * Math.abs(Math.cos(turn)) : bh;
+      const peak = l.kind === 'peak';
+      // The name of a peak belongs to one spot: above it, or a little further off.
+      for (const [ox, oy] of peak ? [[0, -1], [0, 1.1]] : l.on ? NUDGES.slice(0, 9) : NUDGES) {
         const x = x0 + ox * size;
         const y = y0 + oy * size;
-        const box: [number, number, number, number] = [x - bw / 2 - 5, y - bh / 2 - 2, x + bw / 2 + 5, y + bh / 2 + 2];
+        const boxes = Array.from({ length: pieces }, (_, i): Bounds => {
+          const along = ((i + 0.5) / pieces - 0.5) * bw;
+          const bx = x + along * Math.cos(turn);
+          const by = y + along * Math.sin(turn);
+          return [bx - pw / 2 - (turn ? 1 : 5), by - ph / 2 - 2, bx + pw / 2 + (turn ? 1 : 5), by + ph / 2 + 2];
+        });
+        if (peak) boxes.push([x0 - 6, y0 - 6, x0 + 6, y0 + 4]);
         // A name running off the sheet reads as a mistake, so it waits until it fits.
-        if (box[0] < 0 || box[2] > this.w || box[1] < 0 || box[3] > this.h) continue;
-        if (placed.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) continue;
-        if (solid.some((o) => box[0] < o.x + o.w && box[2] > o.x && box[1] < o.y + o.h && box[3] > o.y)) continue;
-        const crossed = line.filter(([px, py]) => px > box[0] && px < box[2] && py > box[1] && py < box[3]).length;
+        if (boxes.some((b) => b[0] < 0 || b[2] > this.w || b[1] < 0 || b[3] > this.h)) continue;
+        if (placed.some((o) => boxes.some((b) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]))) continue;
+        if (solid.some((o) => boxes.some((b) => b[0] < o.x + o.w && b[2] > o.x && b[1] < o.y + o.h && b[3] > o.y))) continue;
+        if (l.on && !this.staysOn(l.on, boxes)) continue;
+        const crossed = line.filter(([px, py]) => boxes.some((b) => px > b[0] && px < b[2] && py > b[1] && py < b[3])).length;
         const cost = crossed * 3 + Math.hypot(ox, oy);
-        if (!best || cost < best.cost) best = { x, y, box, cost };
+        if (!best || cost < best.cost) best = { x, y, boxes, cost };
       }
       if (!best) continue;
       const { x, y } = best;
-      placed.push(best.box);
-      ctx.fillStyle = water ? LOOK.seaText : LOOK.regionText;
-      ctx.strokeStyle = water ? 'rgba(200, 220, 216, 0.55)' : 'rgba(240, 228, 198, 0.55)';
+      placed.push(...best.boxes);
+      if (l.first) this.reserved.push(...best.boxes.map(([a, b, c, d]) => ({ x: a, y: b, w: c - a, h: d - b })));
+      const inks = { land: this.ground ? LOOK.regionTextOnGround : LOOK.regionText, sea: this.ground ? LOOK.seaTextOnGround : LOOK.seaText, range: LOOK.range, peak: LOOK.range, plain: LOOK.plain, desert: LOOK.desert };
+      ctx.fillStyle = inks[l.kind];
+      ctx.strokeStyle = l.kind === 'sea' && !this.ground ? 'rgba(200, 220, 216, 0.55)' : this.ground ? 'rgba(250, 240, 212, 0.7)' : 'rgba(240, 228, 198, 0.55)';
       ctx.lineWidth = 2.5;
+      if (peak) {
+        ctx.beginPath();
+        ctx.moveTo(x0 - 5, y0 + 3.5);
+        ctx.lineTo(x0, y0 - 5);
+        ctx.lineTo(x0 + 5, y0 + 3.5);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.fill();
+      }
+      if (turn) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(turn);
+        ctx.strokeText(l.text, -bw / 2, 0);
+        ctx.fillText(l.text, -bw / 2, 0);
+        ctx.restore();
+        continue;
+      }
       lines.forEach((line, i) => {
         const yy = y + (i - (lines.length - 1) / 2) * size * 1.15;
-        if (water) {
+        if (land) this.spaced(ctx, line, x, yy, gap);
+        else {
           ctx.strokeText(line, x - widths[i] / 2, yy);
           ctx.fillText(line, x - widths[i] / 2, yy);
-        } else this.spaced(ctx, line, x, yy, gap);
+        }
       });
     }
+  }
+
+  /** Whether a name lies on land from end to end, or has its middle in the water. */
+  private staysOn(on: 'land' | 'water', boxes: [number, number, number, number][]): boolean {
+    const ctx = (this.probe ??= document.createElement('canvas').getContext('2d')!);
+    const land = ([a, b, c, d]: [number, number, number, number]) => {
+      const [x, y] = [((a + c) / 2 - this.w / 2) / this.k + this.cx, ((b + d) / 2 - this.h / 2) / this.k + this.cy];
+      return ctx.isPointInPath(this.data.land, x, y, 'evenodd');
+    };
+    const [a, b, c, d] = boxes[0];
+    if (on === 'water') return !land(boxes[0]);
+    return boxes.length > 1 ? boxes.every(land) : land([a, b, a + 12, d]) && land([c - 12, b, c, d]);
   }
 
   private drawMarker(ctx: CanvasRenderingContext2D, kind: PlaceKind, x: number, y: number, color: string, big = false): void {
@@ -1059,8 +1199,8 @@ export class BibleMap {
     ctx.fillText(text, spot.x + 2, spot.y + spot.h / 2);
   }
 
-  /** The places and their names; with `measure`, only where they will go, with nothing drawn. */
-  private renderMarkers(ctx: CanvasRenderingContext2D, measure = false): Box[] {
+  /** The places and their names; with `measure`, only where they will go, with nothing drawn (and no names above rank `upTo`). */
+  private renderMarkers(ctx: CanvasRenderingContext2D, measure = false, upTo = Infinity): Box[] {
     const taken: Box[] = [];
     if (!this.markers.length) return taken;
     const span = this.spanKm;
@@ -1101,7 +1241,13 @@ export class BibleMap {
     if (!measure) for (const { m, s } of clear) this.drawMarker(ctx, m.kind, s[0], s[1], m.color ?? LOOK.marker, !!m.color);
     // The best-known places get their names first; the rest fit in where there is room.
     const blocked = [...taken, ...line];
+    let best = true;
     for (const { m, s } of [...clear].sort((a, b) => (a.m.rank ?? 2) - (b.m.rank ?? 2))) {
+      if ((m.rank ?? 2) > upTo) break;
+      if (best && (m.rank ?? 2) > 1) {
+        best = false;
+        blocked.push(...this.reserved);
+      }
       if (m.label && this.placeLabel(ctx, m.label, s[0], s[1], blocked, !!m.color, m.color ? '#14603a' : LOOK.placeText, 12.5, measure)) taken.push(blocked[blocked.length - 1]);
     }
     return taken;

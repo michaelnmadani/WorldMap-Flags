@@ -5,6 +5,10 @@ import { BibleQuiz, givesAway, kindsFor, lessonFor, poolCounts, quizName, region
 import { PLACES, PLACE_BY_ID, inTestament } from '../../src/bible/places';
 import { JOURNEYS, stopsOf } from '../../src/bible/journeys';
 import { AWARDS } from '../../src/bible/awards';
+import { MAP_LABELS } from '../../src/bible/labels';
+import { sharesName } from '../../src/bible/map';
+import { FEATURES } from '../../src/bible/data/features';
+import { RELIEF, STREAMS } from '../../src/bible/data/relief';
 import { scriptureFor, verseText } from '../../src/bible/scripture';
 import { JOURNEY_VERSES, PLACE_VERSES } from '../../src/bible/data/verse-choice';
 import { VERSES } from '../../src/bible/data/verses';
@@ -232,6 +236,33 @@ describe('Lands of Milk and Honey', () => {
           for (const n of names) expect(new RegExp(`\\b${n}\\b`).test(pieces.join(' ____ ')), `${lesson.verse}: ${n}`).toBe(false);
         }
     expect(gaps).toBeGreaterThan(300);
+  });
+
+  it('leaves names off a quiz map that would give the answer away', () => {
+    expect(sharesName('The Great Sea\n(Mediterranean)', 'The Great Sea')).toBe(true);
+    expect(sharesName('River Jordan', 'Bethany beyond the Jordan')).toBe(true);
+    expect(sharesName('Mountains of Sinai', 'Mount Sinai')).toBe(true);
+    expect(sharesName('Mount Ebal', 'Mount Gerizim and Mount Ebal')).toBe(true);
+    expect(sharesName('Red Sea', 'Dead Sea')).toBe(false);
+    expect(sharesName('Jordan Valley', 'Valley of Elah')).toBe(false);
+    for (const l of [...MAP_LABELS, ...FEATURES]) for (const p of PLACES) {
+      if (p.name.toLowerCase() === l.text.toLowerCase().replace('\n', ' ')) expect(sharesName(l.text, p.name), p.name).toBe(true);
+    }
+  });
+
+  it('has the lie of the land for the Explore map, all of it on the sheet', () => {
+    const [far, , near] = RELIEF.map((r) => r.box);
+    const inside = ([x, y]: readonly number[], [w, n, e, s]: number[]) => x >= w && x <= e && y <= n && y >= s;
+    expect(new Set(FEATURES.map((f) => f.text)).size).toBe(FEATURES.length);
+    for (const f of FEATURES) {
+      expect(inside(f.ll, far), f.text).toBe(true);
+      expect(f.show[0], f.text).toBeLessThan(f.show[1]);
+    }
+    for (const kind of ['range', 'peak', 'plain', 'desert', 'sea']) expect(FEATURES.some((f) => f.kind === kind), kind).toBe(true);
+    for (const [name, line] of Object.entries(STREAMS)) {
+      expect(line.length, name).toBeGreaterThan(10);
+      for (const p of line) expect(inside(p, near), name).toBe(true);
+    }
   });
 
   it('has awards with names and different ids', () => {

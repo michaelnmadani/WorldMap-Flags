@@ -126,6 +126,7 @@ export function journeyScreen(params: { id: string }): Screen {
         slot.replaceChildren();
         map = new BibleMap(data, { interactive: true });
         slot.appendChild(map.el);
+        map.showGround();
         map.setLabels(j.t);
         map.setRoute(routeStops(stops));
         map.jumpToFrame(routeFrame(stops), 36, 120);

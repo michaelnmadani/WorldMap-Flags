@@ -552,6 +552,7 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
           if (destroyed) return;
           map = new BibleMap(data, { interactive: true });
           mapSlot.appendChild(map.el);
+          map.showGround();
           map.jumpToFrame(WHOLE, 10);
         } catch {
           if (destroyed) return;

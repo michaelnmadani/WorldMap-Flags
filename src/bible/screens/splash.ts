@@ -47,6 +47,7 @@ export function splashScreen(): Screen {
           if (gone) return;
           map = new BibleMap(data, { interactive: false });
           slot.appendChild(map.el);
+          map.showGround(false);
           map.setLabels('both');
           const j = JOURNEY_BY_ID.get('paul-2')!;
           const stops = stopsOf(j);

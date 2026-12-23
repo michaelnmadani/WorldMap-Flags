@@ -5,8 +5,9 @@ import '@fontsource/source-serif-4/latin-400.css';
 import '@fontsource/source-serif-4/latin-400-italic.css';
 import '../styles/bible.css';
 import { editionInfo } from '../core/bridge';
+import { store } from '../core/store';
 import { app } from '../ui/app';
-import { loadBibleMap } from './map';
+import { loadBibleMap, loadGround } from './map';
 import { PLACES } from './places';
 import { awardsScreen } from './screens/awards';
 import { exploreScreen } from './screens/explore';
@@ -35,5 +36,7 @@ export function registerBible(): void {
   app.register('journeys', journeysScreen);
   app.register('journey', journeyScreen);
   // Start unrolling the map straight away.
-  void loadBibleMap().catch(() => {});
+  void loadBibleMap()
+    .then(() => (store.settings.showGround ? loadGround() : null))
+    .catch(() => {});
 }

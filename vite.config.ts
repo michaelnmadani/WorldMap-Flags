@@ -31,8 +31,8 @@ function serviceWorker(): Plugin {
       // uses: its own voice, and the Bible edition's map only in the Bible app (which has no
       // recorded voice and no flags). The website is every edition, so it keeps everything.
       const unused: Record<string, string[]> = {
-        kids: ['voice-atlas', 'data/bible-map.json', 'earth', 'art/atlas', 'art/bible'],
-        grownup: ['voice', 'data/bible-map.json', 'art/kids', 'art/bible'],
+        kids: ['voice-atlas', 'data/bible-map.json', 'data/relief', 'earth', 'art/atlas', 'art/bible'],
+        grownup: ['voice', 'data/bible-map.json', 'data/relief', 'art/kids', 'art/bible'],
         bible: ['voice', 'voice-atlas', 'flags', 'data/world.json', 'data/historical.json', 'data/meta.json', 'earth', 'art/kids', 'art/atlas'],
       };
       for (const path of unused[process.env.VITE_EDITION ?? ''] ?? []) rmSync(join(outDir, path), { recursive: true, force: true });

@@ -14,6 +14,7 @@ export const ICONS = {
   speaker: svg(SPEAKER + '<path stroke-width="2.4" d="M15.5 9a4.5 4.5 0 010 6M18.2 6.5a8 8 0 010 11"/>'),
   mute: svg(SPEAKER + '<path stroke-width="2.6" d="M16 9.5l5 5M21 9.5l-5 5"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  mountain: svg('<path d="M2.5 19l6.5-12 4 7 2.5-4 6 9z"/>'),
   minus: svg('<path d="M5 12h14"/>'),
   edit: svg('<path stroke-width="2.4" d="M4 20l1-4L16 5l3 3L8 19z"/>'),
   chevron: svg('<path d="M6 9l6 6 6-6"/>'),

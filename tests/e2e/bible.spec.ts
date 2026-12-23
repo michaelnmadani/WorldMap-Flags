@@ -75,6 +75,35 @@ test('follows a journey to the end', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('shows the lie of the land on the Explore map, and remembers when it is turned off', async ({ page }) => {
+  // They are fetched as the app starts.
+  const pictures = Promise.all(['relief.webp', 'relief-paul.webp', 'relief-near.webp'].map((f) => page.waitForResponse((r) => r.url().endsWith(`/data/${f}`))));
+  const errors = await newPlayer(page);
+  await page.locator('.mini-tile, .mode-tile', { hasText: 'Explore' }).first().click();
+  const canvas = page.locator('.explore-map canvas');
+  await expect(canvas).toBeVisible();
+  for (const r of await pictures) expect(r.status()).toBeLessThan(400);
+  const button = page.getByRole('button', { name: 'Mountains, valleys and deserts' });
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  // How many different colours the map has: many on the shaded relief, few on the plain sheet.
+  const colours = () =>
+    canvas.evaluate((c: HTMLCanvasElement) => {
+      const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+      const seen = new Set<number>();
+      for (let i = 0; i < d.length; i += 4 * 7) seen.add((d[i] >> 2) * 4096 + (d[i + 1] >> 2) * 64 + (d[i + 2] >> 2));
+      return seen.size;
+    });
+  await page.waitForTimeout(500);
+  const shaded = await colours();
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await page.waitForTimeout(300);
+  expect(await colours()).toBeLessThan(shaded * 0.8);
+  await page.reload();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('globe-hopper.bible.save.v1')!).settings.showGround)).toBe(false);
+  expect(errors).toEqual([]);
+});
+
 test('draws a chosen journey on the Explore map, and takes it off again', async ({ page }) => {
   const errors = await newPlayer(page);
   await page.locator('.mini-tile, .mode-tile', { hasText: 'Explore' }).first().click();

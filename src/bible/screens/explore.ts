@@ -4,6 +4,7 @@ import { app, type Screen } from '../../ui/app';
 import { button, iconButton, loadError, sheet, toast } from '../../ui/components';
 import { h } from '../../ui/dom';
 import { ICONS } from '../../ui/icons';
+import { store } from '../../core/store';
 import { award } from '../awards';
 import { JOURNEY_BY_ID, stopsOf } from '../journeys';
 import { BibleMap, loadBibleMap, type MapMarker } from '../map';
@@ -49,6 +50,16 @@ export function exploreScreen(): Screen {
     map.setLabels(testament);
     map.setMarkers(markers());
   };
+
+  /** Mountains, valleys, deserts and rivers, or the plain sheet. */
+  const showGround = () => {
+    groundButton.setAttribute('aria-pressed', String(store.settings.showGround));
+    map?.showGround();
+  };
+  const groundButton = iconButton(ICONS.mountain, 'Mountains, valleys and deserts', () => {
+    store.updateSettings({ showGround: !store.settings.showGround });
+    showGround();
+  }, 'explore-ground');
 
   /** Draws the chosen journey, or takes it off again. */
   const showJourney = (ms = 1200) => {
@@ -112,6 +123,7 @@ export function exploreScreen(): Screen {
   const zoom = h(
     'div',
     { class: 'explore-zoom' },
+    groundButton,
     iconButton(ICONS.plus, 'Zoom in', () => map?.zoomBy(1.8)),
     iconButton(ICONS.minus, 'Zoom out', () => map?.zoomBy(1 / 1.8)),
   );
@@ -154,6 +166,7 @@ export function exploreScreen(): Screen {
         });
         slot.appendChild(map.el);
         map.jumpTo([35.4, 31.9], 420);
+        showGround();
         showJourney(0);
       }).catch(() => slot.replaceChildren(loadError(load)));
       load();
