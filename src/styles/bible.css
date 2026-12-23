@@ -275,14 +275,15 @@ html.edition-bible .screen > .honey {
   pointer-events: none;
 }
 .honey svg {
-  display: block;
-  overflow: visible;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 3px 4px rgba(138, 79, 5, 0.25));
+  overflow: visible;
 }
 .honey .drop {
-  transform-origin: 50% 24px;
+  transform-origin: 50% 16%;
+  will-change: transform;
   animation: honey-run 7s ease-in-out infinite alternate;
 }
 .honey .d2 {

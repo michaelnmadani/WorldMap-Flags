@@ -29,7 +29,7 @@ const SCREENS = [
 // dripping from the top, as on its title screen, and its icon with rounded corners.
 const atlasGlobe = 'data:image/png;base64,' + readFileSync(root + 'store/atlas/splash-2732.png').toString('base64');
 const honeyIcon = readFileSync(root + 'scripts/assets/bible-icon.svg', 'utf8');
-const honeyDrip = readFileSync(root + 'src/bible/screens/splash.ts', 'utf8').match(/const HONEY = `([\s\S]*?)\n\$\{/)[1] + '</svg>';
+const honeyDrip = (await import('../src/bible/honey.ts')).stillHoney();
 const EDITIONS = {
   atlas: {
     page: 'atlas.html',
