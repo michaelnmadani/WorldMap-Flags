@@ -1,4 +1,4 @@
-// Footprints in the Scriptures: the whole map to wander, every place of the chosen testament on it.
+// Lands of Milk and Honey: the whole map to wander, every place of the chosen testament on it.
 import { sfx } from '../../audio/sfx';
 import type { Screen } from '../../ui/app';
 import { iconButton, loadError, toast } from '../../ui/components';

@@ -40,12 +40,12 @@ function play(prefs: BiblePrefs, seed: number) {
   return { quiz, asked };
 }
 
-describe('Footprints in the Scriptures', () => {
+describe('Lands of Milk and Honey', () => {
   it('is its own edition with its own name', () => {
     as('bible');
     expect(edition()).toBe('bible');
-    expect(BRANDS.bible.name).toBe('Footprints in the Scriptures');
-    expect(BRANDS.bible.short).toBe('Footprints');
+    expect(BRANDS.bible.name).toBe('Lands of Milk and Honey');
+    expect(BRANDS.bible.short).toBe('Milk & Honey');
   });
 
   it('keeps its music and voice off until the player turns them on', () => {

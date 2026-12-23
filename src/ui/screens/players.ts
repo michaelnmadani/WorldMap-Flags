@@ -104,7 +104,7 @@ export function playerSheet(existing: Player | null, onDone: (p: Player) => void
 export function playersScreen(params: { add?: boolean }): Screen {
   const list = h('div', { class: 'player-grid' });
   const mascot = new Mascot('sm', 'wave');
-  // Footprints in the Scriptures counts places collected; the countries game counts passport stamps.
+  // Lands of Milk and Honey counts places collected; the countries game counts passport stamps.
   const total = bible() ? editionInfo.placeTotal : MODERN.length;
 
   const choose = (p: Player) => {

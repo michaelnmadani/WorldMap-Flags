@@ -1,4 +1,4 @@
-// Footprints in the Scriptures: one journey, followed stop by stop on the map.
+// Lands of Milk and Honey: one journey, followed stop by stop on the map.
 import { sfx } from '../../audio/sfx';
 import { narrator } from '../../audio/voice';
 import { store } from '../../core/store';

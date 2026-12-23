@@ -20,7 +20,7 @@ import { atlas, bible, brand, ed } from '../../core/edition';
 /** What the voice test says: Poppy introduces herself; the grown-up edition reads out a country. */
 function testLine(): Say {
   if (bible()) {
-    const text = 'Welcome to Footprints in the Scriptures. Jerusalem, the city of David.';
+    const text = 'Welcome to Lands of Milk and Honey. Jerusalem, the city of David.';
     return { id: 'b_test', text, caption: text };
   }
   const france = BY_CODE.get('FR');
@@ -50,7 +50,7 @@ export function settingsScreen(): Screen {
 
   const narratorSeg = segmented<NarratorMode>(
     [
-      // Footprints in the Scriptures has no recorded voice: it reads aloud with the phone's own.
+      // Lands of Milk and Honey has no recorded voice: it reads aloud with the phone's own.
       ...(bible() ? [] : [{ value: 'poppy' as NarratorMode, label: 'Poppy', icon: '🎈' }]),
       { value: 'device', label: 'Phone voice', icon: '📱' },
       { value: 'off', label: 'Off', icon: '🤫' },
@@ -180,7 +180,7 @@ export function settingsScreen(): Screen {
           'div',
           { class: 'card' },
           bible()
-            ? h('p', null, h('b', null, brand().name), ' maps the places and journeys of the Old and New Testaments. Each place says, in our own words, what the Bible tells of it, with the chapter and verse to read it for yourself.')
+            ? h('p', null, h('b', null, brand().name), ' maps the places and journeys of the Old and New Testaments. Each place says, in our own words, what the Bible tells of it, with the chapter and verse to read it for yourself. The name comes from the promise of a good land in Exodus 3:8.')
             : h('p', null, h('b', null, brand().name), ed(' is a maps and flags quiz for curious kids.', ' is a maps and flags quiz. It shares its players and scoreboards with Globe Hopper, the kids’ edition.')),
           native ? null : h('p', null, 'To install on iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”.'),
           button('Privacy policy', () => privacySheet(), { class: 'btn-small btn-ghost', icon: '🔏' }),
@@ -192,7 +192,7 @@ export function settingsScreen(): Screen {
             'p',
             { class: 'credits' },
             bible()
-              ? 'Place positions: OpenBible.info Bible Geocoding Data (CC BY 4.0). Map data: Natural Earth (public domain). Verses checked against the King James Version (public domain). Fonts: Inter and Source Serif 4 (OFL).'
+              ? 'Place positions: OpenBible.info Bible Geocoding Data (CC BY 4.0). Map data: Natural Earth (public domain). Verses checked against the King James Version (public domain). Fonts: Inter, Source Serif 4 and Young Serif (OFL).'
               : ed(
               'Map data: Natural Earth (public domain) via world-atlas. Flags: flag-icons (MIT). Poppy’s voice: Kokoro text-to-speech (Apache 2.0). Fonts: Fredoka and Nunito (OFL).',
               'Map data: Natural Earth (public domain) via world-atlas. Earth and city lights: NASA Visible Earth (public domain). Flags: flag-icons (MIT). Narration: Kokoro text-to-speech (Apache 2.0). Fonts: Inter and Source Serif 4 (OFL).',

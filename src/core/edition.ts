@@ -16,7 +16,7 @@ export type Edition = 'kids' | 'grownup' | 'bible';
 export const BRANDS: Record<Edition, { name: string; short: string; tagline: string }> = {
   kids: { name: 'Globe Hopper', short: 'Globe Hopper', tagline: 'Maps & Flags Adventure' },
   grownup: { name: 'Globe Hopper Atlas', short: 'Atlas', tagline: 'World maps and flags quiz' },
-  bible: { name: 'Footprints in the Scriptures', short: 'Footprints', tagline: 'Places and journeys of the Old and New Testaments' },
+  bible: { name: 'Lands of Milk and Honey', short: 'Milk & Honey', tagline: 'Places and journeys of the Old and New Testaments' },
 };
 
 const isEdition = (v: unknown): v is Edition => v === 'kids' || v === 'grownup' || v === 'bible';

@@ -1,13 +1,13 @@
 {
-  "name": "Footprints in the Scriptures",
-  "short_name": "Footprints",
+  "name": "Lands of Milk and Honey",
+  "short_name": "Milk & Honey",
   "description": "The places and journeys of the Old and New Testaments on a map, with quizzes to learn them by.",
   "start_url": "./bible.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1a120b",
-  "theme_color": "#1a120b",
+  "background_color": "#fff4da",
+  "theme_color": "#8a4f05",
   "categories": [
     "education",
     "games",

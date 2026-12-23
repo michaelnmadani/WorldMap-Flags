@@ -1,4 +1,4 @@
-// Footprints in the Scriptures: how a game went.
+// Lands of Milk and Honey: how a game went.
 import { medalOf } from '../../core/achievements';
 import { sfx } from '../../audio/sfx';
 import { app, type Screen } from '../../ui/app';

@@ -1,4 +1,4 @@
-// Pieces the Footprints in the Scriptures screens share.
+// Pieces the Lands of Milk and Honey screens share.
 import { sfx } from '../../audio/sfx';
 import { store, type Player } from '../../core/store';
 import { app } from '../../ui/app';

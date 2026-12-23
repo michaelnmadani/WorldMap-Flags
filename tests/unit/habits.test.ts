@@ -85,7 +85,7 @@ describe('the awards', () => {
     expect(p.stickers.dayrow7).toBeGreaterThan(0);
   });
 
-  it('are earned the same way in Footprints', () => {
+  it('are earned the same way in Lands of Milk and Honey', () => {
     const p = player();
     p.stats.daysPlayed = days('2026-03-01', 30);
     p.stats.perfectGames = 50;

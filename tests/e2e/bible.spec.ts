@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Footprints in the Scriptures: the third edition, on its own page with its own save.
+// Lands of Milk and Honey: the third edition, on its own page with its own save.
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -12,7 +12,7 @@ async function newPlayer(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/bible.html');
-  await expect(page).toHaveTitle('Footprints in the Scriptures');
+  await expect(page).toHaveTitle('Lands of Milk and Honey');
   await page.click('.btn-play');
   await page.fill('.name-input', 'Ruth');
   await page.locator('.sheet button.btn-primary').last().click();

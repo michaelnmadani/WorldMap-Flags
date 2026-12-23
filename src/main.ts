@@ -92,7 +92,7 @@ function boot(): void {
   });
   applySettings();
   void narrator.init();
-  // Footprints in the Scriptures has no countries, flags or Explorer Pass.
+  // Lands of Milk and Honey has no countries, flags or Explorer Pass.
   if (!bible()) {
     void loadExtraFacts();
     // The Explorer Pass: ask the App Store what this Apple Account owns (the app only).
@@ -129,14 +129,14 @@ function boot(): void {
     if ('serviceWorker' in navigator && import.meta.env.PROD && !Capacitor.isNativePlatform()) startUpdater();
   };
   if (!bible()) return start();
-  // Footprints in the Scriptures brings its own screens (and its map and places), fetched only on its page.
+  // Lands of Milk and Honey brings its own screens (and its map and places), fetched only on its page.
   import('./bible/boot')
     .then((m) => {
       m.registerBible();
       start();
     })
     .catch((err) => {
-      console.error('Footprints failed to load', err);
+      console.error('Lands of Milk and Honey failed to load', err);
       root.replaceChildren(Object.assign(document.createElement('p'), { className: 'load-error', textContent: 'Something went wrong while loading. Please check your connection and reload the page.' }));
     });
 }

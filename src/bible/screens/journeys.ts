@@ -1,4 +1,4 @@
-// Footprints in the Scriptures: the list of journeys.
+// Lands of Milk and Honey: the list of journeys.
 import { sfx } from '../../audio/sfx';
 import { app, type Screen } from '../../ui/app';
 import { h, onTap } from '../../ui/dom';

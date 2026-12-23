@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const [apk, edition, shots] = process.argv.slice(2);
 const pkg = `com.mikemadaniai.globehopper${{ kids: '', grownup: '.atlas', bible: '.footprints' }[edition]}.test`;
-const title = { kids: 'Globe Hopper', grownup: 'Globe Hopper Atlas', bible: 'Footprints in the Scriptures' }[edition];
+const title = { kids: 'Globe Hopper', grownup: 'Globe Hopper Atlas', bible: 'Lands of Milk and Honey' }[edition];
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 1 << 26, timeout: 90_000 });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(what, fn, ms = 30_000) {

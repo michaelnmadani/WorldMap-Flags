@@ -1,4 +1,4 @@
-// Renders the launch pictures an iPhone shows while Atlas or Footprints in the Scriptures opens from
+// Renders the launch pictures an iPhone shows while Atlas or Lands of Milk and Honey opens from
 // the Home Screen (Safari → Share → Add to Home Screen), and lists them in atlas.html and bible.html.
 // Without its own picture, a page added to the Home Screen can open on another edition's artwork.
 // Uses the preinstalled Playwright:  node scripts/make-launch-images.mjs
@@ -25,10 +25,11 @@ const SCREENS = [
   [375, 667, 2], // 8, SE (2nd and 3rd)
 ];
 
-// Atlas: the white line globe from its iPhone app's launch picture. Footprints: the parchment medallion
-// from its icon, without the icon's square leather background.
+// Atlas: the white line globe from its iPhone app's launch picture. Lands of Milk and Honey: the honey
+// dripping from the top, as on its title screen, and its icon with rounded corners.
 const atlasGlobe = 'data:image/png;base64,' + readFileSync(root + 'store/atlas/splash-2732.png').toString('base64');
-const medallion = readFileSync(root + 'scripts/assets/bible-icon.svg', 'utf8').replace(/<rect width="512" height="512" fill="url\(#leather\)"\/>/, '');
+const honeyIcon = readFileSync(root + 'scripts/assets/bible-icon.svg', 'utf8');
+const honeyDrip = readFileSync(root + 'src/bible/screens/splash.ts', 'utf8').match(/const HONEY = `([\s\S]*?)\n\$\{/)[1] + '</svg>';
 const EDITIONS = {
   atlas: {
     page: 'atlas.html',
@@ -41,11 +42,13 @@ const EDITIONS = {
   },
   bible: {
     page: 'bible.html',
-    background: '#1a120b',
-    // The medallion is about 402 of the icon's 512 units across.
+    background: 'linear-gradient(#fffaf0, #fff4da 55%, #ffe6ae)',
     art: (w) => {
-      const size = Math.round((w * 0.42 * 512) / 402);
-      return medallion.replace('<svg ', `<svg width="${size}" height="${size}" style="flex:none" `);
+      const size = Math.round(w * 0.4);
+      return (
+        `<div style="position:absolute;top:0;left:0;width:${w}px;height:${Math.round((w * 150) / 420)}px">${honeyDrip.replace('<svg ', '<svg width="100%" height="100%" ')}</div>` +
+        honeyIcon.replace('<svg ', `<svg width="${size}" height="${size}" style="flex:none;border-radius:${Math.round(size * 0.23)}px" `)
+      );
     },
   },
 };

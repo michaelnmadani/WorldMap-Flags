@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Milk &amp; Honey</string>
+    <color name="launch">#f2a51f</color>
+    <color name="edge">#8a4f05</color>
+</resources>

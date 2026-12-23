@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 const PAGES = [
   { name: 'Globe Hopper', url: '/', key: 'globe-hopper.save.v1' },
   { name: 'Atlas', url: '/atlas.html', key: 'globe-hopper.save.v1' },
-  { name: 'Footprints', url: '/bible.html', key: 'globe-hopper.bible.save.v1' },
+  { name: 'Milk and Honey', url: '/bible.html', key: 'globe-hopper.bible.save.v1' },
 ];
 
 /** Starts with one player called Ada already there. */
@@ -55,7 +55,7 @@ for (const { name, url, key } of PAGES) {
     await tabTo(page, /^Play as Ada$/);
     await page.keyboard.press('Enter');
     await expect(page.locator('.screen-home')).toBeVisible();
-    await tabTo(page, name === 'Footprints' ? /^Place Quiz/ : /^Map Quiz/);
+    await tabTo(page, name === 'Milk and Honey' ? /^Place Quiz/ : /^Map Quiz/);
     await page.keyboard.press('Enter');
     await expect(page.locator('.screen-setup')).toBeVisible();
     await tabTo(page, /fly|^Start/i);

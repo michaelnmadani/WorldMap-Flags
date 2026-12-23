@@ -1,6 +1,6 @@
 name: Android test apps
 
-# Builds the three Android apps (Globe Hopper, Atlas and Footprints), each as an .apk file that
+# Builds the three Android apps (Globe Hopper, Atlas and Lands of Milk and Honey), each as an .apk file that
 # can be put straight on an Android phone, then starts each one on an emulator and plays a little.
 # To get them: open the run (signed in to GitHub) and download the files under "Artifacts".
 #
@@ -56,9 +56,9 @@ jobs:
           - app: Atlas
             edition: grownup
             flavor: atlas
-          - app: Footprints
+          - app: MilkAndHoney
             edition: bible
-            flavor: footprints
+            flavor: milkhoney
     env:
       VITE_EDITION: ${{ matrix.edition }}
       VITE_TEST_BUILD: '1'

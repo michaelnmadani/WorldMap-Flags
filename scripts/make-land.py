@@ -103,61 +103,102 @@ def kids():
 
 
 def bible():
+    """Morning over a land of milk and honey: terraced hills, olive trees, goats, clay beehives, a stream."""
     rnd = random.Random(3)
     defs = (
-        '<radialGradient id="g" cx="50%" cy="62%" r="60%"><stop offset="0" stop-color="#d98a3a" stop-opacity=".42"/><stop offset=".55" stop-color="#a55b25" stop-opacity=".16"/><stop offset="1" stop-color="#7a4018" stop-opacity="0"/></radialGradient>'
-        + grad("a", "#6b4322", "#53331a") + grad("b", "#523218", "#3d2511") + grad("c", "#38220f", "#24160a") + grad("d", "#22140a", "#160d06")
+        '<radialGradient id="g" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="194" gradientTransform="translate(792 196) scale(2.4 1)"><stop offset="0" stop-color="#fff6cf"/><stop offset=".3" stop-color="#ffe08a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd36a" stop-opacity="0"/></radialGradient>'
+        + grad("z", "#efe0a6", "#e3d293") + grad("a", "#dccf8a", "#c6bf74") + grad("b", "#bdbd6b", "#a0a651") + grad("c", "#9aa552", "#7d8d40")
+        + grad("d", "#7a8b3f", "#5f7230") + grad("w", "#ffffff", "#e7efe6") + grad("t", "#fbe6bd", "#e0bd84")
     )
-    b = f'<path d="M0 0H{W}V{H}H0Z" fill="url(#g)"/>'
-    far = [(0, 268), (150, 218), (320, 276), (500, 232), (690, 284), (880, 226), (1050, 272), (1200, 240)]
-    mid = [(0, 330), (220, 300), (450, 336), (640, 292), (840, 326), (1020, 300), (1200, 334)]
-    dune = [(0, 396), (260, 420), (520, 384), (800, 424), (1040, 388), (1200, 410)]
-    near = [(0, 470), (300, 446), (620, 480), (900, 452), (1200, 474)]
-    b += f'<path d="{ridge(far)}" fill="url(#a)"/><path d="{ridge(mid)}" fill="url(#b)"/>'
-    # A walled town on its hill, with lamps lit in some windows.
-    town, lamps = "", ""
-    base = 300
-    blocks = [(536, 34, 30), (566, 26, 44), (590, 40, 36), (628, 22, 62), (650, 36, 46), (684, 28, 34), (708, 34, 26)]
-    for x, w, h in blocks:
-        town += f"M{x} {base + 14}v{-(h + 14)}h{w}v{h + 14}Z"
-        for _ in range(2):
-            lx, ly = rnd.uniform(x + 5, x + w - 8), rnd.uniform(base - h + 7, base - 12)
-            lamps += f"M{f(lx)} {f(ly)}h3.4v5h-3.4Z"
-    town += f"M596 {base - 34}a15 13 0 0 1 30 0ZM656 {base - 44}a13 12 0 0 1 26 0Z"
-    # The wall, with its battlements and a gate.
-    wall = f"M516 {base + 34}V{base - 2}"
-    x = 516
-    while x < 762:
-        wall += f"h7v-6h7v6"
-        x += 14
-    wall += f"V{base + 34}Z"
-    b += f'<path d="{town}" fill="#4a2c15"/><path d="{lamps}" fill="#f6c566"/><path d="{wall}" fill="#3f2512"/><path d="M632 {base + 34}v-18a9 9 0 0 1 18 0v18Z" fill="#d9943f" fill-opacity=".8"/>'
-    b += f'<path d="{ridge(dune)}" fill="url(#c)"/>'
+    b = f'<path d="M0 0H{W}V{H}H0Z" fill="url(#g)"/><circle cx="792" cy="196" r="46" fill="#fff9e0"/>'
+    back = [(0, 236), (170, 196), (350, 244), (540, 204), (730, 250), (930, 190), (1200, 232)]
+    far = [(0, 288), (150, 250), (330, 296), (520, 262), (690, 300), (880, 252), (1050, 292), (1200, 262)]
+    mid = [(0, 346), (220, 316), (450, 350), (650, 304), (850, 342), (1020, 316), (1200, 350)]
+    low = [(0, 408), (260, 428), (520, 398), (800, 432), (1040, 396), (1200, 416)]
+    near = [(0, 474), (300, 450), (620, 486), (900, 458), (1200, 478)]
+    b += f'<path d="{ridge(back)}" fill="url(#z)"/><path d="{ridge(far)}" fill="url(#a)"/>'
+    # Terraces on the far hills: low stone walls that follow the slope.
+    for k in (14, 28, 44):
+        for x0, x1 in ((40, 250), (430, 640), (770, 1000)):
+            pts = [(x, height(far, x) + k + (x - x0) * 0.02) for x in range(x0 + k, x1 - k, 24)]
+            b += "<path d=\"M" + "L".join(f"{f(x)} {f(y)}" for x, y in pts) + '" fill="none" stroke="#a9a55c" stroke-opacity=".5" stroke-width="2.5" stroke-linejoin="round"/>'
 
-    def palm(x, y, s, lean):
-        tx, ty = x + lean * 26 * s, y - 92 * s
-        p = f'<path d="M{f(x - 4 * s)} {f(y)}Q{f(x + lean * 4 * s)} {f(y - 50 * s)} {f(tx - 1.6 * s)} {f(ty)}h{f(3.2 * s)}Q{f(x + lean * 6 * s + 6 * s)} {f(y - 46 * s)} {f(x + 5 * s)} {f(y)}Z"/>'
-        for a, l in [(-172, 40), (-148, 44), (-118, 36), (-62, 36), (-32, 44), (-8, 40), (158, 30), (22, 30)]:
-            r = math.radians(a)
-            ex, ey = tx + math.cos(r) * l * s, ty + math.sin(r) * l * s * 0.7 + 15 * s
-            mx, my = tx + math.cos(r) * l * 0.55 * s, ty + math.sin(r) * l * s * 0.8 - 7 * s
-            p += f'<path d="M{f(tx)} {f(ty)}Q{f(mx)} {f(my - 4 * s)} {f(ex)} {f(ey)}Q{f(mx)} {f(my + 7 * s)} {f(tx)} {f(ty)}Z"/>'
+    def olive(x, y, s, dark=False):
+        c, light = ("#6d7c3c", "#8c9a55") if not dark else ("#4d5f2a", "#6c7e3e")
+        p = f'<path d="M{f(x - 4 * s)} {f(y)}q{f(5 * s)} {f(-10 * s)} {f(-1 * s)} {f(-24 * s)}h{f(6 * s)}q{f(-2 * s)} {f(12 * s)} {f(5 * s)} {f(24 * s)}Z" fill="#7b5c3a"/>'
+        for dx, dy, r in ((-14, -30, 13), (0, -38, 16), (14, -29, 13), (2, -26, 14)):
+            p += f'<circle cx="{f(x + dx * s)}" cy="{f(y + dy * s)}" r="{f(r * s)}" fill="{c}"/>'
+        for dx, dy, r in ((-14, -35, 7), (0, -45, 8), (12, -34, 6)):
+            p += f'<circle cx="{f(x + dx * s)}" cy="{f(y + dy * s)}" r="{f(r * s)}" fill="{light}"/>'
         return p
 
-    b += '<g fill="#1f1208">'
-    for x, s, lean in [(120, 1.1, -1), (330, .95, 1), (372, 1.2, .6), (408, .8, -1), (846, 1.15, -.7), (884, .85, 1), (1090, 1.2, .8)]:
-        b += palm(x, height(dune, x) + 6, s, lean)
-    b += "</g>"
-    b += f'<path d="{ridge(near)}" fill="url(#d)"/>'
-    # Footprints going up towards the town.
-    x, y, s = 560.0, 512.0, 1.0
-    side = 1
-    while y > 396:
-        b += f'<ellipse cx="{f(x + side * 9 * s)}" cy="{f(y)}" rx="{f(4.6 * s)}" ry="{f(7.4 * s)}" fill="#e2b65b" fill-opacity="{f(0.34 * s)}" transform="rotate(12 {f(x)} {f(y)})"/>'
-        side = -side
-        y -= 15 * s
-        x += 7 * s
-        s *= 0.93
+    for x in (70, 104, 300, 336, 470, 900, 1084, 1120):
+        b += olive(x, height(far, x) + 5, 0.55)
+    b += f'<path d="{ridge(mid)}" fill="url(#b)"/>'
+    # The walled town on its hill, in pale stone with the sun on it.
+    base = 312
+    town, shade, dark = "", "", ""
+    for x, w, h in [(536, 34, 30), (566, 26, 44), (590, 40, 36), (628, 22, 62), (650, 36, 46), (684, 28, 34), (708, 34, 26)]:
+        town += f"M{x} {base + 14}v{-(h + 14)}h{w}v{h + 14}Z"
+        shade += f"M{x} {base + 14}v{-(h + 14)}h{f(w * 0.3)}v{h + 14}Z"
+        for _ in range(2):
+            dark += f"M{f(rnd.uniform(x + 6, x + w - 8))} {f(rnd.uniform(base - h + 8, base - 10))}h3.4v5.4h-3.4Z"
+    town += f"M596 {base - 34}a15 13 0 0 1 30 0ZM656 {base - 44}a13 12 0 0 1 26 0Z"
+    wall = f"M516 {base + 36}V{base - 2}"
+    x = 516
+    while x < 762:
+        wall += "h7v-6h7v6"
+        x += 14
+    wall += f"V{base + 36}Z"
+    b += f'<path d="{town}" fill="url(#t)"/><path d="{shade}" fill="#b98a4e" fill-opacity=".4"/><path d="{dark}" fill="#8a5c2e"/><path d="{wall}" fill="#ebcb94"/><path d="M516 {base + 6}h252" stroke="#c79a5c" stroke-width="2"/><path d="M632 {base + 36}v-19a9 9 0 0 1 18 0v19Z" fill="#a5703a"/>'
+    # Ripe barley on the slope beside it.
+    for i in range(9):
+        y = 356 + i * 7
+        b += f'<path d="M{f(800 + i * 5)} {y}q70 {f(-9 + i * .6)} 170 {f(4 + i)}" fill="none" stroke="#edc355" stroke-width="5" stroke-linecap="round" stroke-dasharray="3 4.500"/>'
+    for x, s in [(60, .8), (118, .95), (210, .75), (410, .85), (466, .7), (1070, .9), (1128, .75)]:
+        b += olive(x, height(mid, x) + 6, s)
+    b += f'<path d="{ridge(low)}" fill="url(#c)"/>'
+    # The stream, white as milk, winding down from the town.
+    b += '<path d="M640 348C650 372 588 382 596 402S690 424 664 446 520 470 566 520H748C760 486 742 470 760 446S660 408 640 394 668 366 647 348Z" fill="url(#w)"/>'
+    b += '<path d="M612 402c18 14 70 20 78 34M640 470c-20 14-22 30-10 50M700 456c14 16 8 40 6 60" fill="none" stroke="#bcd3c6" stroke-width="3" stroke-linecap="round"/>'
+
+    def goat(x, y, s, flip=1, coat="#fffaf0", spot=""):
+        g = f'<g transform="translate({f(x)} {f(y)}) scale({f(s * flip)} {f(s)})">'
+        g += '<path d="M-13-13v13M-8-12v12M8-12v12M13-13v13" stroke="#8a6a48" stroke-width="3" stroke-linecap="round"/>'
+        g += f'<path d="M-19-22C-20-31-12-33-2-32S14-34 19-30L24-40C28-44 35-42 38-36L40-31C37-28 32-29 29-27L22-14C16-9-14-9-18-13Z" fill="{coat}"/>{spot}'
+        g += f'<path d="M-19-24l-5-5" stroke="{coat}" stroke-width="4" stroke-linecap="round"/><path d="M27-41c-1-9-7-13-13-12" fill="none" stroke="#a88455" stroke-width="3" stroke-linecap="round"/><path d="M25-37l-8 1 6 4Z" fill="#e2cfae"/><circle cx="32" cy="-36" r="1.500" fill="#4a3018"/><path d="M35-29l1 6-4-5Z" fill="#e8dcc4"/></g>'
+        return g
+
+    brown = '<path d="M-6-32c8-2 14 0 14 5s-6 7-12 5-8-8-2-10Z" fill="#c08a52"/>'
+    b += goat(424, height(low, 424) + 10, .8) + goat(518, height(low, 518) + 26, .72, -1, "#fffaf0", brown) + goat(866, height(low, 866) + 14, .82, -1)
+    for x, s in [(120, 1.1), (190, .95), (330, 1.05), (965, 1.05), (1040, 1.2), (1150, 1)]:
+        b += olive(x, height(low, x) + 8, s, True)
+    # The nearest ground leaves room for the stream.
+    b += '<path d="M0 474C150 474 150 450 300 450S480 462 540 520H0ZM1200 478C1050 478 1050 458 900 458S780 476 752 520H1200Z" fill="url(#d)"/>'
+
+    def hives(x, y, s):
+        """Beehives as they were made there: clay cylinders, stacked in rows."""
+        g = f'<g transform="translate({f(x)} {f(y)}) scale({f(s)})"><path d="M-46 2h92l4 7h-100Z" fill="#8c6a42"/>'
+        for row, n in enumerate((3, 2)):
+            for i in range(n):
+                cx, cy = (i - (n - 1) / 2) * 29, -13 - row * 25
+                g += f'<circle cx="{f(cx)}" cy="{cy}" r="14" fill="#c98544"/><circle cx="{f(cx)}" cy="{cy}" r="10.500" fill="#e9b26c"/><circle cx="{f(cx)}" cy="{cy}" r="3" fill="#5d3a18"/>'
+        return g + "</g>"
+
+    b += hives(438, 494, .92) + hives(842, 498, .92)
+
+    def bee(x, y, s, a):
+        return f'<g transform="translate({x} {y}) rotate({a}) scale({s})"><ellipse cx="-1" cy="-6" rx="4" ry="6" fill="#fff" fill-opacity=".85"/><ellipse cx="4" cy="-6" rx="3.500" ry="5" fill="#fff" fill-opacity=".85"/><ellipse rx="8" ry="5.200" fill="#f4b52e"/><path d="M-3-4.800v9.600M1.500-5v10" stroke="#4a2c0c" stroke-width="2.200"/></g>'
+
+    for x, y, s, a in [(484, 440, .8, -14), (404, 432, .65, 12), (800, 436, .75, 10), (898, 444, .7, -16), (500, 474, .55, 20)]:
+        b += bee(x, y, s, a)
+    # Poppies, daisies and golden flowers for the bees.
+    for _ in range(64):
+        x = rnd.uniform(8, W - 8)
+        if 520 < x < 775:
+            continue
+        y = rnd.uniform(height(near, x) + 16, H - 6)
+        b += f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(rnd.uniform(2, 3.8))}" fill="{rnd.choice(["#fff8e8", "#f7c544", "#d9512c", "#f7c544"])}"/>'
     svg("land-bible.svg", defs, b)
 
 

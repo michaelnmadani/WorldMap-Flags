@@ -1,5 +1,6 @@
-// Footprints in the Scriptures starts here: its typefaces, its look and its own screens.
+// Lands of Milk and Honey starts here: its typefaces, its look and its own screens.
 // Fetched only on its own page (see main.ts), so the other editions never load any of it.
+import '@fontsource/young-serif/latin-400.css';
 import '@fontsource/source-serif-4/latin-400.css';
 import '@fontsource/source-serif-4/latin-400-italic.css';
 import '../styles/bible.css';

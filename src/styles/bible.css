@@ -1,98 +1,313 @@
-/* Footprints in the Scriptures: the grown-up edition's calm screens in dark leather and gold,
-   with the maps on parchment in a framed panel. Loaded only on its own page, after grownup.css,
-   and scoped to html.edition-bible so the other editions are untouched. */
+/* Lands of Milk and Honey: a bright morning over a good land.
+   Milk is the surfaces: creamy panels with dark brown words on them. Honey is everything to press or
+   win: the buttons, the drip at the top, and the awards, which are cells of honeycomb. The land runs
+   along the bottom of every screen. Loaded only on its own page, after grownup.css (whose layout it
+   keeps and whose night colours it replaces), and scoped to html.edition-bible so the other editions
+   are untouched. */
 html.edition-bible {
-  --space-1: #1a120b;
-  --space-2: #2a1c10;
-  --space-3: #3e2a16;
-  --paper: #1a120b;
-  --ink: #f6ecd9;
-  --ink-soft: #cdbb9c;
-  --accent: #e2b65b;
-  --accent-fill: #8f611a;
-  --accent-deep: #744d12;
-  --accent-soft: rgba(226, 182, 91, 0.16);
-  --sky-1: #1a120b;
-  --sky-2: #1a120b;
-  --sky-3: #1a120b;
-  --card: rgba(46, 32, 19, 0.92);
-  --card-2: rgba(255, 236, 200, 0.06);
-  --card-solid: #2a1d11;
-  --line: rgba(226, 182, 91, 0.24);
-  --pink: #e2b65b;
-  --blue: #e2b65b;
-  --green: #74cf95;
-  --red: #f08a7c;
-  --red-fill: #a8392d;
-  --gold: #e9bf62;
-  --pink-fill: #8f611a;
-  --pink-edge: #744d12;
-  --shadow: 0 1px 3px rgba(10, 5, 0, 0.45);
+  --milk: #fffdf7;
+  --cream: #fff4da;
+  --honey: #f4b02e;
+  --honey-deep: #8a4f05;
+  --space-1: #fff4da;
+  --space-2: #fff8e8;
+  --space-3: #fffdf7;
+  --paper: #fff4da;
+  --ink: #3a2410;
+  --ink-soft: #6b5030;
+  --accent: #8a4f05;
+  --accent-fill: #f4b02e;
+  --accent-deep: #dd9413;
+  --accent-soft: rgba(244, 176, 46, 0.24);
+  --sky-1: #fff4da;
+  --sky-2: #fff4da;
+  --sky-3: #fff4da;
+  --card: rgba(255, 253, 247, 0.93);
+  --card-2: #fff6e0;
+  --card-solid: #fffdf7;
+  --line: rgba(138, 79, 5, 0.24);
+  --pink: #8a4f05;
+  --blue: #8a4f05;
+  --teal: #2f7a6b;
+  --purple: #6b4a9a;
+  --green: #41701f;
+  --red: #b0341f;
+  --red-fill: #b0341f;
+  --gold: #e29a12;
+  --yellow: #f4b02e;
+  --pink-fill: #f4b02e;
+  --pink-edge: #dd9413;
+  --focus: #3a2410;
+  --radius: 14px;
+  --r-xs: 8px;
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --shadow: 0 1px 2px rgba(110, 66, 8, 0.12), 0 4px 14px rgba(150, 94, 14, 0.1);
+  --drop: var(--shadow);
+  --card-shadow: var(--shadow);
+  --font-display: 'Young Serif', 'Source Serif 4', Georgia, serif;
+  color-scheme: light;
 }
 html.edition-bible,
 html.edition-bible body {
-  background: var(--space-1);
+  background: var(--cream);
 }
-html.edition-bible #app {
-  background:
-    radial-gradient(120% 80% at 50% 0%, rgba(226, 182, 91, 0.1) 0%, rgba(226, 182, 91, 0) 55%),
-    radial-gradient(120% 90% at 50% 35%, var(--space-3) 0%, var(--space-2) 45%, var(--space-1) 100%);
-}
-/* No halo needed: nothing moves behind the words. */
-html.edition-bible.edition-grownup :is(.title, .subtitle, .topbar-title, .logo span, .tagline, .settings-section h2, .result-score, .game-prompt, .setup-h, .players-head) {
+/* Nothing dark behind the words, so no halo. */
+html.edition-bible.edition-grownup :is(.title, .subtitle, .topbar-title, .logo span, .tagline, .settings-section h2, .result-score, .results-title, .game-prompt, .setup-h, .players-head) {
   text-shadow: none !important;
 }
-html.edition-bible :is(.title, .topbar-title, .sheet-title, .journey-card h2, .places-region h2, .journey-group) {
-  font-family: var(--font-serif);
-  font-weight: 600;
+html.edition-bible :is(.title, .topbar-title, .results-title, .result-score, .setup-h, .sheet-title, .game-prompt, .finder-name, .fb-title, .settings-section h2, .journey-card h2, .places-region h2, .journey-group) {
+  font-family: var(--font-display);
+  font-weight: 400;
+  color: var(--ink);
 }
-html.edition-bible .subtitle,
-html.edition-bible .tagline {
+html.edition-bible .title {
+  font-size: 1.75rem;
+}
+html.edition-bible :is(.subtitle, .tagline, .splash-hint) {
   color: var(--ink-soft);
 }
-/* Pressed and selected states in warm tones instead of Atlas's blue. */
-html.edition-bible.edition-grownup :is(.btn, .icon-btn, .player-chip, .mini-tile, .home-link, .lifeline, .mode-tile, .choice):is(.pressed, :active) {
-  background: rgba(120, 84, 38, 0.85);
+
+/* ---- to press: honey, with a darker rim along the bottom, as if it stood in the light ---- */
+html.edition-bible :is(.btn-primary, .btn-secondary, .btn-play) {
+  color: var(--ink);
+  background: linear-gradient(180deg, #ffcb57 0%, #f4b02e 58%, #eba21c 100%);
+  border-color: #d58d10;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 2px 0 #c57f0b, 0 8px 18px rgba(190, 122, 12, 0.24);
 }
-html.edition-bible :is(.mode-best, .streak, .fb-points) {
-  color: var(--accent);
+html.edition-bible :is(.btn-primary, .btn-secondary, .btn-play):is(.pressed, :active) {
+  background: #eba21c;
+  box-shadow: inset 0 1px 3px rgba(120, 70, 0, 0.4);
+}
+html.edition-bible .btn-ghost {
+  background: rgba(255, 253, 247, 0.8);
+}
+html.edition-bible.edition-grownup :is(.btn:not(.btn-primary, .btn-secondary, .btn-danger), .icon-btn, .player-chip, .mini-tile, .home-link, .lifeline, .choice):is(.pressed, :active) {
+  background: #ffe7b0;
+}
+html.edition-bible .btn-danger {
+  color: #fff;
+}
+html.edition-bible :is(.seg, .row.column .seg) {
+  background: rgba(255, 238, 200, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(138, 79, 5, 0.14);
+}
+html.edition-bible .seg-btn.on {
+  color: var(--ink);
+  background: var(--honey);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 3px rgba(138, 79, 5, 0.35);
+}
+html.edition-bible .seg-btn.on .seg-label {
+  color: var(--ink);
+}
+html.edition-bible .seg-btn.on .seg-sub {
+  color: var(--ink);
+}
+html.edition-bible .toggle-track {
+  background: rgba(90, 58, 20, 0.42);
+}
+html.edition-bible .toggle-input:checked + .toggle-track {
+  background: #c97c0a;
+}
+html.edition-bible .slider {
+  --track: rgba(138, 79, 5, 0.2);
+  --fill: #dd9413;
+}
+html.edition-bible .lifeline::after {
+  background: var(--honey-deep);
+  color: #fff;
+}
+html.edition-bible .row {
+  border-bottom-color: rgba(138, 79, 5, 0.14);
+}
+
+/* ---- playing ---- */
+html.edition-bible :is(.progress-track, .timer-bar, .update-bar) {
+  background: rgba(138, 79, 5, 0.16);
+}
+html.edition-bible :is(.progress-fill, .timer-fill, .update-fill) {
+  background: linear-gradient(180deg, #ffd165, #e89a14);
+}
+html.edition-bible .timer-bar.danger .timer-fill {
+  background: var(--red);
+}
+html.edition-bible :is(.streak, .fb-points, .mode-best) {
+  background: #ffe2a0;
+  color: #6d3d02;
+}
+html.edition-bible .hint-text {
+  background: #fff0c9;
+  border-color: #c98a1c;
+  color: var(--ink);
 }
 html.edition-bible .choice.c0 { --bar: #c8452f; }
-html.edition-bible .choice.c1 { --bar: #e2b65b; }
-html.edition-bible .choice.c2 { --bar: #74cf95; }
-html.edition-bible .choice.c3 { --bar: #8fb5d8; }
+html.edition-bible .choice.c1 { --bar: #f0a51d; }
+html.edition-bible .choice.c2 { --bar: #6f8f35; }
+html.edition-bible .choice.c3 { --bar: #4a86ad; }
 html.edition-bible .choices.lettered .choice { --bar: var(--pin); }
 html.edition-bible .choices.lettered .choice-key {
   background: var(--pin);
   color: #fff;
   border-color: transparent;
 }
+html.edition-bible .choice.correct {
+  background: #e3efc9 !important;
+  color: #26430c !important;
+}
+html.edition-bible .choice.wrong {
+  background: #fbded5 !important;
+  color: #7b1f10 !important;
+}
+html.edition-bible :is(.choice-say, .choice.c1 .choice-say) {
+  background: rgba(138, 79, 5, 0.12);
+  color: var(--ink);
+}
+html.edition-bible .feedback {
+  box-shadow: 0 -2px 0 rgba(255, 255, 255, 0.9), 0 -10px 34px rgba(120, 72, 8, 0.28);
+}
+html.edition-bible .feedback.good .fb-title {
+  color: var(--green);
+}
+html.edition-bible .feedback.bad .fb-title {
+  color: var(--red);
+}
+
+/* ---- results, scores ---- */
+html.edition-bible :is(.stars .star, .big-star) {
+  color: rgba(138, 79, 5, 0.2);
+}
+html.edition-bible :is(.stars .star, .big-star).on {
+  color: #eda31b;
+}
+html.edition-bible :is(.banner, .banner.gold) {
+  background: #ffe7ae;
+  border-color: #d9981f;
+  color: var(--ink);
+}
+html.edition-bible .score-row.mine {
+  background: #ffe7ae;
+  box-shadow: inset 0 0 0 1px #d9981f;
+}
+
+/* ---- players ---- */
+html.edition-bible .player-card.add {
+  background: rgba(255, 253, 247, 0.7);
+  border-color: rgba(138, 79, 5, 0.5);
+}
+html.edition-bible .name-input {
+  background: #fff;
+  border-color: rgba(138, 79, 5, 0.5);
+}
+html.edition-bible .name-input::placeholder {
+  color: #7a6240;
+}
+html.edition-bible .color-pick {
+  border-color: rgba(58, 36, 16, 0.16);
+}
+
+/* The initial in the small badge needs a deeper colour under it than the big one does. */
+html.edition-bible .avatar-sm.avatar-initial {
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* ---- windows and notes ---- */
+html.edition-bible :is(.sheet-backdrop, .update-gate.show) {
+  background: rgba(74, 45, 10, 0.45);
+}
+html.edition-bible :is(.toast, .toast-gold, .caption-text) {
+  background: #3a2410;
+  color: #fff4da;
+  box-shadow: 0 6px 24px rgba(74, 45, 10, 0.4);
+}
+html.edition-bible #rotate {
+  background: var(--cream);
+  color: var(--ink);
+}
 
 /* ---- the title screen ---- */
 html.edition-bible .splash-content {
   gap: 14px;
 }
-html.edition-bible .logo-foot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
+html.edition-bible .logo-land {
+  gap: 0;
   margin: 0;
-}
-html.edition-bible .logo-foot .logo-word {
-  font-family: var(--font-serif);
-  font-weight: 600;
-  font-size: clamp(2.4rem, 11vw, 3.4rem);
-  color: var(--accent);
-  letter-spacing: 0.01em;
-  line-height: 1.05;
-}
-html.edition-bible .logo-foot .logo-under {
-  font-family: var(--font-serif);
-  font-style: italic;
+  font-family: var(--font-display);
   font-weight: 400;
-  font-size: 1.25rem;
+}
+html.edition-bible .logo-land span {
   color: var(--ink);
+  font-family: var(--font-display);
+  text-transform: none;
+}
+html.edition-bible .logo-land .logo-over {
+  font-size: clamp(1.25rem, 6vw, 1.7rem);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--ink-soft);
+}
+html.edition-bible .logo-land .logo-word {
+  font-size: clamp(2.3rem, 11.6vw, 3.6rem);
+  line-height: 1.06;
+  white-space: nowrap;
+}
+html.edition-bible .logo-land i {
+  font-family: var(--font-serif);
+  font-size: 0.62em;
+  color: var(--ink-soft);
+}
+html.edition-bible .logo-land b {
+  font-weight: 400;
+  color: #b56a04;
+}
+/* The honey itself. It hangs from the very top edge, behind the words. */
+html.edition-bible .screen-splash {
+  --drip: 35.7vw;
+}
+html.edition-bible .screen > .honey {
+  position: absolute;
+  z-index: 0;
+  top: var(--safe-top);
+  left: 0;
+  right: 0;
+  height: var(--drip);
+  overflow: hidden;
+  pointer-events: none;
+}
+.honey svg {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 4px rgba(138, 79, 5, 0.25));
+}
+.honey .drop {
+  transform-origin: 50% 24px;
+  animation: honey-run 7s ease-in-out infinite alternate;
+}
+.honey .d2 {
+  animation-duration: 9.5s;
+  animation-delay: -3s;
+}
+.honey .d3 {
+  animation-duration: 6s;
+  animation-delay: -1.5s;
+}
+@keyframes honey-run {
+  from {
+    transform: scaleY(0.86);
+  }
+  to {
+    transform: scaleY(1.16);
+  }
+}
+html.reduce-motion .honey .drop {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .honey .drop {
+    animation: none;
+  }
 }
 html.edition-bible .splash-map {
   width: min(92vw, 420px);
@@ -118,7 +333,7 @@ html.edition-bible :is(.splash-map, .bmap-slot, .explore-map, .journey-map) {
   border-radius: 12px;
   overflow: hidden;
   background: #e9dcb9;
-  box-shadow: 0 0 0 1px rgba(226, 182, 91, 0.55), 0 0 0 4px #3a2814, 0 0 0 5px rgba(226, 182, 91, 0.35), 0 10px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 4px var(--milk), 0 0 0 5px rgba(138, 79, 5, 0.35), 0 10px 26px rgba(120, 72, 8, 0.26);
 }
 html.edition-bible .bible-stage {
   margin: 6px 6px 4px;
@@ -153,7 +368,7 @@ html.edition-bible .mode-tile.mode-wide {
   min-height: 70px;
 }
 html.edition-bible .journeys-tile {
-  border-color: rgba(226, 182, 91, 0.5);
+  border-color: var(--line);
 }
 html.edition-bible .mini-grid {
   margin-top: 0;
@@ -161,6 +376,13 @@ html.edition-bible .mini-grid {
 html.edition-bible .seg-testament .seg-btn {
   flex: 1 1 0;
   white-space: nowrap;
+}
+html.edition-bible .mini-badge {
+  opacity: 1;
+  color: var(--ink-soft);
+}
+html.edition-bible .fb-stamp {
+  opacity: 1;
 }
 html.edition-bible .setup-lead {
   color: var(--ink-soft);
@@ -237,8 +459,8 @@ html.edition-bible .review-q {
   font-size: 0.9rem;
 }
 .place-chip.on {
-  border-color: rgba(226, 182, 91, 0.7);
-  color: var(--accent);
+  border-color: #d9981f;
+  background: #ffd97f;
 }
 
 /* ---- places ---- */
@@ -374,28 +596,9 @@ html.edition-bible .review-q {
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
 }
 .load-error {
-  color: #f6ecd9;
+  color: var(--ink);
   padding: 40px 24px;
   text-align: center;
-}
-
-/* Awards not yet earned, and the player's own row on a scoreboard, in the leather colours. */
-html.edition-bible .sticker {
-  background: rgba(46, 32, 19, 0.6);
-}
-html.edition-bible .sticker.earned {
-  background: var(--card);
-}
-html.edition-bible .sticker-emoji {
-  border-color: rgba(226, 182, 91, 0.35);
-  color: #b89a6a;
-}
-html.edition-bible .sticker.earned .sticker-emoji {
-  color: var(--accent);
-}
-html.edition-bible .score-row.mine {
-  background: rgba(143, 97, 26, 0.45);
-  box-shadow: inset 0 0 0 1px rgba(226, 182, 91, 0.6);
 }
 
 /* The narrowest phones: Old Testament, New Testament and Both still fit on one line. */
@@ -407,30 +610,74 @@ html.edition-bible .score-row.mine {
 }
 
 /* ================================================================ pictures */
-/* Evening over a walled town and its palms, along the bottom of every screen (scripts/make-land.py). */
+/* Morning over the land, along the bottom of every screen (scripts/make-land.py). On the screens with
+   more to read it is seen through milk. */
 html.edition-grownup.edition-bible body #app {
-  --haze: rgba(32, 20, 11, 0.62);
+  --haze: rgba(255, 248, 230, 0.8);
   background:
     linear-gradient(var(--haze), var(--haze)),
     url('../assets/land-bible.svg') center bottom / max(100vw, 105vh) auto no-repeat,
-    linear-gradient(180deg, #1c1626 0%, #2c1a14 40%, #2a1a0d 100%);
+    linear-gradient(180deg, #fffaf0 0%, #fff4da 55%, #ffe6ae 100%);
 }
 html.edition-grownup.edition-bible body #app:is([data-screen='splash'], [data-screen='home'], [data-screen='players'], [data-screen='results']) {
   --haze: transparent;
 }
+/* Every other screen has a little of the honey too: a thin line of it, just running over the edge.
+   On an iPhone it fills the strip behind the clock. */
+html.edition-bible #app::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(var(--safe-top) + 12px);
+  background:
+    url('../assets/honey-edge.svg') left bottom / 240px 12px repeat-x,
+    linear-gradient(var(--honey-deep), var(--honey-deep)) top / 100% var(--safe-top) no-repeat;
+  pointer-events: none;
+}
+html.edition-bible .stage {
+  z-index: 1;
+}
+html.edition-bible .screen-results .scroll {
+  padding-top: 14px;
+}
+html.edition-bible .bible-journey .topbar-title {
+  font-size: 1.08rem;
+}
 html.edition-bible .screen-splash {
-  padding-bottom: 12vh;
+  padding-top: calc(var(--safe-top) + 84px);
+  padding-bottom: 17vh;
+}
+/* On a wide window the honey keeps its size and there are more drops of it. */
+@media (min-width: 520px) {
+  html.edition-bible .screen-splash {
+    --drip: 124px;
+    padding-top: calc(var(--safe-top) + 116px);
+    padding-bottom: 9vh;
+  }
+}
+/* A phone on its side, or a very low window. */
+@media (max-height: 520px) {
+  html.edition-bible .screen-splash {
+    --drip: 62px;
+    padding-top: calc(var(--safe-top) + 54px);
+    padding-bottom: 8px;
+  }
+  html.edition-bible .splash-map {
+    max-height: 32vh;
+  }
+  html.edition-bible .logo-land .logo-word {
+    font-size: 2.2rem;
+  }
 }
 html.edition-bible .splash-content .tagline {
   margin-bottom: 8px;
   text-wrap: balance;
 }
 html.edition-bible .mode-tile .mode-art::after {
-  --shade: 30, 18, 8;
-}
-html.edition-bible .mode-best {
-  background: rgba(30, 18, 8, 0.86);
-  color: var(--accent);
+  --shade: 255, 253, 247;
 }
 html.edition-bible .mode-tile {
   min-height: 132px;
@@ -460,13 +707,6 @@ html.edition-bible .mode-tile:has(img[src*='finder']) .mode-best {
     font-size: 0.78rem;
   }
 }
-html.edition-bible .seg {
-  background: rgba(50, 35, 21, 0.86);
-}
-html.edition-bible .player-card.add {
-  background: rgba(46, 32, 19, 0.6);
-  border-color: rgba(226, 182, 91, 0.5);
-}
 /* Explore fills the screen, but its bar sits where every other screen has it. */
 html.edition-bible .bible-explore .topbar {
   padding: 14px 14px 4px;
@@ -494,15 +734,6 @@ html.edition-bible .journeys-tile .mode-art img {
   object-fit: cover;
   object-position: 50% 45%;
 }
-html.edition-bible .journeys-tile .mode-art::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(30, 18, 8, 0) 0%, rgba(30, 18, 8, 0.35) 40%, rgba(30, 18, 8, 0.92) 78%);
-}
-html.edition-bible .journeys-tile .home-link-text {
-  text-shadow: 0 1px 3px rgba(20, 10, 0, 0.8);
-}
 .journey-row {
   padding: 8px 14px 8px 8px;
 }
@@ -513,7 +744,7 @@ html.edition-bible .journeys-tile .home-link-text {
   border-radius: 7px;
   overflow: hidden;
   background: #e9dcb9;
-  box-shadow: 0 0 0 1px rgba(226, 182, 91, 0.55);
+  box-shadow: 0 0 0 1px rgba(138, 79, 5, 0.3);
 }
 .journey-row-map img {
   display: block;
@@ -522,25 +753,6 @@ html.edition-bible .journeys-tile .home-link-text {
   object-fit: cover;
 }
 
-/* Warm where Atlas is blue. */
-html.edition-bible .slider {
-  --track: rgba(246, 236, 217, 0.2);
-}
-html.edition-bible .sheet-backdrop,
-html.edition-bible .update-gate.show {
-  background: rgba(16, 9, 3, 0.68);
-}
-html.edition-bible .name-input::placeholder {
-  color: #b7a27d;
-}
-html.edition-bible :is(.toast, .toast-gold, .caption-text) {
-  background: #f8edd6;
-  color: #3a2410;
-  box-shadow: 0 6px 24px rgba(10, 5, 0, 0.55);
-}
-html.edition-bible .sticker.earned .sticker-emoji {
-  color: var(--m-ink);
-}
 html.edition-bible .setup-lead {
   margin-bottom: 14px;
 }
@@ -555,15 +767,86 @@ html.edition-bible .feedback .btn-next {
     min-height: 168px;
   }
   html.edition-bible .mode-tile .mode-art img {
-    object-position: 50% 38%;
+    object-position: 50% 22%;
+  }
+  html.edition-bible .mode-tile .mode-art img[src*='place'] {
+    object-position: 50% 42%;
   }
   html.edition-bible .mode-tile.mode-wide {
     min-height: 112px;
   }
 }
-/* Pale parchment needs a deeper shade than photographs do behind the names of the games. */
-html.edition-bible .mode-tile .mode-art::after {
-  background: linear-gradient(180deg, rgba(30, 18, 8, 0) 18%, rgba(30, 18, 8, 0.72) 50%, rgba(30, 18, 8, 0.93) 100%);
+/* The pictures dissolve into milk, and the names of the games stand on it. */
+html.edition-bible :is(.mode-tile, .journeys-tile) .mode-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 253, 247, 0) 22%, rgba(255, 253, 247, 0.86) 52%, #fffdf7 68%);
+}
+html.edition-bible .mode-tile:has(.mode-art) :is(.mode-title, .mode-sub) {
+  color: var(--ink);
+  text-shadow: none;
+}
+html.edition-bible .mode-tile .mode-title,
+html.edition-bible .journeys-tile .home-link-text b {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+html.edition-bible .mode-tile .mode-sub {
+  color: var(--ink-soft);
+}
+html.edition-bible :is(.mode-tile, .journeys-tile).pressed {
+  border-color: #dd9413;
+}
+
+/* ---- awards: cells of honeycomb. Empty wax until it is earned, then filled with honey: clover,
+   wildflower, or the dark kind from the hills for the hardest. ---- */
+html.edition-bible .sticker {
+  --m1: #ffe9a6;
+  --m2: #f9c548;
+  --m3: #d99a1e;
+  --m-ink: #4a2a04;
+  background: rgba(255, 253, 247, 0.78);
+}
+html.edition-bible .sticker.medal-silver {
+  --m1: #ffd36a;
+  --m2: #ee9f1c;
+  --m3: #b96c06;
+  --m-ink: #3a1f02;
+}
+html.edition-bible .sticker.medal-gold {
+  --m1: #e08a1c;
+  --m2: #a8560a;
+  --m3: #5f2c03;
+  --m-ink: #fff0c4;
+}
+html.edition-bible .sticker.earned {
+  background: var(--card-solid);
+}
+html.edition-bible .sticker-emoji,
+html.edition-bible .sticker.earned .sticker-emoji::before {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+}
+html.edition-bible .sticker-emoji {
+  width: 70px;
+  height: 74px;
+  border: none;
+  background: linear-gradient(160deg, #f3e2b6, #e8d096);
+  color: #7a6034;
+}
+html.edition-bible .sticker.locked .sticker-emoji {
+  opacity: 1;
+}
+html.edition-bible .sticker.earned .sticker-emoji {
+  color: var(--m-ink);
+  background: linear-gradient(160deg, var(--m2), var(--m3));
+  box-shadow: none;
+}
+html.edition-bible .sticker.earned .sticker-emoji::before {
+  inset: 5px;
+  background: radial-gradient(circle at 32% 20%, var(--m1) 0%, var(--m2) 60%, var(--m2) 100%);
+  box-shadow: none;
 }
 @media (max-width: 359px) {
   html.edition-bible.big-text .seg-testament .seg-btn {
@@ -574,6 +857,10 @@ html.edition-bible .mode-tile .mode-art::after {
   html.edition-bible.big-text .journeys-tile .home-link-text span {
     white-space: normal;
     font-size: 0.72rem;
+  }
+  /* Room for the best score above a name on two lines. */
+  html.edition-bible.big-text .mode-tile:not(.mode-wide) {
+    min-height: 172px;
   }
   html.edition-bible .journeys-tile .home-link-text {
     min-width: 0;

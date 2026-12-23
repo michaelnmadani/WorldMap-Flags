@@ -1,4 +1,4 @@
-// Footprints in the Scriptures: a player's progress as they play, and the wrap-up of a game.
+// Lands of Milk and Honey: a player's progress as they play, and the wrap-up of a game.
 import { isPerfect, noteGame } from '../core/habits';
 import { store, type Player } from '../core/store';
 import { newAwards, type BibleGameFacts } from './awards';

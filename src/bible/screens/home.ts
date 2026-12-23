@@ -1,4 +1,4 @@
-// Footprints in the Scriptures: the home screen. The testament switch here sets every game,
+// Lands of Milk and Honey: the home screen. The testament switch here sets every game,
 // Explore, the journeys and the places list.
 import { sfx } from '../../audio/sfx';
 import { store } from '../../core/store';

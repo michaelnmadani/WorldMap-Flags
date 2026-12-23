@@ -1,8 +1,11 @@
-// Renders scripts/assets/bible-icon.svg to the icons of Footprints in the Scriptures (uses the preinstalled Playwright).
+// Renders scripts/assets/bible-icon.svg to the icons of Lands of Milk and Honey (uses the preinstalled Playwright).
 import { chromium } from 'playwright';
 import { readFileSync } from 'node:fs';
 
 const svg = readFileSync(new URL('./assets/bible-icon.svg', import.meta.url), 'utf8');
+// The two halves of the drawing: the land behind, and the pin in front.
+const BACK = /<g id="back">[\s\S]*?<\/g>/;
+const FRONT = /(?<=<\/g>)[\s\S]*(?=<\/svg>)/;
 const out = new URL('../public/icons/', import.meta.url).pathname;
 const browser = await chromium.launch();
 const page = await browser.newPage();
@@ -13,11 +16,10 @@ for (const [name, size, pad] of [
   ['bible-maskable-512.png', 512, 0.1],
 ]) {
   await page.setViewportSize({ width: size, height: size });
-  const inner = Math.round(size * (1 - pad * 2));
-  await page.setContent(
-    `<html><body style="margin:0;background:#1a120b;display:grid;place-items:center;width:${size}px;height:${size}px">` +
-      `<div style="width:${inner}px;height:${inner}px">${svg.replace('<svg ', `<svg width="${inner}" height="${inner}" `)}</div></body></html>`,
-  );
+  // For the icon a phone cuts to its own shape: the land reaches the edges, the pin stays well inside them.
+  const at = (art, px) => `<div style="position:absolute;inset:0;display:grid;place-items:center">${art.replace('<svg ', `<svg width="${px}" height="${px}" `)}</div>`;
+  const art = pad ? at(svg.replace(FRONT, ''), size) + at(svg.replace(BACK, ''), Math.round(size * (1 - pad * 2))) : at(svg, size);
+  await page.setContent(`<html><body style="margin:0;background:#f2a51f">${art}</body></html>`);
   await page.screenshot({ path: out + name, omitBackground: false });
   console.log('wrote', name);
 }

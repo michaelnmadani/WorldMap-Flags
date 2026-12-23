@@ -4,17 +4,18 @@ import type { CapacitorConfig } from '@capacitor/cli';
 // See README "iPhone app" and "Android apps" for how to build them.
 //
 // VITE_EDITION chooses which edition's app to build: the kids' (the default), grownup (Atlas) or
-// bible (Footprints, Android only so far). The names and IDs here match scripts/ios-edition.mjs
+// bible (Lands of Milk and Honey, Android only so far). The names and IDs here match scripts/ios-edition.mjs
 // on iPhone and the flavours in android/app/build.gradle on Android.
 const APPS = {
   kids: { appId: 'com.mikemadaniai.globehopper', appName: 'Globe Hopper', background: '#1b2a6b' },
   grownup: { appId: 'com.mikemadaniai.globehopper.atlas', appName: 'Atlas', background: '#06113c' },
-  bible: { appId: 'com.mikemadaniai.globehopper.footprints', appName: 'Footprints', background: '#1a120b' },
+  // (Its ID keeps the app's first name, Footprints: nobody sees it, and a new one would be a new app without the player's progress.)
+  bible: { appId: 'com.mikemadaniai.globehopper.footprints', appName: 'Milk & Honey', background: '#fff4da' },
 };
 const edition = process.env.VITE_EDITION === 'grownup' || process.env.VITE_EDITION === 'bible' ? process.env.VITE_EDITION : 'kids';
 const { appId, appName, background } = APPS[edition];
 
-// Footprints listens to nothing and sells nothing, so it has no microphone or billing permission.
+// Lands of Milk and Honey listens to nothing and sells nothing, so it has no microphone or billing permission.
 const microphoneAndShop = ['@capacitor-community/speech-recognition', '@capgo/native-purchases'];
 
 const config: CapacitorConfig = {

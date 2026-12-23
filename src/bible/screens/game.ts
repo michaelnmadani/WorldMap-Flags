@@ -1,4 +1,4 @@
-// Footprints in the Scriptures: a quiz game on the map.
+// Lands of Milk and Honey: a quiz game on the map.
 import { sfx } from '../../audio/sfx';
 import { narrator } from '../../audio/voice';
 import { store } from '../../core/store';

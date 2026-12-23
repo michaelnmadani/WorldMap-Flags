@@ -17,7 +17,7 @@ android {
         }
     }
     // Three apps from one project. The web files in src/main/assets are one edition's at a time: build and
-    // sync that edition first (npm run android:sync, android:sync:atlas, android:sync:footprints).
+    // sync that edition first (npm run android:sync, android:sync:atlas, android:sync:milkhoney).
     flavorDimensions = ['edition']
     productFlavors {
         kids { dimension 'edition' }
@@ -25,8 +25,9 @@ android {
             dimension 'edition'
             applicationIdSuffix '.atlas'
         }
-        footprints {
+        milkhoney {
             dimension 'edition'
+            // The app's first name was Footprints. The ID stays, so that a new version still replaces the old one.
             applicationIdSuffix '.footprints'
         }
     }

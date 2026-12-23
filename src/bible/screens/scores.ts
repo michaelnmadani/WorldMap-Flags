@@ -1,4 +1,4 @@
-// Footprints in the Scriptures: the scoreboards, one for each game, level, length and testament.
+// Lands of Milk and Honey: the scoreboards, one for each game, level, length and testament.
 import { store } from '../../core/store';
 import type { Screen } from '../../ui/app';
 import { avatarBadge, segmented, stars } from '../../ui/components';

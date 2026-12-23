@@ -169,17 +169,17 @@ export interface BibleMapOptions {
 
 const INK = '74, 56, 36';
 const LOOK = {
-  sea: ['#bcd0cb', '#a9c3c1'],
+  sea: ['#c3dedb', '#a8cfcd'],
   seaLine: 'rgba(70, 110, 120, 0.16)',
-  land: '#efe3c4',
-  landEdge: 'rgba(150, 112, 58, 0.2)',
+  land: '#faefcf',
+  landEdge: 'rgba(214, 154, 44, 0.24)',
   coast: `rgba(${INK}, 0.75)`,
-  lake: '#a9c5c4',
+  lake: '#a8cfcd',
   river: 'rgba(86, 132, 150, 0.85)',
   regionText: 'rgba(110, 78, 44, 0.62)',
   seaText: 'rgba(52, 96, 112, 0.72)',
   placeText: '#3d2c1a',
-  halo: 'rgba(244, 234, 208, 0.92)',
+  halo: 'rgba(253, 245, 222, 0.94)',
   marker: '#4a3824',
   target: '#c8452f',
   right: '#1f8a55',
@@ -206,7 +206,7 @@ function paperGrain(): HTMLCanvasElement {
   };
   for (let i = 0; i < 900; i++) {
     const dark = rnd() < 0.6;
-    g.fillStyle = dark ? `rgba(96, 70, 38, ${0.025 + rnd() * 0.05})` : `rgba(255, 250, 235, ${0.04 + rnd() * 0.07})`;
+    g.fillStyle = dark ? `rgba(96, 70, 38, ${0.015 + rnd() * 0.035})` : `rgba(255, 250, 235, ${0.04 + rnd() * 0.07})`;
     const r = 0.4 + rnd() * 1.3;
     g.beginPath();
     g.arc(rnd() * size, rnd() * size, r, 0, Math.PI * 2);
@@ -821,7 +821,7 @@ export class BibleMap {
       }
       const edge = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.hypot(w, h) * 0.62);
       edge.addColorStop(0, 'rgba(70, 48, 20, 0)');
-      edge.addColorStop(1, 'rgba(70, 48, 20, 0.2)');
+      edge.addColorStop(1, 'rgba(150, 96, 20, 0.13)');
       ctx.fillStyle = edge;
       ctx.fillRect(0, 0, w, h);
       this.renderNames(ctx);
@@ -1058,6 +1058,13 @@ export class BibleMap {
     for (const { s } of shown) taken.push({ x: s[0] - 6, y: s[1] - 6, w: 12, h: 12 });
     // No name is written across the scale bar either.
     taken.push({ x: 0, y: this.h - 32, w: this.scaleWidth() + 24, h: 32 });
+    // Nor across the name of the place that is lit up, which is written under its ring.
+    const lit = this.highlight;
+    if (lit?.label) {
+      const [x, y] = this.project(lit.ll);
+      const half = lit.label.length * 4.5 + 6;
+      taken.push({ x: x - 24, y: y - 24, w: 48, h: 48 }, { x: x - half, y: y + 14, w: half * 2, h: 34 });
+    }
     if (!measure) for (const { m, s } of shown) this.drawMarker(ctx, m.kind, s[0], s[1], m.color ?? LOOK.marker, !!m.color);
     // The best-known places get their names first; the rest fit in where there is room.
     for (const { m, s } of [...shown].sort((a, b) => (a.m.rank ?? 2) - (b.m.rank ?? 2))) {

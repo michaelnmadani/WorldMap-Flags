@@ -1,4 +1,4 @@
-// Footprints in the Scriptures: every place, and which ones the player has collected.
+// Lands of Milk and Honey: every place, and which ones the player has collected.
 import { sfx } from '../../audio/sfx';
 import type { Screen } from '../../ui/app';
 import { h, onTap } from '../../ui/dom';

@@ -14,10 +14,12 @@ const cut = (svg) => {
 const ATLAS = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><g fill="none" stroke="#eef1ff" stroke-width="10">
   <circle cx="200" cy="200" r="117"/><ellipse cx="200" cy="200" rx="48" ry="117"/><path d="M83 200h234M99 141.5h202M99 258.5h202"/></g></svg>`;
 
+const HONEY = read('bible-icon.svg');
+
 const APPS = [
   { app: 'kids', art: cut(read('icon.svg')), size: 0.6, background: 'linear-gradient(#2aa4ff 15%, #9fdcff 85%)' },
   { app: 'atlas', art: ATLAS, size: 0.74, background: '#0b1f5f' },
-  { app: 'footprints', art: cut(read('bible-icon.svg')), size: 0.66, background: 'radial-gradient(circle, #4a3118, #2a1c10 45%, #160e07 75%)' },
+  { app: 'milkhoney', art: HONEY.replace(/<g id="back">[\s\S]*?<\/g>/, ''), size: 0.72, background: `url('data:image/svg+xml;base64,${Buffer.from(HONEY.replace(/(?<=<\/g>)[\s\S]*(?=<\/svg>)/, '')).toString('base64')}') center / cover` },
 ];
 
 const browser = await chromium.launch();

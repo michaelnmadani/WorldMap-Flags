@@ -1,4 +1,4 @@
-// Footprints in the Scriptures: the awards a player can earn.
+// Lands of Milk and Honey: the awards a player can earn.
 import { HABIT_AWARDS, habitRules, isPerfect } from '../core/habits';
 import type { Player } from '../core/store';
 import { JOURNEYS } from './journeys';
@@ -25,7 +25,7 @@ export interface BibleGameFacts {
 }
 
 export const AWARDS: Award[] = [
-  { id: 'first', name: 'First Footprint', emoji: '👣', desc: 'Get your first answer right' },
+  { id: 'first', name: 'First Taste', emoji: '🍯', desc: 'Get your first answer right' },
   { id: 'streak5', name: 'Steady Steps', emoji: '🔥', desc: '5 right answers in a row' },
   { id: 'streak10', name: 'Sure-footed', emoji: '⚡', desc: '10 right answers in a row' },
   { id: 'perfect', name: 'Without a Slip', emoji: '🎯', desc: 'Every answer right in a game of 10 or more' },

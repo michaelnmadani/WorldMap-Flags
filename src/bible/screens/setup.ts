@@ -1,4 +1,4 @@
-// Footprints in the Scriptures: setting up a quiz.
+// Lands of Milk and Honey: setting up a quiz.
 import { store } from '../../core/store';
 import { app, type Screen } from '../../ui/app';
 import { button, segmented, toggle } from '../../ui/components';

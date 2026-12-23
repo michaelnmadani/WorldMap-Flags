@@ -1,4 +1,4 @@
-// Draws the pictures on the home screens' tiles, and the little maps in the Footprints journey list,
+// Draws the pictures on the home screens' tiles, and the little maps in the journey list of Lands of Milk and Honey,
 // from the apps' own globes, flags and maps, so a picture always matches the game it opens.
 // Needs the preinstalled Playwright:  node scripts/make-art.mjs [kids] [atlas] [bible]
 // Writes public/art/<edition>/*.webp
@@ -420,7 +420,7 @@ const draw = {
     await page.close();
   },
 
-  // ------------------------------------------------------------ Footprints: pieces of the old map
+  // ------------------------------------------------------------ Lands of Milk and Honey: pieces of the old map
   async bible() {
     const page = await studio('bible.html');
     const sheets = [
@@ -476,7 +476,7 @@ const draw = {
       );
       save('bible', name, d);
     }
-    // The story tile: the star over the town, the way the sky at the bottom of the screens is drawn.
+    // The story tile: the star over the town, just before the morning of the other screens.
     const story = await page.evaluate(async () => {
       const { canvas, svg, out } = window.art;
       const houses = [[96, 26, 24], [118, 20, 38], [138, 30, 28], [166, 18, 48], [184, 28, 34], [210, 22, 24]];
@@ -493,14 +493,14 @@ const draw = {
         stars += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.5 + ((i * 7) % 5) * 0.18).toFixed(2)}" fill="#ffe9bd" fill-opacity="${(0.4 + ((i * 3) % 6) * 0.1).toFixed(2)}"/>`;
       }
       const img = await svg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 200" width="560" height="400"><defs>
-        <linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2a4a"/><stop offset=".45" stop-color="#57466a"/><stop offset=".72" stop-color="#c47a45"/><stop offset="1" stop-color="#8a4f25"/></linearGradient>
+        <linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4b72"/><stop offset=".3" stop-color="#7d86a0"/><stop offset=".52" stop-color="#f3bf72"/><stop offset=".7" stop-color="#ffdf9a"/></linearGradient>
         <radialGradient id="h"><stop offset="0" stop-color="#fff3cf"/><stop offset=".18" stop-color="#ffe2a0" stop-opacity=".7"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>
         <path d="M0 0H280V200H0Z" fill="url(#k)"/>${stars}
-        <path d="M0 122C40 96 70 116 110 112S200 92 280 118V200H0Z" fill="#8c5a3a"/>
+        <path d="M0 122C40 96 70 116 110 112S200 92 280 118V200H0Z" fill="#c7bd78"/>
         <circle cx="166" cy="40" r="48" fill="url(#h)"/><path d="M166 6l3.4 28L194 40l-24.600 6L166 100l-3.400-54L138 40l24.600-6Z" fill="#fff6dc"/>
-        <path d="${town}M160 104a13 12 0 0 1 26 0Z" fill="#5a3820"/><path d="${lamps}" fill="#ffd27a"/>
-        <path d="M0 158C50 134 90 142 150 140S240 134 280 150V200H0Z" fill="#4a2c17"/><path d="M0 182C60 160 150 176 280 164V200H0Z" fill="#2f1b0d"/>
-        <g fill="#24140a"><path d="M52 162c1-14 2-24 7-34l2 1c-3 10-4 20-3 33Z"/><path d="M60 129c-9-9-20-8-25 0 8-4 16-4 25 0Zm0 0c-4-11-14-15-22-11 10 0 16 4 22 11Zm0 0c0-11 8-18 17-17-9 4-13 9-17 17Zm0 0c7-8 18-9 25-1-8-3-16-3-25 1Zm0 0c-9-2-17 3-19 11 5-6 11-9 19-11Zm0 0c8-1 16 4 17 12-4-6-9-10-17-12Z"/></g></svg>`);
+        <path d="${town}M160 104a13 12 0 0 1 26 0Z" fill="#dcb679"/><path d="${lamps}" fill="#8a5c2e"/>
+        <path d="M0 158C50 134 90 142 150 140S240 134 280 150V200H0Z" fill="#97a350"/><path d="M0 182C60 160 150 176 280 164V200H0Z" fill="#6b7d36"/>
+        <g fill="#55652b"><path d="M52 162c1-14 2-24 7-34l2 1c-3 10-4 20-3 33Z"/><path d="M60 129c-9-9-20-8-25 0 8-4 16-4 25 0Zm0 0c-4-11-14-15-22-11 10 0 16 4 22 11Zm0 0c0-11 8-18 17-17-9 4-13 9-17 17Zm0 0c7-8 18-9 25-1-8-3-16-3-25 1Zm0 0c-9-2-17 3-19 11 5-6 11-9 19-11Zm0 0c8-1 16 4 17 12-4-6-9-10-17-12Z"/></g></svg>`);
       const [c, g] = canvas(560, 400);
       g.drawImage(img, 0, 0, 560, 400);
       return out(c, 0.86);

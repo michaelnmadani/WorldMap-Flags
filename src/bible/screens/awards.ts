@@ -1,4 +1,4 @@
-// Footprints in the Scriptures: the awards.
+// Lands of Milk and Honey: the awards.
 import { sfx } from '../../audio/sfx';
 import { medalOf } from '../../core/achievements';
 import type { Screen } from '../../ui/app';

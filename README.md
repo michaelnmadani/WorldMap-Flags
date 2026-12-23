@@ -295,11 +295,11 @@ the app. Update it whenever what is stored changes (for example when the paywall
 
 ## Android apps
 
-The `android/` folder makes three Android apps from the same game: **Globe Hopper**, **Atlas** and **Footprints**.
+The `android/` folder makes three Android apps from the same game: **Globe Hopper**, **Atlas** and **Lands of Milk and Honey**.
 Each carries its own edition only and plays with no internet.
 
 **To try them on a phone:** open the newest green run of *Actions → Android test apps* (signed in to GitHub) and,
-under *Artifacts*, download `GlobeHopper.apk`, `Atlas.apk` or `Footprints.apk`. Open the file on the phone and
+under *Artifacts*, download `GlobeHopper.apk`, `Atlas.apk` or `MilkAndHoney.apk`. Open the file on the phone and
 allow the browser or file app to install it when Android asks. No Play Store account is needed. A newer file
 installs over the older one and keeps the players and scores. They need Android 7 or later.
 
@@ -325,8 +325,8 @@ npm run android:sync
 cd android && ./gradlew assembleKidsDebug
 ```
 
-For the others use `android:sync:atlas` with `assembleAtlasDebug`, and `android:sync:footprints` with
-`assembleFootprintsDebug`. The names, IDs and colours are in `android/app/build.gradle` and
+For the others use `android:sync:atlas` with `assembleAtlasDebug`, and `android:sync:milkhoney` with
+`assembleMilkhoneyDebug`. The names, IDs and colours are in `android/app/build.gradle` and
 `android/app/src/<app>/res/values/app.xml`; the icons are made by `node scripts/make-android-icons.mjs`.
 
 What Android does differently, and where:
@@ -335,7 +335,7 @@ What Android does differently, and where:
   and on the home screen puts the app away.
 - **The phone's own voice** (`src/audio/androidSpeech.ts`): an Android app's web view has none, so a plugin speaks.
 - **Voice answers** (`src/audio/listen.ts`): Android's listener stops after a short silence and is started again.
-- Footprints asks for no microphone or payment permission: it uses neither.
+- Lands of Milk and Honey asks for no microphone or payment permission: it uses neither.
 
 **Before Google Play:** a Play Console account, a private signing key, the Explorer Pass set up as a product in
 Google Play (`explorer_pass`, `atlas_explorer_pass`), a build without `VITE_TEST_BUILD`, and a store listing.
@@ -407,8 +407,8 @@ own name ("Atlas"), bundle ID (`com.mikemadaniai.globehopper.atlas`), icon and l
 apps on every push, and the "TestFlight upload" workflow uploads either one: choose **Atlas (grown-up)** under
 "Which app to upload" (it needs its own app record in App Store Connect with that bundle ID first).
 On the website it also installs on its own: open `atlas.html` in Safari → Share → Add to Home Screen.
-It opens on its own launch picture (the line globe on deep blue), as Footprints opens on its parchment
-medallion: `public/launch/`, made by `node scripts/make-launch-images.mjs`, which also lists them in
+It opens on its own launch picture (the line globe on deep blue), as Lands of Milk and Honey opens on its
+honey pin: `public/launch/`, made by `node scripts/make-launch-images.mjs`, which also lists them in
 `atlas.html` and `bible.html` (one picture per iPhone screen size; they are not part of the offline download).
 Things to know before shipping it:
 
@@ -420,10 +420,10 @@ Things to know before shipping it:
   do share, because they are one site. To share between the two apps, the save has to move to an App Group
   (both apps under the same Apple developer team) or go through the online community sign-in.
 
-## Third edition: Footprints in the Scriptures
+## Third edition: Lands of Milk and Honey
 
 A quiz and map of the places and journeys of the Bible, for all ages. It is on the website at `bible.html`
-(it installs on its own from Safari → Share → Add to Home Screen as "Footprints"). It is an Android test app
+(it installs on its own from Safari → Share → Add to Home Screen as "Milk & Honey"). It is an Android test app
 too (see "Android apps"), but not an iPhone app yet.
 
 - **What it covers:** 170 places and 27 journeys: Abraham, Jacob, Joseph, the Exodus, Joshua, Ruth, David, Elijah,
@@ -448,6 +448,16 @@ Where it lives: `src/bible/` (data in `src/bible/data/`, screens in `src/bible/s
 `src/bible/map.ts`), `src/styles/bible.css`, `bible.html`, `public/bible.webmanifest` and
 `public/data/bible-map.json` (the coastlines, rivers and lakes). The page loads the Bible code only when it is the
 Bible edition, so the other two editions do not download it.
+
+**Its look:** morning in "a land flowing with milk and honey" (Exodus 3:8). Land: the hills, olive trees, goats and
+clay beehives along the bottom of every screen (`scripts/make-land.py`). Milk: creamy panels with dark brown words.
+Honey: the buttons, the drip at the top of the screens and the awards, which are cells of honeycomb that fill as they
+are earned. Headings are in Young Serif. The colours are at the top of `src/styles/bible.css`; the app's icon is
+`scripts/assets/bible-icon.svg` (then run `make-bible-icons.mjs`, `make-launch-images.mjs` and `make-android-icons.mjs`).
+
+**Its first name** was "Footprints in the Scriptures". Some things nobody sees keep the old name or simply say
+"bible" on purpose, because changing them would lose people's progress or their Home Screen icon: the page address
+`bible.html`, the save, and the Android app ID (`…globehopper.footprints`).
 
 ## Explorer Pass (the paywall)
 
@@ -539,5 +549,5 @@ The browser tests never call the real database: they answer the community's requ
   `scripts/extract-admin1.ts`.
 - Poppy's voice and the grown-up edition's voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) text-to-speech (Apache 2.0).
 - Fonts: Fredoka and Nunito (SIL Open Font License), via Fontsource.
-- Footprints in the Scriptures: place positions from the [OpenBible.info Bible Geocoding Data](https://github.com/openbibleinfo/Bible-Geocoding-Data) (CC BY 4.0); references checked against the King James Version (public domain); Source Serif 4 and Inter fonts (SIL Open Font License).
+- Lands of Milk and Honey: place positions from the [OpenBible.info Bible Geocoding Data](https://github.com/openbibleinfo/Bible-Geocoding-Data) (CC BY 4.0); references checked against the King James Version (public domain); Source Serif 4 and Inter fonts (SIL Open Font License).
 - Globe rendering: [d3-geo](https://github.com/d3/d3-geo) and [topojson-client](https://github.com/topojson/topojson-client).
