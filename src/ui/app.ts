@@ -1,5 +1,7 @@
 // App shell: switches between screens and shows Poppy's caption bubble.
 import { narrator } from '../audio/voice';
+import { store } from '../core/store';
+import { brand } from '../core/edition';
 import { h } from './dom';
 
 export interface Screen {
@@ -45,7 +47,7 @@ class App {
 
   mount(root: HTMLElement): void {
     this.root = root;
-    this.stage = h('div', { class: 'stage' });
+    this.stage = h('main', { class: 'stage' });
     this.captionText = h('div', { class: 'caption-text' });
     this.captionEl = h('div', { class: 'caption', 'aria-live': 'polite' }, this.captionText);
     root.append(this.stage, this.captionEl);
@@ -80,12 +82,16 @@ class App {
   go(name: ScreenName, params?: unknown, opts: { back?: boolean; replace?: boolean } = {}): void {
     const factory = this.factories.get(name);
     if (!factory) throw new Error(`unknown screen ${name}`);
+    // Another tab may have saved something since (see store.ts). A screen handed its data keeps to it.
+    if (['splash', 'players', 'home', 'scores'].includes(name)) store.refresh();
     const prev = this.current;
     if (prev) {
       prev.leave?.();
       const old = prev.el;
       old.classList.add(opts.back ? 'leave-back' : 'leave');
       old.style.pointerEvents = 'none';
+      // On its way out: no longer there for the keyboard or a screen reader either.
+      old.setAttribute('inert', '');
       setTimeout(() => old.remove(), 320);
     }
     if (!opts.back && !opts.replace && this.currentName && this.currentName !== name) {
@@ -108,6 +114,12 @@ class App {
       if (this.current === screen) screen.el.style.pointerEvents = '';
     }, 320);
     this.stage.appendChild(screen.el);
+    // Tab starts at the top of the new screen, and a screen reader says which one it is.
+    const title = screen.el.querySelector('h1')?.textContent?.trim();
+    screen.el.setAttribute('role', 'group');
+    screen.el.setAttribute('aria-label', title || brand().name);
+    screen.el.tabIndex = -1;
+    if (!document.querySelector('.sheet-backdrop.open')) screen.el.focus({ preventScroll: true });
     requestAnimationFrame(() => {
       if (this.current === screen) screen.enter?.();
     });

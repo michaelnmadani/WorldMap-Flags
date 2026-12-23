@@ -155,7 +155,7 @@ npm install
 npm run dev        # http://localhost:5173 (also on your Wi-Fi network, for testing on a phone)
 npm test           # quiz-logic and data checks (Vitest)
 npm run build      # production build in dist/ (includes the offline service worker)
-npm run test:e2e   # plays through the game in an emulated iPhone (Playwright)
+npm run test:e2e   # plays through the game in an emulated iPhone (Playwright); needs `npm run build` first
 ```
 
 ### Project layout
@@ -192,6 +192,26 @@ The app makes its own pictures, so they always match the game:
 
 `src/ui/picture.ts` shows one of these pictures, or an icon if it cannot be fetched. Each app carries only its
 own edition's pictures (`unused` in `vite.config.ts`).
+
+### Accessibility and security
+
+`tests/e2e/access.spec.ts` keeps both in order. For accessibility it plays each edition with the keyboard
+alone, runs axe-core (WCAG 2.1 AA) over the main screens, and checks that windows hold on to the focus and
+give it back. When adding to the screens:
+
+- use `button()`, `sheet()`, `segmented()` and the rest of `src/ui/components.ts`: names, focus, Escape and the
+  arrow keys come with them. Never put a button inside another one.
+- anything to tap is at least 44 px each way (40 for the small chips in long lists), and words have a contrast of at least 4.5 to 1.
+
+For security:
+
+- The website's pages carry a content security policy, written at build time by `contentSecurity()` in
+  `vite.config.ts`: only the site's own files may load or run. Something new from another address would have to
+  be added there (and to the privacy policy).
+- What a player types is only ever put on the screen as text, never as HTML.
+- The workflows use actions pinned to an exact commit, and only the steps that need a secret or the right to
+  publish have it. To update an action, change the commit and the version in the comment after it.
+- `npm audit --omit=dev` must stay at zero. What remains without it is in build tools that only read our own files.
 
 ### Changing the content
 

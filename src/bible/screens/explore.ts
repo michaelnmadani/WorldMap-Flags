@@ -1,7 +1,7 @@
 // Footprints in the Scriptures: the whole map to wander, every place of the chosen testament on it.
 import { sfx } from '../../audio/sfx';
 import type { Screen } from '../../ui/app';
-import { iconButton, toast } from '../../ui/components';
+import { iconButton, loadError, toast } from '../../ui/components';
 import { h } from '../../ui/dom';
 import { ICONS } from '../../ui/icons';
 import { award } from '../awards';
@@ -74,8 +74,9 @@ export function exploreScreen(): Screen {
     el,
     captions: 'none',
     enter() {
-      void loadBibleMap().then((data) => {
+      const load = (): void => void loadBibleMap().then((data) => {
         if (gone) return;
+        slot.replaceChildren();
         map = new BibleMap(data, {
           interactive: true,
           onTap: (_ll, screen) => {
@@ -86,7 +87,8 @@ export function exploreScreen(): Screen {
         slot.appendChild(map.el);
         map.jumpTo([35.4, 31.9], 420);
         show();
-      });
+      }).catch(() => slot.replaceChildren(loadError(load)));
+      load();
     },
     leave() {
       gone = true;

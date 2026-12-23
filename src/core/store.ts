@@ -327,7 +327,42 @@ class Store {
 
   constructor() {
     this.data = this.load();
+    // The website can be open in two tabs (Globe Hopper and Atlas share one save). When the other one
+    // saves, this one must not write its older copy back over it.
+    if (typeof window !== 'undefined')
+      window.addEventListener?.('storage', (e) => {
+        if (e.key === saveKey() && e.newValue) this.stale = true;
+      });
   }
+
+  private stale = false;
+  /** Takes in what another tab has saved since. Called between screens, never during a game. */
+  refresh(): boolean {
+    if (!this.stale) return false;
+    this.stale = false;
+    this.data = this.load();
+    return true;
+  }
+
+  /** Saving after another tab has: its players and scores are kept, and only who is playing here is ours. */
+  private merge(): void {
+    if (!this.stale) return;
+    this.stale = false;
+    const theirs = this.load();
+    const mine = this.player;
+    const players = theirs.players.map((p) => (mine && p.id === mine.id ? mine : p));
+    if (mine && !players.includes(mine)) players.push(mine);
+    const both = <T extends { playerId: string; date: number; score: number }>(a: T[], b: T[]): T[] => {
+      const seen = new Set(a.map((s) => `${s.playerId}|${s.date}|${s.score}`));
+      return [...a, ...b.filter((s) => !seen.has(`${s.playerId}|${s.date}|${s.score}`))];
+    };
+    const scores = both(theirs.scores, this.data.scores);
+    const bibleScores = both(theirs.bibleScores ?? [], this.data.bibleScores ?? []);
+    this.data = { ...theirs, ...this.data, players, scores, ...(bibleScores.length ? { bibleScores } : {}) };
+  }
+
+  /** Called once if progress cannot be saved (storage full, or switched off in the browser). */
+  onSaveFailed: (() => void) | null = null;
 
   private load(): SaveData {
     try {
@@ -364,10 +399,13 @@ class Store {
   }
 
   save(): void {
+    this.merge();
     try {
       this.storage.setItem(saveKey(), JSON.stringify(this.data));
     } catch {
-      /* storage full or unavailable: keep playing in memory */
+      // Storage full or unavailable: keep playing in memory, and say so once.
+      this.onSaveFailed?.();
+      this.onSaveFailed = null;
     }
     this.listeners.forEach((l) => l());
   }
@@ -394,11 +432,13 @@ class Store {
   }
 
   setActive(id: string | null): void {
+    this.refresh();
     this.data.activePlayerId = id;
     this.save();
   }
 
   addPlayer(name: string, avatar: string, color: string): Player {
+    this.refresh();
     const p: Player = {
       id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36),
       name: name.trim().slice(0, 14) || 'Explorer',
@@ -416,6 +456,7 @@ class Store {
   }
 
   updatePlayer(id: string, patch: Partial<Pick<Player, 'name' | 'avatar' | 'color'>>): void {
+    this.refresh();
     const p = this.data.players.find((x) => x.id === id);
     if (!p) return;
     Object.assign(p, patch);
@@ -430,6 +471,7 @@ class Store {
   }
 
   deletePlayer(id: string): void {
+    this.refresh();
     this.data.players = this.data.players.filter((p) => p.id !== id);
     this.data.scores = this.data.scores.filter((s) => s.playerId !== id);
     if (this.data.bibleScores) this.data.bibleScores = this.data.bibleScores.filter((s) => s.playerId !== id);
@@ -438,6 +480,7 @@ class Store {
   }
 
   resetPlayerProgress(id: string): void {
+    this.refresh();
     const p = this.data.players.find((x) => x.id === id);
     if (!p) return;
     p.stats = emptyStats();
@@ -448,6 +491,7 @@ class Store {
   }
 
   resetScores(): void {
+    this.refresh();
     this.data.scores = [];
     delete this.data.bibleScores;
     this.save();
@@ -465,8 +509,16 @@ class Store {
     this.save();
   }
 
+  /** Deletes everything about the players. What was bought on this phone stays bought. */
   resetAll(): void {
-    this.data = freshSave();
+    this.stale = false;
+    const { passOwned, accountUnlock } = this.data;
+    this.data = { ...freshSave(), ...(passOwned ? { passOwned } : {}), ...(accountUnlock ? { accountUnlock } : {}) };
+    try {
+      this.storage.removeItem(`${saveKey()}.broken`);
+    } catch {
+      /* nothing kept, then */
+    }
     this.save();
   }
 

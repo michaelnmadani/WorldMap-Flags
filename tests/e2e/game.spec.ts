@@ -292,7 +292,7 @@ test('without the Explorer Pass: the Hard level and Long ago are free; three cha
   // ...and then it is free again tomorrow.
   await page.goto('/');
   await page.locator('text=Tap to Play!').click({ force: true });
-  await tap(page, 'text=Ola');
+  await tap(page, '.player-card:has-text("Ola")');
   await tap(page, '.advanced-tile');
   await expect(page.locator('.clock-tile.locked')).toHaveCount(3);
   await expect(page.locator('.clock-tile').first()).toContainText('Free again tomorrow');
@@ -521,7 +521,7 @@ test('a free player plays a whole game on the Hard level, with the map turned', 
   // The choice is still there on the next visit.
   await page.goto('/');
   await page.locator('text=Tap to Play!').click({ force: true });
-  await tap(page, 'text=Hal');
+  await tap(page, '.player-card:has-text("Hal")');
   await tap(page, 'text=Map Quiz');
   await expect(page.locator('.seg-btn.on:has-text("Hard")')).toBeVisible();
 });

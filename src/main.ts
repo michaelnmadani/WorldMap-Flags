@@ -21,8 +21,9 @@ import { atlas, bible, brand, edition, grownUp } from './core/edition';
 import { store } from './core/store';
 import { loadExtraFacts } from './core/facts';
 import { app } from './ui/app';
-import { installAndroidBack } from './ui/androidBack';
+import { installAndroidBack, stepBack } from './ui/androidBack';
 import { mountBackdrop } from './ui/backdrop';
+import { toast } from './ui/components';
 import { startUpdater } from './ui/updater';
 import { loadWorld } from './ui/world';
 import { splashScreen } from './ui/screens/splash';
@@ -84,6 +85,11 @@ function boot(): void {
     applySettings();
   });
   store.subscribe(applySettings);
+  store.onSaveFailed = () => toast('This browser is not saving your progress. Its storage may be full or switched off.', 6000);
+  // Back from another tab that has saved something: show it straight away.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && (app.screenName === 'home' || app.screenName === 'players') && store.refresh()) app.go(store.player ? app.screenName : 'players', undefined, { replace: true });
+  });
   applySettings();
   void narrator.init();
   // Footprints in the Scriptures has no countries, flags or Explorer Pass.
@@ -93,6 +99,12 @@ function boot(): void {
     void startPass();
     void loadWorld().catch((err) => console.error('map data failed to load', err));
   }
+
+  // Escape does what the Back or close button on the screen would do.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || (e.target as Element | null)?.closest?.('select') || root.hasAttribute('inert')) return;
+    stepBack();
+  });
 
   // Phones held sideways get a "turn me upright" card: the game is laid out for portrait.
   // (Checked from the device's own orientation, so an on-screen keyboard can't trigger it.)
@@ -105,8 +117,10 @@ function boot(): void {
   window.addEventListener('orientationchange', sideways);
   sideways();
 
-  // Keep iOS from bouncing/zooming the whole page.
-  document.addEventListener('gesturestart', (e) => e.preventDefault());
+  // Two fingers on a globe or a map turn and zoom that, not the page. Anywhere else the page can be made bigger.
+  document.addEventListener('gesturestart', (e) => {
+    if ((e.target as Element | null)?.closest?.('canvas')) e.preventDefault();
+  });
   document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 
   const start = () => {

@@ -205,6 +205,8 @@ export function settingsScreen(): Screen {
   return { el, captions: 'bottom', leave: () => synth?.removeEventListener?.('voiceschanged', fillVoices) };
 }
 
+const native = () => Capacitor.isNativePlatform();
+
 /** The privacy policy, shown inside the app (children's apps must not send them off to a website). */
 function privacySheet(): void {
   const frame = h('iframe', { class: 'privacy-frame', src: `${import.meta.env.BASE_URL}privacy.html`, title: 'Privacy policy' });
@@ -248,7 +250,7 @@ function openGrownups(): void {
           h('span', { class: 'manage-name' }, p.name),
           button('Edit', () => playerSheet(p, render), { class: 'btn-small btn-ghost' }),
           button('Reset', () =>
-            confirmSheet(`Reset ${p.name}?`, 'This clears their stamps, stickers, stats and scores.', 'Reset', () => {
+            confirmSheet(`Reset ${p.name}?`, 'This clears their stamps, stickers, stats and scores. It cannot be undone.', 'Reset', () => {
               store.resetPlayerProgress(p.id);
               toast('Progress reset');
               render();
@@ -274,19 +276,19 @@ function openGrownups(): void {
     players,
     h('h3', null, 'Scores'),
     button('Clear all high scores', () =>
-      confirmSheet('Clear high scores?', 'Every high score table will be emptied.', 'Clear', () => {
+      confirmSheet('Clear high scores?', 'Every high score table will be emptied. This cannot be undone.', 'Clear', () => {
         store.resetScores();
         toast('High scores cleared');
       }), { class: 'btn-ghost' }),
     h('h3', null, 'Everything'),
     button('Reset the whole app', () =>
-      confirmSheet('Reset everything?', 'All players, scores and settings will be deleted.', 'Reset all', () => {
+      confirmSheet('Reset everything?', `All players, scores and settings will be deleted${native() || bible() ? '' : ed(', in Atlas as well', ', in Globe Hopper as well')}. This cannot be undone.`, 'Reset all', () => {
         store.resetAll();
         close();
         app.clearHistory();
         app.go('splash', {}, { replace: true });
       }), { class: 'btn-danger' }),
-    h('p', { class: 'note' }, 'Everything is saved only on this device. Nothing is sent to the internet.'),
+    h('p', { class: 'note' }, 'Players, progress and scores are saved only on this device. Nothing about them is sent to the internet.'),
   );
   close = sheet(body, { title: '👨‍👩‍👧 Grown-up settings' });
 }

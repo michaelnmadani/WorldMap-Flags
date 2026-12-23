@@ -4368,3 +4368,89 @@ html:not(.edition-grownup) #app[data-screen='home']:has(.caption.show) .home-hel
     display: none;
   }
 }
+
+/* ================================================================ within everyone's reach */
+/* Where the keyboard is. (Only with a keyboard: a tap leaves no ring.) */
+:focus-visible {
+  outline: 3px solid var(--focus, #1b2a6b);
+  outline-offset: 2px;
+}
+html.edition-grownup {
+  --focus: #fff;
+}
+/* These take the focus only so that reading and Tab start in the right place. */
+/* (And a name box already lights its own edge.) */
+:is(.screen, .sheet, .choices, .name-input):focus-visible {
+  outline: none;
+}
+/* The whole player card is the button; Edit sits on top of it. */
+.player-pick {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline-offset: -4px;
+}
+.player-edit {
+  z-index: 1;
+}
+/* Everything to tap is at least 44 px each way. */
+.btn-small,
+.lifeline {
+  min-height: 44px;
+}
+:is(.player-edit, .quit-btn, .replay-btn, .card-close) {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+}
+.color-pick {
+  position: relative;
+  max-width: 44px;
+  background: var(--c);
+}
+.color-pick::after {
+  content: '';
+  position: absolute;
+  inset: -8px -6px;
+}
+.seg-small .seg-btn {
+  min-height: 44px;
+}
+.slider {
+  height: 44px;
+}
+.edition-link {
+  display: inline-block;
+  padding: 11px 0;
+}
+.row-sub,
+.fact-count,
+.note {
+  opacity: 0.78;
+}
+.edition-link {
+  color: #2b56cf;
+}
+.load-failed {
+  margin: auto;
+  max-width: 300px;
+  text-align: center;
+  font-weight: 700;
+}
+.load-failed p {
+  margin: 0 0 12px;
+}
+/* The smallest phones, "Bigger text" included: nothing runs off the side. */
+@media (max-width: 359px) {
+  .mini-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .mini-tile {
+    padding-inline: 1px;
+  }
+  .mini-label {
+    font-size: 13px;
+    letter-spacing: -0.01em;
+  }
+}

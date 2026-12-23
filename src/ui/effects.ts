@@ -31,6 +31,7 @@ class Confetti {
     if (this.canvas) return;
     const c = document.createElement('canvas');
     c.className = 'fx-canvas';
+    c.setAttribute('aria-hidden', 'true');
     document.body.appendChild(c);
     this.canvas = c;
     this.ctx = c.getContext('2d');

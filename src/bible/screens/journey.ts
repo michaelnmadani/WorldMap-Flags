@@ -3,7 +3,7 @@ import { sfx } from '../../audio/sfx';
 import { narrator } from '../../audio/voice';
 import { store } from '../../core/store';
 import { app, type Screen } from '../../ui/app';
-import { button, toast } from '../../ui/components';
+import { button, loadError, toast } from '../../ui/components';
 import { append, factText, h, replay } from '../../ui/dom';
 import { award } from '../awards';
 import { kmBetween } from '../geo';
@@ -29,7 +29,7 @@ export function journeyScreen(params: { id: string }): Screen {
   /** The route on the map names its stops (stop by stop), or not (the overview). */
   let labelled = false;
   const slot = h('div', { class: 'journey-map' });
-  const card = h('div', { class: 'journey-card' });
+  const card = h('div', { class: 'journey-card', role: 'group', 'aria-label': 'This stop', tabindex: '0', 'aria-live': 'polite' });
   const prev = button('Back', () => go(at - 1), { class: 'btn-secondary', icon: '‹', sound: 'tap' });
   const next = button('Begin', () => go(at + 1), { class: 'btn-primary', icon: '›', sound: 'tap' });
 
@@ -121,15 +121,17 @@ export function journeyScreen(params: { id: string }): Screen {
     el,
     captions: 'none',
     enter() {
-      void loadBibleMap().then((data) => {
+      const load = (): void => void loadBibleMap().then((data) => {
         if (gone) return;
+        slot.replaceChildren();
         map = new BibleMap(data, { interactive: true });
         slot.appendChild(map.el);
         map.setLabels(j.t);
         map.setRoute(routeStops(stops));
         map.jumpToFrame(stops.map((s) => s.ll), 36, 120);
         void map.routeTo(stops.length - 1, 2600);
-      });
+      }).catch(() => slot.replaceChildren(loadError(load)));
+      load();
     },
     leave() {
       gone = true;

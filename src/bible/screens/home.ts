@@ -19,12 +19,15 @@ export function homeScreen(): Screen {
   const collected = Object.keys(player.stats.stamps).filter((id) => PLACES.some((p) => p.id === id)).length;
   const awards = AWARDS.filter((a) => player.stickers[a.id]).length;
 
-  const soundBtn = iconButton(store.settings.sfx || store.settings.music ? ICONS.speaker : ICONS.mute, 'Sound on or off', () => {
+  const soundBtn = iconButton(store.settings.sfx || store.settings.music ? ICONS.speaker : ICONS.mute, 'Sound', () => {
     const on = !(store.settings.sfx || store.settings.music);
-    store.updateSettings({ sfx: on });
+    // Off is everything off; music only comes on when asked for in Settings.
+    store.updateSettings(on ? { sfx: true } : { sfx: false, music: false });
     soundBtn.querySelector('.btn-icon')!.innerHTML = on ? ICONS.speaker : ICONS.mute;
+    soundBtn.setAttribute('aria-pressed', String(on));
   });
-  const who = h('button', { class: 'player-chip', type: 'button', 'aria-label': 'Change player' }, avatarBadge(player.avatar, player.color, 'sm', player.name), h('span', null, player.name));
+  soundBtn.setAttribute('aria-pressed', String(store.settings.sfx || store.settings.music));
+  const who = h('button', { class: 'player-chip', type: 'button', 'aria-label': `${player.name}: change player` }, avatarBadge(player.avatar, player.color, 'sm', player.name), h('span', null, player.name));
   onTap(who, () => {
     sfx.back();
     app.go('players');

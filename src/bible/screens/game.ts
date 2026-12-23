@@ -3,7 +3,7 @@ import { sfx } from '../../audio/sfx';
 import { narrator } from '../../audio/voice';
 import { store } from '../../core/store';
 import { app, type Screen } from '../../ui/app';
-import { button, confirmSheet, iconButton } from '../../ui/components';
+import { button, confirmSheet, iconButton, loadError } from '../../ui/components';
 import { append, factText, formatNumber, h, onTap, replay, wait } from '../../ui/dom';
 import { floatText, shake } from '../../ui/effects';
 import { ICONS } from '../../ui/icons';
@@ -43,6 +43,8 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
   let lastTick = -1;
   let countdownTimer = 0;
   let feedbackToken = 0;
+  /** the answer was given on the focused button, so the focus moves on to Next */
+  let answeredByFocus = false;
   const blocked = () => locked || quitOpen;
 
   // ---------------------------------------------------------------- DOM
@@ -57,14 +59,14 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
   const mapSlot = h('div', { class: 'bmap-slot' });
   const loadingEl = h('div', { class: 'loading' }, h('div', { class: 'spinner' }), 'Unrolling the map…');
   const stage = h('div', { class: 'game-stage bible-stage' }, mapSlot, loadingEl);
-  const promptText = h('span', { class: 'prompt-text' });
+  const promptText = h('span', { class: 'prompt-text', 'aria-live': 'polite' });
   const prompt = h('div', { class: 'game-prompt' }, promptText);
-  const hintText = h('div', { class: 'hint-text hidden' });
+  const hintText = h('div', { class: 'hint-text hidden', role: 'status' });
   const fiftyBtn = button('50:50', () => useFifty(), { class: 'lifeline', icon: '✂️', sound: 'none' });
   const hintBtn = button('Hint', () => useHint(), { class: 'lifeline', icon: '💡', sound: 'none' });
   const lifelines = h('div', { class: `lifelines ${store.settings.lifelines ? '' : 'hidden'}` }, fiftyBtn, hintBtn);
-  const choices = h('div', { class: 'choices' });
-  const feedback = h('div', { class: 'feedback', role: 'dialog', 'aria-live': 'assertive' });
+  const choices = h('div', { class: 'choices', role: 'group', 'aria-label': 'Choices', tabindex: '-1' });
+  const feedback = h('div', { class: 'feedback', role: 'group', 'aria-label': 'Answer', 'aria-live': 'assertive' });
 
   const quit = iconButton(ICONS.close, 'Quit game', () => {
     if (quitOpen) return;
@@ -105,7 +107,11 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
   const updateHud = () => {
     progressText.textContent = quiz.survival ? `${quiz.correct} right` : `${Math.min(quiz.asked, quiz.total)} / ${quiz.total}`;
     progressFill.style.width = quiz.survival ? `${(quiz.correct % 10) * 10}%` : `${(quiz.records.length / quiz.total) * 100}%`;
-    if (quiz.survival) livesEl.replaceChildren(...Array.from({ length: 3 }, (_, i) => h('span', { class: `heart ${i < quiz.lives ? '' : 'lost'}` }, i < quiz.lives ? '❤️' : '🤍')));
+    if (quiz.survival) {
+      livesEl.replaceChildren(...Array.from({ length: 3 }, (_, i) => h('span', { class: `heart ${i < quiz.lives ? '' : 'lost'}`, 'aria-hidden': 'true' }, i < quiz.lives ? '❤️' : '🤍')));
+      livesEl.setAttribute('role', 'img');
+      livesEl.setAttribute('aria-label', `${quiz.lives} of 3 lives left`);
+    }
     if (quiz.streak >= 2) {
       streakEl.replaceChildren(h('span', { class: 'streak-flame', 'aria-hidden': 'true' }, '🔥'), ` ${quiz.streak} in a row`);
       streakEl.classList.add('on');
@@ -293,6 +299,8 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
     stopCountdown();
     feedbackToken++;
     narrator.stop();
+    // Someone playing with the keyboard stays with the game: from Next to the new choices.
+    if (feedback.contains(document.activeElement)) choices.focus({ preventScroll: true });
     feedback.classList.remove('show');
     hintText.classList.add('hidden');
     hintText.textContent = '';
@@ -324,6 +332,8 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
 
   const choose = async (choice: BChoice | null, btn: HTMLElement | null) => {
     if (blocked() || !current) return;
+    // (Asked now: a button that is switched off, as they are next, loses the focus.)
+    answeredByFocus = choices.contains(document.activeElement);
     locked = true;
     stopTimer();
     const q = current;
@@ -415,7 +425,10 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
       note && store.settings.showFacts ? h('div', { class: 'fb-note' }, note) : null,
       next,
     ]);
-    requestAnimationFrame(() => feedback.classList.add('show'));
+    requestAnimationFrame(() => {
+      feedback.classList.add('show');
+      if (answeredByFocus) next.focus({ preventScroll: true });
+    });
     if (isNew) setTimeout(() => sfx.stamp(), 350);
     if (teach && store.settings.narrator === 'device' && store.settings.readFacts) void narrator.say({ id: `b_f${q.number}`, text: teach.text, caption: '' }, { caption: '' });
     const auto = store.settings.autoNext;
@@ -514,6 +527,9 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
       const b = choices.querySelectorAll<HTMLButtonElement>('.choice')[n - 1];
       if (b && !b.disabled) void choose(current?.choices.find((c) => c.id === b.dataset.id) ?? null, b);
     } else if ((e.key === 'Enter' || e.key === ' ') && feedback.classList.contains('show')) {
+      // Another button that has the focus (Quit, say) keeps its own key.
+      const on = (document.activeElement as HTMLElement | null)?.closest('button');
+      if (on && !feedback.contains(on) && !choices.contains(on)) return;
       e.preventDefault();
       feedback.querySelector<HTMLButtonElement>('.btn-next')?.click();
     }
@@ -525,7 +541,7 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
     enter() {
       document.addEventListener('visibilitychange', onVisibility);
       document.addEventListener('keydown', onKey);
-      void (async () => {
+      const begin = async () => {
         try {
           const data = bibleMapIfLoaded() ?? (await loadBibleMap());
           if (destroyed) return;
@@ -533,11 +549,18 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
           mapSlot.appendChild(map.el);
           map.jumpToFrame(WHOLE, 10);
         } catch {
-          map = null;
+          if (destroyed) return;
+          const failed = loadError(() => {
+            failed.replaceWith(loadingEl);
+            void begin();
+          });
+          loadingEl.replaceWith(failed);
+          return;
         }
         loadingEl.remove();
         if (!destroyed) void nextQuestion();
-      })();
+      };
+      void begin();
     },
     leave() {
       destroyed = true;

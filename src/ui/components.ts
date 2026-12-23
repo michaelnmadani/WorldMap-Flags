@@ -84,8 +84,22 @@ export function segmented<T>(
     buttons.push(b);
     wrap.appendChild(b);
   }
+  arrowKeys(wrap);
   select(value);
   return wrap;
+}
+
+/** In a group of choices the arrow keys move between them, as they do in any other radio group. */
+export function arrowKeys(group: HTMLElement): void {
+  group.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    const all = [...group.querySelectorAll<HTMLElement>('[role="radio"]')];
+    const at = all.indexOf(document.activeElement as HTMLElement);
+    if (at < 0) return;
+    e.preventDefault();
+    all[(at + step + all.length) % all.length].focus();
+  });
 }
 
 export function toggle(label: string, value: boolean, onChange: (v: boolean) => void, sub?: string): HTMLElement {
@@ -123,7 +137,20 @@ export function flagImg(src: string, alt: string, cls = ''): HTMLImageElement {
   return img;
 }
 
-/** Bottom sheet / modal dialog. Returns a close function. */
+/** In place of a map that could not be fetched: says so, and tries again. */
+export function loadError(again: () => void): HTMLElement {
+  return h(
+    'div',
+    { class: 'card load-failed', role: 'alert' },
+    h('p', null, 'The map could not be loaded. Check your internet connection.'),
+    button('Try again', again, { class: 'btn-primary' }),
+  );
+}
+
+/**
+ * Bottom sheet / modal dialog. Returns a close function. While it is open nothing behind it can be
+ * reached, by touch, keyboard or screen reader; afterwards the focus goes back to what opened it.
+ */
 export function sheet(
   content: HTMLElement,
   opts: { title?: string; onClose?: () => void; dismissable?: boolean; class?: string } = {},
@@ -131,12 +158,17 @@ export function sheet(
   const backdrop = h('div', { class: 'sheet-backdrop' });
   const panel = h(
     'div',
-    { class: `sheet ${opts.class ?? ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title ?? 'Dialog' },
+    { class: `sheet ${opts.class ?? ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title ?? 'Dialog', tabindex: '-1' },
     opts.title ? h('h2', { class: 'sheet-title' }, opts.title) : null,
     content,
   );
   backdrop.appendChild(panel);
-  document.getElementById('app')!.appendChild(backdrop);
+  const root = document.getElementById('app')!;
+  const opener = document.activeElement as HTMLElement | null;
+  const behind = [...root.children].filter((e) => !e.hasAttribute('inert') && (e.matches('.stage') || e.matches('.sheet-backdrop')));
+  behind.forEach((e) => e.setAttribute('inert', ''));
+  root.appendChild(backdrop);
+  panel.focus({ preventScroll: true });
   requestAnimationFrame(() => backdrop.classList.add('open'));
   let closed = false;
   const close = () => {
@@ -145,6 +177,9 @@ export function sheet(
     // Let taps go straight through while the sheet fades away.
     backdrop.style.pointerEvents = 'none';
     backdrop.classList.remove('open');
+    backdrop.setAttribute('inert', '');
+    behind.forEach((e) => e.removeAttribute('inert'));
+    if (opener?.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
     setTimeout(() => backdrop.remove(), 280);
     opts.onClose?.();
   };
@@ -162,7 +197,7 @@ export function sheet(
 }
 
 export function toast(content: string | HTMLElement, ms = 2600, cls = ''): void {
-  const el = h('div', { class: `toast ${cls}` }, content);
+  const el = h('div', { class: `toast ${cls}`, role: 'status' }, content);
   document.getElementById('app')!.appendChild(el);
   requestAnimationFrame(() => el.classList.add('show'));
   setTimeout(() => {
@@ -172,7 +207,7 @@ export function toast(content: string | HTMLElement, ms = 2600, cls = ''): void 
 }
 
 export function stars(n: number, max = 3): HTMLElement {
-  const wrap = h('span', { class: 'stars', 'aria-label': `${n} of ${max} stars` });
+  const wrap = h('span', { class: 'stars', role: 'img', 'aria-label': `${n} of ${max} stars` });
   for (let i = 0; i < max; i++) wrap.appendChild(h('span', { class: `star ${i < n ? 'on' : ''}` }, '★'));
   return wrap;
 }
@@ -224,7 +259,7 @@ export function parentGate(onPass: () => void): void {
     'aria-label': 'Answer',
     maxlength: '4',
   }) as HTMLInputElement;
-  const note = h('p', { class: 'note gate-note' });
+  const note = h('p', { class: 'note gate-note', role: 'status' });
   const show = () => {
     ask.replaceChildren('What is ', h('b', null, q.text), '?');
     input.value = '';

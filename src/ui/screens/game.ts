@@ -15,7 +15,7 @@ import { finishGame, recordAnswer } from '../../core/progress';
 import { EARTH_KM, QuizEngine, roundDistance, type Question } from '../../core/quiz';
 import { spins, store, type GamePrefs } from '../../core/store';
 import { app, type Screen } from '../app';
-import { button, confirmSheet, flagImg, iconButton, toast } from '../components';
+import { button, confirmSheet, loadError, flagImg, iconButton, toast } from '../components';
 import { append, factText, formatNumber, h, onTap, replay, wait } from '../dom';
 import { balloons, centerOf, confetti, floatText, shake } from '../effects';
 import { geoDistance, geoInterpolate } from 'd3-geo';
@@ -88,6 +88,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   let lastTick = -1;
   let countdownTimer = 0;
   let feedbackToken = 0;
+  /** the answer was given on the focused button, so the focus moves on to Next */
+  let answeredByFocus = false;
   const voiceOn = store.settings.voiceAnswers && voiceInput.supported;
   let nameTimer = 0;
   let pendingPraise: Say | null = null;
@@ -125,8 +127,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const clockBanner = h('div', { class: 'clock-banner hidden', 'aria-live': 'assertive' });
   const stage = h('div', { class: 'game-stage' }, globeSlot, flagStage, finderStage, coloursStage, loadingEl, miniSlot, pinChip, clockBanner);
 
-  const promptText = h('span', { class: 'prompt-text' });
-  const hintText = h('div', { class: 'hint-text hidden' });
+  const promptText = h('span', { class: 'prompt-text', 'aria-live': 'polite' });
+  const hintText = h('div', { class: 'hint-text hidden', role: 'status' });
   const replayBtn = iconButton(ICONS.speaker, 'Hear the question again', () => speakPrompt(true), 'replay-btn');
   const prompt = h('div', { class: 'game-prompt' }, h('div', { class: 'game-mascot' }, mascot.el), promptText, replayBtn);
 
@@ -134,8 +136,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const hintBtn = button('Hint', () => useHint(), { class: 'lifeline', icon: '💡', sound: 'none' });
   const lifelines = h('div', { class: `lifelines ${store.settings.lifelines && !clock ? '' : 'hidden'}` }, fiftyBtn, hintBtn);
 
-  const choices = h('div', { class: 'choices' });
-  const feedback = h('div', { class: 'feedback', role: 'dialog', 'aria-live': 'assertive' });
+  const choices = h('div', { class: 'choices', role: 'group', 'aria-label': 'Choices', tabindex: '-1' });
+  const feedback = h('div', { class: 'feedback', role: 'group', 'aria-label': 'Answer', 'aria-live': 'assertive' });
 
   const quit = iconButton(ICONS.close, 'Quit game', () => {
     if (quitOpen) return;
@@ -183,8 +185,10 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     progressFill.style.width = counting ? `${Math.min(100, (engine.correct % 10) * 10)}%` : `${(engine.records.length / engine.total) * 100}%`;
     if (engine.survival) {
       livesEl.replaceChildren(
-        ...Array.from({ length: 3 }, (_, i) => h('span', { class: `heart ${i < engine.lives ? '' : 'lost'}` }, i < engine.lives ? '❤️' : '🤍')),
+        ...Array.from({ length: 3 }, (_, i) => h('span', { class: `heart ${i < engine.lives ? '' : 'lost'}`, 'aria-hidden': 'true' }, i < engine.lives ? '❤️' : '🤍')),
       );
+      livesEl.setAttribute('role', 'img');
+      livesEl.setAttribute('aria-label', `${engine.lives} of 3 lives left`);
     }
     if (engine.streak >= 2) {
       streakEl.replaceChildren(h('span', { class: 'streak-flame', 'aria-hidden': 'true' }, '🔥'), ` ${engine.streak} in a row`);
@@ -433,6 +437,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
     // Forget anything already heard, so an old "blue" can't answer the new question.
     if (voiceOn) voiceInput.reset();
     showMic('Say a colour');
+    // Someone playing with the keyboard stays with the game: from Next to the new choices.
+    if (feedback.contains(document.activeElement)) choices.focus({ preventScroll: true });
     feedback.classList.remove('show');
     hintText.classList.add('hidden');
     hintText.textContent = '';
@@ -598,6 +604,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
 
   const choose = async (choice: Entity | null, btn: HTMLElement | null) => {
     if (blocked() || !current) return;
+    // (Asked now: a button that is switched off, as they are next, loses the focus.)
+    answeredByFocus = choices.contains(document.activeElement);
     locked = true;
     stopTimer();
     const q = current;
@@ -779,7 +787,10 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       store.settings.showFacts && (pendingFact || a.fact) ? h('div', { class: 'fb-fact' }, h('span', { 'aria-hidden': 'true' }, '💡 '), factText(pendingFact?.caption ?? a.fact)) : null,
       next,
     ]);
-    requestAnimationFrame(() => feedback.classList.add('show'));
+    requestAnimationFrame(() => {
+      feedback.classList.add('show');
+      if (answeredByFocus) next.focus({ preventScroll: true });
+    });
     if (isNewStamp) setTimeout(() => sfx.stamp(), 350);
     showMic(voiceOn ? 'Say “next”' : '');
     const auto = store.settings.autoNext;
@@ -964,6 +975,9 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
         void choose(c, b);
       }
     } else if ((e.key === 'Enter' || e.key === ' ') && feedback.classList.contains('show')) {
+      // Another button that has the focus (Quit, say) keeps its own key.
+      const on = (document.activeElement as HTMLElement | null)?.closest('button');
+      if (on && !feedback.contains(on) && !choices.contains(on)) return;
       e.preventDefault();
       feedback.querySelector<HTMLButtonElement>('.btn-next')?.click();
     }
@@ -976,13 +990,23 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       document.addEventListener('visibilitychange', onVisibility);
       document.addEventListener('keydown', onKey);
       if (store.settings.music) music.setTrack('game');
-      void (async () => {
+      // A question about the map makes no sense without one. (Flags and colours can be played all the same.)
+      const needsMap = prefs.mode === 'map' || prefs.mode === 'mix';
+      const begin = async () => {
         try {
           world = await loadWorld();
         } catch {
           world = null;
         }
         if (destroyed) return;
+        if (!world && needsMap) {
+          const failed = loadError(() => {
+            failed.replaceWith(loadingEl);
+            void begin();
+          });
+          loadingEl.replaceWith(failed);
+          return;
+        }
         loadingEl.remove();
         if (world) {
           globe = new Globe(world, { palette: 'quiz', interactive: true });
@@ -995,7 +1019,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
         if (clock) await countIn();
         if (destroyed) return;
         void nextQuestion();
-      })();
+      };
+      void begin();
     },
     leave() {
       destroyed = true;

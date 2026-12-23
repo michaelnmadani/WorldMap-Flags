@@ -5,7 +5,7 @@ import { sfx } from '../../audio/sfx';
 import { MODERN } from '../../core/entities';
 import { store, type Player } from '../../core/store';
 import { app, type Screen } from '../app';
-import { avatarBadge, button, iconButton, sheet } from '../components';
+import { arrowKeys, avatarBadge, button, iconButton, sheet } from '../components';
 import { h, onTap, replay } from '../dom';
 import { Mascot } from '../mascot';
 import { AVATARS } from '../../community/names';
@@ -13,7 +13,16 @@ import { bible, ed, grownUp } from '../../core/edition';
 import { editionInfo } from '../../core/bridge';
 
 export { AVATARS };
+const COLOR_NAMES = ['Pink', 'Yellow', 'Teal', 'Sky blue', 'Purple', 'Orange', 'Green', 'Blue'];
 export const COLORS = ['#ff5d8f', '#ffb703', '#33c6b8', '#4cc9f0', '#a06cd5', '#ff8a3d', '#7bd389', '#5b7cfa'];
+
+/** Marks one choice of a group as the chosen one. */
+function pick(group: HTMLElement, chosen: HTMLElement): void {
+  for (const x of group.children) {
+    x.classList.toggle('on', x === chosen);
+    x.setAttribute('aria-checked', String(x === chosen));
+  }
+}
 
 /** Sheet for creating or editing a player. */
 export function playerSheet(existing: Player | null, onDone: (p: Player) => void): void {
@@ -38,29 +47,29 @@ export function playerSheet(existing: Player | null, onDone: (p: Player) => void
   };
   const avatarGrid = h('div', { class: 'avatar-grid', role: 'radiogroup', 'aria-label': 'Pick a buddy' });
   for (const a of AVATARS) {
-    const b = h('button', { class: `avatar-pick ${a === avatar ? 'on' : ''}`, type: 'button', 'aria-label': `Buddy ${a}` }, a);
+    const b = h('button', { class: `avatar-pick ${a === avatar ? 'on' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(a === avatar), 'aria-label': `Buddy ${a}` }, a);
     onTap(b, () => {
       sfx.select();
       avatar = a;
-      avatarGrid.querySelectorAll('.avatar-pick').forEach((x) => x.classList.remove('on'));
-      b.classList.add('on');
+      pick(avatarGrid, b);
       replay(b, 'hop');
       renderPreview();
     });
     avatarGrid.appendChild(b);
   }
   const colorRow = h('div', { class: 'color-row', role: 'radiogroup', 'aria-label': 'Pick a colour' });
-  for (const c of COLORS) {
-    const b = h('button', { class: `color-pick ${c === color ? 'on' : ''}`, type: 'button', style: { background: c }, 'aria-label': `Colour ${c}` });
+  for (const [i, c] of COLORS.entries()) {
+    const b = h('button', { class: `color-pick ${c === color ? 'on' : ''}`, type: 'button', role: 'radio', 'aria-checked': String(c === color), style: { '--c': c } as Partial<CSSStyleDeclaration>, 'aria-label': COLOR_NAMES[i] });
     onTap(b, () => {
       sfx.select();
       color = c;
-      colorRow.querySelectorAll('.color-pick').forEach((x) => x.classList.remove('on'));
-      b.classList.add('on');
+      pick(colorRow, b);
       renderPreview();
     });
     colorRow.appendChild(b);
   }
+  arrowKeys(avatarGrid);
+  arrowKeys(colorRow);
   renderPreview();
   let close = () => {};
   const save = () => {
@@ -111,13 +120,12 @@ export function playersScreen(params: { add?: boolean }): Screen {
       const card = h(
         'div',
         { class: 'player-card', style: { '--pc': p.color } as Partial<CSSStyleDeclaration> },
+        // For the keyboard and screen readers: a button of its own, beside Edit and not around it.
+        h('button', { class: 'player-pick', type: 'button', 'aria-label': `Play as ${p.name}` }),
         avatarBadge(p.avatar, p.color, 'lg', p.name),
         h('div', { class: 'player-name' }, p.name),
         h('div', { class: 'player-meta' }, `${bible() ? '📍' : '🛂'} ${stamps}/${total}`),
       );
-      card.setAttribute('role', 'button');
-      card.setAttribute('aria-label', `Play as ${p.name}`);
-      card.tabIndex = 0;
       onTap(card, () => {
         sfx.pop();
         choose(p);
@@ -129,7 +137,7 @@ export function playersScreen(params: { add?: boolean }): Screen {
       card.appendChild(edit);
       list.appendChild(card);
     }
-    const add = h('div', { class: 'player-card add', role: 'button', 'aria-label': ed('Add a new explorer', 'Add a player'), tabIndex: 0 }, h('div', { class: 'add-plus' }, '+'), h('div', { class: 'player-name' }, 'New explorer'));
+    const add = h('div', { class: 'player-card add' }, h('button', { class: 'player-pick', type: 'button', 'aria-label': ed('Add a new explorer', 'Add a player') }), h('div', { class: 'add-plus' }, '+'), h('div', { class: 'player-name' }, 'New explorer'));
     onTap(add, () => {
       sfx.tap();
       void narrator.say(phrase('newPlayer'));

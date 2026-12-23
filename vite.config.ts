@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -72,9 +72,49 @@ function serviceWorker(): Plugin {
   };
 }
 
+/**
+ * Tells the browser what a page may load and run: this app's own files, and nothing from anywhere
+ * else. So even if something slipped in, it could not run, or send anything away. (GitHub Pages
+ * cannot send headers, so it is a tag in the page.) The dev server works without it, and so do the
+ * apps: every file they use is inside them, and Capacitor adds a script of its own to the page.
+ */
+function contentSecurity(): Plugin {
+  let database = '';
+  return {
+    name: 'globe-hopper-content-security',
+    apply: 'build',
+    configResolved(config) {
+      // The community is switched off, but its (tested) code still knows one address.
+      const url = loadEnv(config.mode, process.cwd(), 'VITE_SUPABASE_').VITE_SUPABASE_URL;
+      database = url ? new URL(url).origin : '';
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        if (process.env.VITE_EDITION) return html;
+        // The small script in the page itself is allowed by its fingerprint.
+        const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+        const policy = [
+          "default-src 'self'",
+          `script-src ${["'self'", ...inline].join(' ')}`,
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: blob:",
+          "font-src 'self' data:",
+          "media-src 'self' data: blob:",
+          `connect-src ${["'self'", database].filter(Boolean).join(' ')}`,
+          "object-src 'none'",
+          "base-uri 'none'",
+          "form-action 'none'",
+        ].join('; ');
+        return html.replace(/<meta charset="UTF-8" \/>/, (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`);
+      },
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
-  plugins: [serviceWorker()],
+  plugins: [contentSecurity(), serviceWorker()],
   build: {
     // Three pages, one app: index.html is the kids' edition, atlas.html the grown-up one and
     // bible.html the Bible edition.

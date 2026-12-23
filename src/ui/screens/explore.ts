@@ -9,7 +9,7 @@ import { HISTORY, MODERN, type Entity } from '../../core/entities';
 import { store } from '../../core/store';
 import { app, type Screen } from '../app';
 import { entityInfo } from '../cards';
-import { iconButton, segmented, toast } from '../components';
+import { iconButton, loadError, segmented, toast } from '../components';
 import { h, onTap } from '../dom';
 import { Globe } from '../globe';
 import { oceanAt } from '../../core/oceans';
@@ -189,14 +189,15 @@ export function exploreScreen(): Screen {
     enter() {
       renderChips();
       void narrator.say(phrase('explore'));
-      void loadWorld().then((w) => {
+      const load = (): void => void loadWorld().then((w) => {
         if (!el.isConnected) return;
         world = w;
         globeSlot.replaceChildren();
         globe = new Globe(w, { palette: 'explore', interactive: true, autoRotate: true, onTap: onTapGlobe });
         globe.jumpTo([10, 25], 1);
         globeSlot.appendChild(globe.el);
-      });
+      }).catch(() => globeSlot.replaceChildren(loadError(load)));
+      load();
     },
     leave() {
       narrator.stop();
