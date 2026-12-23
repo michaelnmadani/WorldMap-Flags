@@ -98,6 +98,8 @@ export interface Journey {
   who: string;
   /** 'Paul's first journey' */
   title: string;
+  /** What a question calls it, when the title names a place on the way: that would give the answer away. */
+  ask?: string;
   /** One or two sentences on what the journey was. */
   summary: string;
   /** The chapters that tell it. */
@@ -114,7 +116,8 @@ export interface Journey {
 export type BMode = 'place' | 'finder' | 'story' | 'journey' | 'mix';
 export type BLevel = 'easy' | 'medium' | 'hard';
 export type BLength = 10 | 20 | 30 | 'survival';
-export type BTimer = 0 | 20 | 12 | 7;
+/** Seconds to answer in; 0 is no limit. There is a map to look over and a story to read, so they are long. */
+export type BTimer = 0 | 90 | 60 | 30;
 
 export interface BiblePrefs {
   mode: BMode;
@@ -135,7 +138,8 @@ export interface BibleScore {
   testament: TestamentChoice;
   region: BRegionChoice;
   length: BLength;
-  timer: BTimer;
+  /** Seconds. (Scores from before the times were made longer have 20, 12 or 7.) */
+  timer: number;
   score: number;
   correct: number;
   total: number;

@@ -391,6 +391,33 @@ html.edition-bible .setup-lead {
 }
 
 /* ---- the answer card ---- */
+/* The section of scripture, under the choices while a question is open. */
+.scripture {
+  margin: 0;
+  text-align: center;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+.scripture-ref {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 600;
+  color: var(--accent);
+}
+@media (min-width: 900px) and (min-height: 560px) {
+  .screen-game .scripture {
+    grid-column: 2;
+    grid-row: 9;
+    align-self: start;
+    text-align: left;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .screen-game .scripture {
+    grid-column: 2;
+  }
+}
 html.edition-bible .fb-ref,
 html.edition-bible .fact-ref,
 html.edition-bible .review-ref {
@@ -489,6 +516,49 @@ html.edition-bible .review-q {
 }
 .explore-top {
   padding: 0 12px 8px;
+}
+/* A journey to draw on the map: its name, the way to follow it, and a cross to take it off. */
+.explore-journey {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.explore-pick {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.explore-pick .btn-label {
+  line-height: 1.15;
+}
+@media (max-width: 480px) {
+  .explore-pick {
+    font-size: 0.95rem;
+    padding-inline: 10px;
+  }
+}
+.explore-journey > :not(.explore-pick) {
+  flex: none;
+}
+@media (max-width: 350px) {
+  .explore-journey {
+    flex-wrap: wrap;
+  }
+  .explore-journey > .explore-pick:not(:only-child) {
+    flex-basis: 100%;
+  }
+  .explore-journey > .btn-small:nth-child(2) {
+    flex: 1 1 0;
+  }
+  /* The map needs the room more. */
+  .bible-explore:has(.explore-journey > :nth-child(2)) .explore-hint {
+    visibility: hidden;
+    height: calc(4px + env(safe-area-inset-bottom));
+    margin: 0;
+  }
+}
+.journey-sheet .journey-group:first-child {
+  margin-top: 0;
 }
 .explore-stage {
   position: relative;
@@ -850,6 +920,17 @@ html.edition-bible .sticker.earned .sticker-emoji::before {
   box-shadow: none;
 }
 @media (max-width: 359px) {
+  html.edition-bible.big-text .setup .seg-btn:has(.seg-sub) {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 0;
+  }
+  html.edition-bible.big-text .setup .seg-btn:has(.seg-sub) .seg-label {
+    font-size: 14px;
+  }
+  html.edition-bible.big-text .setup .seg-btn .seg-sub {
+    font-size: 12px;
+  }
   html.edition-bible.big-text .seg-testament .seg-btn {
     flex: 1 1 auto;
     padding-inline: 2px;

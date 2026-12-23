@@ -71,15 +71,16 @@ export function setupScreen(params: { mode: BMode }): Screen {
   const timer = segmented<BTimer>(
     [
       { value: 0, label: 'Off' },
-      { value: 20, label: '20s' },
-      { value: 12, label: '12s' },
-      { value: 7, label: '7s' },
+      { value: 90, label: '90s' },
+      { value: 60, label: '60s' },
+      { value: 30, label: '30s' },
     ],
     prefs.timer,
     (v) => (prefs.timer = v),
     { name: 'Timer' },
   );
   const facts = h('div', { class: 'setup-toggle' }, toggle('Show what happened there', store.settings.showFacts, (v) => store.updateSettings({ showFacts: v }), 'After each answer, with the chapter and verse'));
+  const refs = h('div', { class: 'setup-toggle' }, toggle('Show the scripture section', store.settings.showRefs, (v) => store.updateSettings({ showRefs: v }), 'Below the choices, while you answer'));
 
   refresh = () => {
     const n = poolCounts(prefs);
@@ -113,6 +114,7 @@ export function setupScreen(params: { mode: BMode }): Screen {
       section('Length', length),
       section('Timer', timer),
       facts,
+      refs,
       count,
     ),
   );

@@ -1,18 +1,23 @@
 // Lands of Milk and Honey: the whole map to wander, every place of the chosen testament on it.
 import { sfx } from '../../audio/sfx';
-import type { Screen } from '../../ui/app';
-import { iconButton, loadError, toast } from '../../ui/components';
+import { app, type Screen } from '../../ui/app';
+import { button, iconButton, loadError, sheet, toast } from '../../ui/components';
 import { h } from '../../ui/dom';
 import { ICONS } from '../../ui/icons';
 import { award } from '../awards';
+import { JOURNEY_BY_ID, stopsOf } from '../journeys';
 import { BibleMap, loadBibleMap, type MapMarker } from '../map';
 import { PLACE_BY_ID, onMap, placesFor } from '../places';
 import { exploredPlace } from '../progress';
-import type { TestamentChoice } from '../types';
-import { needPlayer, placeSheet, prefsOf, savePrefs, testamentSwitch, topbar } from './common';
+import type { Journey, TestamentChoice } from '../types';
+import { journeyRows, needPlayer, placeSheet, prefsOf, savePrefs, testamentSwitch, topbar } from './common';
+import { routeFrame, routeStops } from './route';
 
 /** Lesser-known places come onto the map as it is zoomed in, so the whole sheet is not a crowd. */
 const MAX_SPAN = { 1: undefined, 2: 1500, 3: 650 } as const;
+
+/** The journey drawn on the map, kept while the app is open: it is still there after following it stop by stop. */
+let shownId = '';
 
 export function exploreScreen(): Screen {
   const player = needPlayer();
@@ -23,16 +28,74 @@ export function exploreScreen(): Screen {
   const slot = h('div', { class: 'explore-map' });
   const hint = h('p', { class: 'explore-hint' }, 'Tap a place to read what happened there. Pinch to zoom in for more places.');
 
-  const markers = (): MapMarker[] =>
-    placesFor(testament)
-      .filter(onMap)
-      .map((p) => ({ id: p.id, ll: p.ll, kind: p.kind, label: p.name, rank: p.tier, maxSpan: MAX_SPAN[p.tier] }));
+  let journey: Journey | undefined = JOURNEY_BY_ID.get(shownId);
+  if (journey && testament !== 'both' && journey.t !== testament) journey = undefined;
+  const journeyBar = h('div', { class: 'explore-journey' });
+
+  const markers = (): MapMarker[] => {
+    // The stops of the journey on show are always there, named before anything else.
+    const stops = new Map<string, MapMarker>();
+    for (const s of journey ? stopsOf(journey) : []) stops.set(s.name, { id: s.place?.id ?? '', ll: s.ll, kind: s.place?.kind ?? 'city', label: s.name, rank: 0 });
+    return [
+      ...stops.values(),
+      ...placesFor(testament)
+        .filter((p) => onMap(p) && !stops.has(p.name))
+        .map((p) => ({ id: p.id, ll: p.ll, kind: p.kind, label: p.name, rank: p.tier, maxSpan: MAX_SPAN[p.tier] })),
+    ];
+  };
 
   const show = () => {
     if (!map) return;
     map.setLabels(testament);
     map.setMarkers(markers());
   };
+
+  /** Draws the chosen journey, or takes it off again. */
+  const showJourney = (ms = 1200) => {
+    shownId = journey?.id ?? '';
+    if (!map) return;
+    const stops = journey ? stopsOf(journey) : [];
+    map.setHighlight(null);
+    // The line first: the names on the map keep clear of it.
+    map.setRoute(routeStops(stops));
+    show();
+    if (!journey) return;
+    void map.flyToFrame(routeFrame(stops), ms, 52, 120);
+    void map.routeTo(stops.length - 1, Math.min(5000, 900 + stops.length * 380));
+  };
+
+  const pickJourney = () => {
+    let close = () => {};
+    const list = h(
+      'div',
+      { class: 'journey-list' },
+      ...journeyRows(testament, (j) => j === journey, (j) => {
+        journey = j;
+        close();
+        renderBar();
+        showJourney();
+      }),
+    );
+    close = sheet(list, { title: 'Show a journey', class: 'journey-sheet' });
+  };
+
+  const renderBar = () => {
+    const pick = button(journey ? journey.title : 'Show a journey', pickJourney, { class: 'btn-small btn-ghost explore-pick', icon: '🚶', sound: 'tap' });
+    const j = journey;
+    if (!j) return journeyBar.replaceChildren(pick);
+    pick.setAttribute('aria-label', `${j.title}. Choose another journey`);
+    journeyBar.replaceChildren(
+      pick,
+      button('Follow', () => app.go('journey', { id: j.id }), { class: 'btn-small btn-ghost', sound: 'tap' }),
+      iconButton(ICONS.close, 'Take the journey off the map', () => {
+        journey = undefined;
+        renderBar();
+        showJourney();
+        journeyBar.querySelector('button')?.focus({ preventScroll: true });
+      }),
+    );
+  };
+  renderBar();
 
   const open = (id: string) => {
     const p = PLACE_BY_ID.get(id);
@@ -63,8 +126,13 @@ export function exploreScreen(): Screen {
       testamentSwitch(testament, (t) => {
         testament = t;
         savePrefs(player, { testament: t, region: 'all' });
-        show();
+        if (journey && t !== 'both' && journey.t !== t) {
+          journey = undefined;
+          renderBar();
+          showJourney();
+        } else show();
       }),
+      journeyBar,
     ),
     h('div', { class: 'explore-stage' }, slot, zoom),
     hint,
@@ -86,7 +154,7 @@ export function exploreScreen(): Screen {
         });
         slot.appendChild(map.el);
         map.jumpTo([35.4, 31.9], 420);
-        show();
+        showJourney(0);
       }).catch(() => slot.replaceChildren(loadError(load)));
       load();
     },

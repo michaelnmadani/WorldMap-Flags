@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { BRANDS, edition, resetEdition, tx } from '../../src/core/edition';
 import { defaultBibleSettings } from '../../src/core/store';
-import { BibleQuiz, kindsFor, poolCounts, regionsFor } from '../../src/bible/quiz';
+import { BibleQuiz, givesAway, kindsFor, lessonFor, poolCounts, quizName, regionsFor } from '../../src/bible/quiz';
 import { PLACES, PLACE_BY_ID, inTestament } from '../../src/bible/places';
 import { JOURNEYS, stopsOf } from '../../src/bible/journeys';
 import { AWARDS } from '../../src/bible/awards';
@@ -122,6 +122,43 @@ describe('Lands of Milk and Honey', () => {
       expect(stops.length, j.id).toBeGreaterThanOrEqual(2);
       for (const s of j.stops) if ('place' in s && typeof s.place === 'string') expect(PLACE_BY_ID.has(s.place), `${j.id}: ${s.place}`).toBe(true);
     }
+  });
+
+  it('never names a stop of the journey in what a question calls it', () => {
+    // The words of a name that say which place it is: 'Sea of Galilee' is given away by 'Galilee'.
+    const words = (n: string) => (n.toLowerCase().match(/[a-z]+/g) ?? []).filter((w) => w.length > 3 && !/^(mount|river|beyond|crossing|across|lake|road|home|long|through|great|city|antioch|country|wilderness|olives)$/.test(w));
+    for (const j of JOURNEYS) {
+      const said = quizName(j).toLowerCase();
+      for (const s of stopsOf(j)) for (const w of words(s.name)) expect(said.includes(w), `${quizName(j)}: ${s.name}`).toBe(false);
+      for (const land of ['canaan', 'egypt', 'babylon', 'samaria', 'galilee', 'judea', 'jerusalem', 'rome', 'coast']) expect(said.includes(land), `${quizName(j)}: ${land}`).toBe(false);
+    }
+    expect(new Set(JOURNEYS.map(quizName)).size).toBe(JOURNEYS.length);
+    const prefs: BiblePrefs = { mode: 'journey', level: 'hard', testament: 'both', region: 'all', length: 30, timer: 0 };
+    for (let seed = 1; seed < 12; seed++) for (const q of play(prefs, seed).asked) {
+      const right = q.choices.find((c) => c.id === q.answer)!;
+      if (q.form === 'next') expect(q.prompt.toLowerCase().includes(right.label.toLowerCase()), q.prompt).toBe(false);
+      else expect(right.label).toBe(quizName(q.journey!));
+    }
+  });
+
+  it('keeps a scripture section back when its name is the answer', () => {
+    let kept = 0;
+    let shown = 0;
+    for (const mode of MODES)
+      for (let seed = 1; seed < 8; seed++)
+        for (const q of play({ mode, level: 'hard', testament: 'both', region: 'all', length: 30, timer: 0 }, seed).asked) {
+          const lesson = lessonFor(q, 'both', seed, true)!;
+          expect(lesson.ref, q.prompt).toMatch(/\d/);
+          const right = q.choices.find((c) => c.id === q.answer)!;
+          if (givesAway(q, lesson.ref)) kept++;
+          else {
+            shown++;
+            const stems = [['Ephes', 'Ephesus'], ['Philipp', 'Philippi'], ['Coloss', 'Colossae'], ['Thessalon', 'Thessalonica'], ['Corinth', 'Corinth'], ['Rom', 'Rome'], ['Ruth', 'Ruth and Naomi'], ['Jonah', "Jonah's journey"], ['Exodus', 'The Exodus']];
+            if (q.kind !== 'finder') for (const [book, name] of stems) expect(lesson.ref.includes(book) && right.label === name, `${lesson.ref}: ${name}`).toBe(false);
+          }
+        }
+    expect(kept).toBeGreaterThan(0);
+    expect(shown).toBeGreaterThan(kept * 10);
   });
 
   it('has awards with names and different ids', () => {

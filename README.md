@@ -431,9 +431,15 @@ too (see "Android apps"), but not an iPhone app yet.
   to Rome. Every game, list and journey can be kept to the **Old Testament**, the **New Testament**, or **Both**.
 - **Games:** Place Quiz (name the highlighted place), Find the Place (pick the right pin), Story Quiz
   (an event, then where it happened), Journey Quiz (name a journey from its route, or its next stop), and Mixed.
-  Easy, Medium and Hard; 10, 20, 30 questions or Survival; an optional timer.
+  Easy, Medium and Hard; 10, 20, 30 questions or Survival; an optional timer of 90, 60 or 30 seconds.
+- **No question gives its answer away:** a journey whose title names a place on its route ("Paul's voyage to Rome")
+  has a second name for questions (`ask` in `journeys.ts`: "Paul's voyage as a prisoner"). The full title comes back
+  after the answer, and everywhere else. A unit test checks every journey.
+- **The scripture section** (chapter and verse) can be shown below the choices while a question is open. It is off
+  until switched on, on the set-up screen or in Settings. Where the book's own name would be the answer (Ephesians for
+  Ephesus), it is kept for after the answer.
 - **Also:** a journeys viewer that follows a route stop by stop, an Explore map, the places collected, scoreboards
-  and 32 awards.
+  and 32 awards. On the Explore map a journey can be chosen, and its route is drawn over the places.
 - **The writing:** every line is in plain words of our own, with the chapter and verse, so no Bible translation is
   quoted. Every reference is checked against the King James Version by `npx tsx scripts/check-bible.ts <folder of
   KJV text>`. The telling is neutral, the map has no modern borders, and places whose site is not known for sure

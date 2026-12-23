@@ -10,7 +10,7 @@ import { MAX_SURVIVAL_QUESTIONS, SURVIVAL_LIVES, pointsFor, shuffle, starsFor } 
 import type { EntityStat } from '../core/store';
 import { kmBetween, spanToHold } from './geo';
 import { journeysFor, stopsOf } from './journeys';
-import { KIND_NAME, PLACES, inTestament, onMap, placesFor, spanFor, whereLine } from './places';
+import { KIND_NAME, PLACES, factsFor, inTestament, onMap, placesFor, spanFor, whereLine } from './places';
 import type { BiblePrefs, BLevel, BMode, BRegion, Journey, Place, PlaceFact, PlaceKind, Tier } from './types';
 
 export type BKind = Exclude<BMode, 'mix'>;
@@ -19,6 +19,8 @@ export interface BChoice {
   /** A place id, a journey id, or (for a stop on a journey) 's:' and the stop's name. */
   id: string;
   label: string;
+  /** Its full name, for after the answer, when `label` had to leave out a place that gives the answer away. */
+  full?: string;
   /** A small second line: who made a journey. */
   sub?: string;
   ll?: [number, number];
@@ -122,13 +124,16 @@ export function storyItems(cfg: Pick<Cfg, 'testament' | 'region'>): StoryItem[] 
   return out;
 }
 
-/** The stops of a journey that can be asked for: places in the list, reached from somewhere else. */
+/**
+ * The stops of a journey that can be asked for: places in the list, reached from somewhere else. Not
+ * where the stop before already says the name ("where next after The Damascus road?").
+ */
 export function askableStops(j: Journey): number[] {
   const stops = stopsOf(j);
   const out: number[] = [];
   for (let i = 1; i < stops.length; i++) {
     const s = stops[i];
-    if (s.place && s.place.name === s.name && s.name !== stops[i - 1].name) out.push(i);
+    if (s.place && s.place.name === s.name && !stops[i - 1].name.includes(s.name)) out.push(i);
   }
   return out;
 }
@@ -479,7 +484,7 @@ export class BibleQuiz {
       kind: 'journey',
       number: 0,
       prompt: 'Which journey is this?',
-      choices: shuffle([journey, ...others], this.rng).map((j) => ({ id: j.id, label: j.title, sub: j.who })),
+      choices: shuffle([journey, ...others], this.rng).map((j) => ({ id: j.id, label: quizName(j), full: j.title, sub: j.who })),
       answer: journey.id,
       key,
       journey,
@@ -528,7 +533,7 @@ export class BibleQuiz {
     return {
       kind: 'journey',
       number: 0,
-      prompt: `${journey.title}: where next after ${before.name}?`,
+      prompt: `${quizName(journey)}: where next after ${before.name}?`,
       choices: shuffle(choices, this.rng),
       answer: `s:${target.name}`,
       key,
@@ -578,7 +583,10 @@ export class BibleQuiz {
       this.streak = 0;
       if (this.survival) this.lives--;
     }
-    const label = (id: string | null) => (id ? q.choices.find((c) => c.id === id)?.label ?? null : null);
+    const label = (id: string | null) => {
+      const c = id ? q.choices.find((x) => x.id === id) : undefined;
+      return c ? c.full ?? c.label : null;
+    };
     this.records.push({
       kind: q.kind,
       key: q.key,
@@ -592,6 +600,45 @@ export class BibleQuiz {
     });
     return { correct, timedOut: pickedId === null, points, streak: this.streak, lives: this.lives, gameOver: this.isOver };
   }
+}
+
+/** What a question calls a journey: never by a place its route goes to. */
+export const quizName = (j: Journey): string => j.ask ?? j.title;
+
+export interface Lesson {
+  text: string;
+  ref: string;
+}
+
+/**
+ * Whether a scripture reference says the answer by its own name: Ephesians for Ephesus, Ruth 1-4 for
+ * the journey of Ruth and Naomi. (Find the Place names its place in the question, so nothing is given away.)
+ */
+export function givesAway(q: BQuestion, ref: string): boolean {
+  if (q.kind === 'finder') return false;
+  const right = q.choices.find((c) => c.id === q.answer)!;
+  const said = [right.label, right.full, right.sub, right.place?.aka].filter(Boolean).join(' ');
+  return (ref.match(/[A-Za-z]{3,}/g) ?? []).some((book) => new RegExp(`\\b${book.replace(/i?ans$/, '')}`, 'i').test(said));
+}
+
+/**
+ * What to tell about a question: what happened there, and where it is written. A place with several
+ * stories takes `turn` about. With `guarded`, one whose reference does not give the answer away, if there is one.
+ */
+export function lessonFor(q: BQuestion, testament: BiblePrefs['testament'], turn: number, guarded = false): Lesson | null {
+  if (q.kind === 'story' && q.fact) return { text: q.fact.text, ref: q.fact.ref };
+  if (q.kind === 'journey' && q.journey) {
+    if (q.form === 'who') return { text: q.journey.summary, ref: q.journey.ref };
+    const s = stopsOf(q.journey)[q.stop!];
+    return { text: s.text, ref: s.ref ?? q.journey.ref };
+  }
+  if (!q.place) return null;
+  const own = factsFor(q.place, testament);
+  const all = own.length ? own : q.place.facts;
+  const quiet = guarded ? all.filter((f) => !givesAway(q, f.ref)) : all;
+  const list = quiet.length ? quiet : all;
+  const f = list[turn % Math.max(1, list.length)];
+  return f ? { text: f.text, ref: f.ref } : null;
 }
 
 /** A clue that narrows the answer down without giving it. */

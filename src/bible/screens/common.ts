@@ -3,11 +3,12 @@ import { sfx } from '../../audio/sfx';
 import { store, type Player } from '../../core/store';
 import { app } from '../../ui/app';
 import { iconButton, segmented, sheet } from '../../ui/components';
-import { factText, h } from '../../ui/dom';
+import { factText, h, onTap } from '../../ui/dom';
 import { ICONS } from '../../ui/icons';
-import { JOURNEYS, stopsOf } from '../journeys';
+import { picture } from '../../ui/picture';
+import { GROUP_NAME, GROUP_ORDER, JOURNEYS, journeysFor, stopsOf } from '../journeys';
 import { KIND_NAME, factsFor, siteNote, testamentsOf, whereLine } from '../places';
-import { defaultBiblePrefs, type BiblePrefs, type BMode, type Place, type TestamentChoice } from '../types';
+import { defaultBiblePrefs, type BiblePrefs, type BMode, type BTimer, type Journey, type Place, type TestamentChoice } from '../types';
 
 export const MODES: { mode: BMode; icon: string; title: string; sub: string }[] = [
   { mode: 'place', icon: '📍', title: 'Place Quiz', sub: 'Name the highlighted place' },
@@ -20,7 +21,11 @@ export const MODE_NAME = Object.fromEntries(MODES.map((m) => [m.mode, m.title]))
 
 /** The player's game choices from last time, filled out with the defaults. */
 export function prefsOf(player: Player): BiblePrefs {
-  return { ...defaultBiblePrefs(), ...player.bible };
+  const prefs = { ...defaultBiblePrefs(), ...player.bible };
+  // The times were 20, 12 and 7 seconds once: a player who chose one has the longer one that took its place.
+  const longer: Record<number, BTimer> = { 20: 90, 12: 60, 7: 30 };
+  prefs.timer = longer[prefs.timer] ?? prefs.timer;
+  return prefs;
 }
 
 export function savePrefs(player: Player, patch: Partial<BiblePrefs>): void {
@@ -57,6 +62,32 @@ export function testamentSwitch(value: TestamentChoice, onChange: (t: TestamentC
 export function testamentTag(p: Place): string {
   const t = testamentsOf(p);
   return t.length === 2 ? 'Old and New Testaments' : t[0] === 'ot' ? 'Old Testament' : 'New Testament';
+}
+
+/** The journeys of a testament to pick from, under their headings. The `ticked` ones carry a tick. */
+export function journeyRows(t: TestamentChoice, ticked: (j: Journey) => boolean, onPick: (j: Journey) => void): HTMLElement[] {
+  const list = journeysFor(t);
+  return GROUP_ORDER.flatMap((g) => {
+    const here = list.filter((j) => j.group === g);
+    if (!here.length) return [];
+    return [
+      h('h2', { class: 'journey-group' }, GROUP_NAME[g]),
+      ...here.map((j) => {
+        const row = h(
+          'button',
+          { class: `journey-row ${ticked(j) ? 'done' : ''}`, type: 'button' },
+          picture(`journeys/${j.id}`, 'journey-row-map'),
+          h('span', { class: 'journey-row-text' }, h('b', null, j.title), h('span', null, `${j.who} · ${j.stops.length} stops · ${j.ref}`)),
+          h('span', { class: 'journey-row-mark', 'aria-hidden': 'true' }, ticked(j) ? '✓' : '›'),
+        );
+        onTap(row, () => {
+          sfx.tap();
+          onPick(j);
+        });
+        return row;
+      }),
+    ];
+  });
 }
 
 /** The journeys that pass through a place. */

@@ -75,6 +75,78 @@ test('follows a journey to the end', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('draws a chosen journey on the Explore map, and takes it off again', async ({ page }) => {
+  const errors = await newPlayer(page);
+  await page.locator('.mini-tile, .mode-tile', { hasText: 'Explore' }).first().click();
+  await expect(page.locator('.explore-map canvas')).toBeVisible();
+  await page.getByRole('button', { name: 'Show a journey' }).click();
+  const list = page.getByRole('dialog', { name: 'Show a journey' });
+  await list.locator('.journey-row', { hasText: "Paul's first journey" }).click();
+  await expect(list).toHaveCount(0);
+  await expect(page.locator('.explore-pick')).toHaveText(/Paul's first journey/);
+  // Followed stop by stop, it is still on the map on the way back.
+  await page.getByRole('button', { name: 'Follow' }).click();
+  await expect(page.locator('.journey-card h2')).toHaveText("Paul's first journey");
+  await page.locator('.screen-journey:not([inert]) .topbar .icon-btn').first().click();
+  await expect(page.locator('.explore-pick')).toHaveText(/Paul's first journey/);
+  // A journey of the other testament goes when the testament is changed.
+  await page.locator('.explore-top .seg-btn', { hasText: 'Old' }).click();
+  await expect(page.locator('.explore-pick')).toHaveText(/Show a journey/);
+  await page.locator('.explore-pick').click();
+  await expect(list.locator('.journey-row', { hasText: 'The Exodus' })).toBeVisible();
+  await expect(list.locator('.journey-row', { hasText: "Paul's first journey" })).toHaveCount(0);
+  await list.locator('.journey-row', { hasText: 'The Exodus' }).click();
+  await page.getByRole('button', { name: 'Take the journey off the map' }).click();
+  await expect(page.locator('.explore-pick')).toHaveText(/Show a journey/);
+  expect(errors).toEqual([]);
+});
+
+test('shows the scripture section under the choices only when asked, and the same one afterwards', async ({ page }) => {
+  const errors = await newPlayer(page);
+  await page.click('.mode-tile >> nth=2');
+  const toggle = page.getByRole('switch', { name: /Show the scripture section/ });
+  await expect(toggle).not.toBeChecked();
+  await page.click('.btn-go');
+  await expect(page.locator('.choice').first()).toBeVisible();
+  await expect(page.locator('.scripture')).toBeHidden();
+  await page.locator('.game-top .icon-btn').first().click();
+  const leave = page.locator('.sheet button', { hasText: /Leave|Quit|End/ });
+  if (await leave.count()) await leave.first().click();
+  await page.click('.mode-tile >> nth=2');
+  await page.locator('.setup-toggle', { hasText: 'Show the scripture section' }).locator('.toggle-track').click();
+  await expect(toggle).toBeChecked();
+  await page.locator('.seg-btn', { hasText: '90s' }).click();
+  await page.click('.btn-go');
+  for (let i = 0; i < 4; i++) {
+    const line = page.locator('.screen-game:not([inert]) .scripture');
+    await expect(line).toBeVisible();
+    const said = await page.locator('.screen-game:not([inert]) .scripture-ref').textContent({ timeout: 1000 }).catch(() => null);
+    const box = (await line.boundingBox())!;
+    const choices = (await page.locator('.choices').last().boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(choices.y + choices.height - 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+    await page.locator('.choice[data-right]').click();
+    await expect(page.locator('.feedback.show')).toContainText('Correct');
+    if (said) await expect(page.locator('.feedback.show .fb-ref')).toHaveText(said);
+    await page.locator('.feedback.show .btn-next').click();
+    await expect(page.locator('.feedback.show')).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('a player who had chosen one of the old short times gets the longer one', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('globe-hopper.bible.save.v1')) return;
+    const p = { id: 'r1', name: 'Ruth', avatar: '', color: '#5b7cfa', created: 1, bible: { mode: 'place', level: 'easy', testament: 'both', region: 'all', length: 10, timer: 12 } };
+    localStorage.setItem('globe-hopper.bible.save.v1', JSON.stringify({ version: 1, players: [p], activePlayerId: 'r1', scores: [] }));
+  });
+  await page.goto('/bible.html');
+  await page.click('.btn-play');
+  await page.locator('.player-card, .player-row', { hasText: 'Ruth' }).first().click();
+  await page.click('.mode-tile >> nth=0');
+  await expect(page.locator('.seg-btn.on', { hasText: '60s' })).toBeVisible();
+});
+
 test('keeps its own save, apart from Globe Hopper', async ({ page }) => {
   await newPlayer(page);
   const keys = await page.evaluate(() => Object.keys(localStorage));

@@ -152,6 +152,7 @@ export function settingsScreen(): Screen {
         ),
         bible() ? null : voiceRow,
         toggle(bible() ? 'Show what happened there' : 'Show fun facts', s.showFacts, (v) => set({ showFacts: v })),
+        bible() ? toggle('Show the scripture section', s.showRefs, (v) => set({ showRefs: v }), 'Below the choices, while you answer') : null,
         toggle('Hints and 50:50', s.lifelines, (v) => set({ lifelines: v }), 'Helpers you can use once or twice per game'),
       ),
       section(

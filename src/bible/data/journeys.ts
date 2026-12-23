@@ -8,7 +8,7 @@ import type { Journey } from '../types';
 export const JOURNEYS: Journey[] = [
   // ================================================================ Old Testament
   {
-    id: 'abraham', t: 'ot', group: 'patriarchs', who: 'Abraham', title: "Abraham's journey to Canaan", tier: 1, traditional: true,
+    id: 'abraham', t: 'ot', group: 'patriarchs', who: 'Abraham', title: "Abraham's journey to Canaan", ask: 'Abraham leaves his homeland', tier: 1, traditional: true,
     ref: 'Genesis 11:27-13:18',
     summary: 'Called to leave his country, Abram (later named Abraham) travelled from Mesopotamia to the land of Canaan, went down to Egypt in a famine, and came back to settle at Hebron.',
     stops: [
@@ -38,7 +38,7 @@ export const JOURNEYS: Journey[] = [
     ],
   },
   {
-    id: 'joseph', t: 'ot', group: 'patriarchs', who: 'Joseph', title: 'Joseph is taken to Egypt', tier: 1,
+    id: 'joseph', t: 'ot', group: 'patriarchs', who: 'Joseph', title: 'Joseph is taken to Egypt', ask: 'Joseph is sold as a slave', tier: 1,
     ref: 'Genesis 37; 39-47',
     summary: 'Sold by his brothers, Joseph was carried down to Egypt, where he rose to govern the land. Years later his whole family followed him there.',
     stops: [
@@ -154,7 +154,7 @@ export const JOURNEYS: Journey[] = [
     ],
   },
   {
-    id: 'exile', t: 'ot', group: 'israel', who: 'The people of Judah', title: 'Exile to Babylon', tier: 2, traditional: true,
+    id: 'exile', t: 'ot', group: 'israel', who: 'The people of Judah', title: 'Exile to Babylon', ask: 'Taken into exile', tier: 2, traditional: true,
     ref: '2 Kings 24-25; Psalm 137; Ezekiel 1',
     summary: 'After a long siege the Babylonians destroyed Jerusalem and marched its people away. The Bible does not describe the road, and the map follows the usual one, round the desert.',
     stops: [
@@ -175,7 +175,7 @@ export const JOURNEYS: Journey[] = [
     ],
   },
   {
-    id: 'nehemiah', t: 'ot', group: 'israel', who: 'Nehemiah', title: 'Nehemiah and the walls of Jerusalem', tier: 3, traditional: true,
+    id: 'nehemiah', t: 'ot', group: 'israel', who: 'Nehemiah', title: 'Nehemiah and the walls of Jerusalem', ask: 'Nehemiah and the broken walls', tier: 3, traditional: true,
     ref: 'Nehemiah 1-6',
     summary: "Nehemiah, cupbearer to the king of Persia, was given leave to go and rebuild the broken walls of Jerusalem. The Bible does not describe the road he took.",
     stops: [
@@ -213,7 +213,7 @@ export const JOURNEYS: Journey[] = [
     ],
   },
   {
-    id: 'samaria', t: 'nt', group: 'jesus', who: 'Jesus', title: 'Through Samaria', tier: 2,
+    id: 'samaria', t: 'nt', group: 'jesus', who: 'Jesus', title: 'Through Samaria', ask: 'Jesus and the woman at the well', tier: 2,
     ref: 'John 2-4',
     summary: 'Early in his ministry, travelling from Judea back to Galilee, Jesus took the road through Samaria.',
     stops: [
@@ -223,7 +223,7 @@ export const JOURNEYS: Journey[] = [
     ],
   },
   {
-    id: 'galilee', t: 'nt', group: 'jesus', who: 'Jesus', title: 'Jesus around the Sea of Galilee', tier: 2,
+    id: 'galilee', t: 'nt', group: 'jesus', who: 'Jesus', title: 'Jesus around the Sea of Galilee', ask: 'Jesus teaches and heals', tier: 2,
     ref: 'Mark 1-8',
     summary: "Much of Jesus's teaching and healing took place in the towns around the lake and in the country to the north. The stops follow the order of Mark's Gospel.",
     stops: [
@@ -237,7 +237,7 @@ export const JOURNEYS: Journey[] = [
     ],
   },
   {
-    id: 'to-jerusalem', t: 'nt', group: 'jesus', who: 'Jesus', title: 'The last journey to Jerusalem', tier: 1,
+    id: 'to-jerusalem', t: 'nt', group: 'jesus', who: 'Jesus', title: 'The last journey to Jerusalem', ask: 'The last journey before the cross', tier: 1,
     ref: 'Mark 10-11; Luke 18-19; John 12; Matthew 21-27',
     summary: 'Jesus left Galilee and travelled south for the Passover, knowing what waited for him in Jerusalem.',
     stops: [
@@ -274,7 +274,7 @@ export const JOURNEYS: Journey[] = [
     ],
   },
   {
-    id: 'peter', t: 'nt', group: 'church', who: 'Peter', title: 'Peter on the coast', tier: 2,
+    id: 'peter', t: 'nt', group: 'church', who: 'Peter', title: 'Peter on the coast', ask: 'Peter visits the believers', tier: 2,
     ref: 'Acts 9:32-11:18',
     summary: 'Visiting the believers near the coast, Peter was sent for by a Roman centurion, and the message reached the Gentiles.',
     stops: [
@@ -366,7 +366,7 @@ export const JOURNEYS: Journey[] = [
     ],
   },
   {
-    id: 'rome', t: 'nt', group: 'paul', who: 'Paul', title: "Paul's voyage to Rome", tier: 1,
+    id: 'rome', t: 'nt', group: 'paul', who: 'Paul', title: "Paul's voyage to Rome", ask: "Paul's voyage as a prisoner", tier: 1,
     ref: 'Acts 27-28',
     summary: 'Having appealed to Caesar, Paul was sent to Rome as a prisoner. On the way a storm wrecked the ship on Malta. Three months later he sailed on and reached Rome.',
     stops: [

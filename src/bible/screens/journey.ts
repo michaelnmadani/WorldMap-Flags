@@ -12,7 +12,7 @@ import { BibleMap, loadBibleMap } from '../map';
 import { siteNote } from '../places';
 import { followedJourney } from '../progress';
 import { needPlayer, topbar } from './common';
-import { routeStops } from './route';
+import { routeFrame, routeStops } from './route';
 
 export function journeyScreen(params: { id: string }): Screen {
   const player = needPlayer();
@@ -87,7 +87,7 @@ export function journeyScreen(params: { id: string }): Screen {
       map.setRoute(routeStops(stops));
       labelled = false;
       void map.routeTo(stops.length - 1, 0);
-      void map.flyToFrame(stops.map((s) => s.ll), 900, 36, 120);
+      void map.flyToFrame(routeFrame(stops), 900, 36, 120);
       return;
     }
     if (!labelled) {
@@ -128,7 +128,7 @@ export function journeyScreen(params: { id: string }): Screen {
         slot.appendChild(map.el);
         map.setLabels(j.t);
         map.setRoute(routeStops(stops));
-        map.jumpToFrame(stops.map((s) => s.ll), 36, 120);
+        map.jumpToFrame(routeFrame(stops), 36, 120);
         void map.routeTo(stops.length - 1, 2600);
       }).catch(() => slot.replaceChildren(loadError(load)));
       load();

@@ -105,7 +105,7 @@ export interface MapMarker {
   kind: PlaceKind;
   /** The name, drawn beside the marker when given. */
   label?: string;
-  /** 1 = always worth a name; higher numbers give way first when names would overlap. */
+  /** 0 = a stop of the journey on show: named before anything else, over its line. 1 = always worth a name; higher numbers give way first when names would overlap. */
   rank?: number;
   /** Drawn in a colour of its own (an answer shown in green). */
   color?: string;
@@ -294,6 +294,8 @@ export class BibleMap {
   /** Names kept off the sheet (a question must not have its answer written on the map). */
   private hidden: string[] = [];
   private markers: MapMarker[] = [];
+  /** the names of the stops of the journey on show, written over its line */
+  private overLine: { text: string; box: Box }[] = [];
   private pins: MapPin[] = [];
   private highlight: (Highlight & { born: number }) | null = null;
   private legs: Leg[] = [];
@@ -523,6 +525,7 @@ export class BibleMap {
 
   setMarkers(markers: MapMarker[]): void {
     this.markers = markers;
+    this.overLine = [];
     this.changed();
   }
 
@@ -867,6 +870,16 @@ export class BibleMap {
         solid.push({ x: x - wide / 2, y: y + 14, w: wide, h: 34 });
       }
     }
+    const line = this.routeLine();
+    for (const stop of this.routeStops) {
+      const [x, y] = this.project(stop.ll);
+      solid.push({ x: x - 7, y: y - 7, w: 14, h: 14 });
+    }
+    return { solid, line };
+  }
+
+  /** The journey's line on screen, as a point every few pixels. */
+  private routeLine(): [number, number][] {
     const line: [number, number][] = [];
     for (const leg of this.legs) {
       // A point every few pixels, so a long straight stretch counts all the way along.
@@ -877,11 +890,7 @@ export class BibleMap {
         line.push([(p[0] - this.cx) * this.k + this.w / 2, (p[1] - this.cy) * this.k + this.h / 2]);
       }
     }
-    for (const stop of this.routeStops) {
-      const [x, y] = this.project(stop.ll);
-      solid.push({ x: x - 7, y: y - 7, w: 14, h: 14 });
-    }
-    return { solid, line };
+    return line;
   }
 
   /**
@@ -1034,7 +1043,12 @@ export class BibleMap {
       spot = { x: clamp(x + gap - 2, 2, Math.max(2, this.w - wd - 6)), y: clamp(y - hgt / 2 - 1, 2, Math.max(2, this.h - hgt - 4)), w: wd + 4, h: hgt + 2 };
     }
     taken.push(spot);
-    if (measure) return true;
+    if (!measure) this.writeLabel(ctx, text, spot, color, px);
+    return true;
+  }
+
+  private writeLabel(ctx: CanvasRenderingContext2D, text: string, spot: Box, color: string, px: number): void {
+    ctx.font = `600 ${px}px ${SERIF}`;
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
     ctx.lineJoin = 'round';
@@ -1043,7 +1057,6 @@ export class BibleMap {
     ctx.strokeText(text, spot.x + 2, spot.y + spot.h / 2);
     ctx.fillStyle = color;
     ctx.fillText(text, spot.x + 2, spot.y + spot.h / 2);
-    return true;
   }
 
   /** The places and their names; with `measure`, only where they will go, with nothing drawn. */
@@ -1055,8 +1068,8 @@ export class BibleMap {
       .filter((m) => !m.maxSpan || span <= m.maxSpan)
       .map((m) => ({ m, s: this.project(m.ll) }))
       .filter(({ s }) => s[0] > -20 && s[0] < this.w + 20 && s[1] > -20 && s[1] < this.h + 20);
-    for (const { s } of shown) taken.push({ x: s[0] - 6, y: s[1] - 6, w: 12, h: 12 });
-    // No name is written across the scale bar either.
+    const dot = (p: [number, number]): Box => ({ x: p[0] - 6, y: p[1] - 6, w: 12, h: 12 });
+    // No name is written across the scale bar.
     taken.push({ x: 0, y: this.h - 32, w: this.scaleWidth() + 24, h: 32 });
     // Nor across the name of the place that is lit up, which is written under its ring.
     const lit = this.highlight;
@@ -1065,10 +1078,31 @@ export class BibleMap {
       const half = lit.label.length * 4.5 + 6;
       taken.push({ x: x - 24, y: y - 24, w: 48, h: 48 }, { x: x - half, y: y + 14, w: half * 2, h: 34 });
     }
-    if (!measure) for (const { m, s } of shown) this.drawMarker(ctx, m.kind, s[0], s[1], m.color ?? LOOK.marker, !!m.color);
+    // The stops of a journey come first. Their names keep off its line where they can; where they cannot
+    // they are written over it. Every other place gives way to them, and to the line.
+    const stops = shown.filter(({ m }) => m.rank === 0);
+    const rest = shown.filter(({ m }) => m.rank !== 0);
+    const line: Box[] = stops.length ? this.routeLine().map(([x, y]) => ({ x: x - 3, y: y - 3, w: 6, h: 6 })) : [];
+    for (const { s } of stops) taken.push(dot(s));
+    const over: { text: string; box: Box }[] = [];
+    for (const { m, s } of stops) {
+      if (!m.label) continue;
+      for (const keepOff of [[...taken, ...line], [...taken]]) {
+        if (!this.placeLabel(ctx, m.label, s[0], s[1], keepOff, false, LOOK.placeText, 12.5, true)) continue;
+        const box = keepOff[keepOff.length - 1];
+        taken.push(box);
+        over.push({ text: m.label, box });
+        break;
+      }
+    }
+    if (!measure) this.overLine = over;
+    const clear = stops.length ? rest.filter(({ s }) => !taken.some((t) => overlaps(t, dot(s)))) : rest;
+    for (const { s } of clear) taken.push(dot(s));
+    if (!measure) for (const { m, s } of clear) this.drawMarker(ctx, m.kind, s[0], s[1], m.color ?? LOOK.marker, !!m.color);
     // The best-known places get their names first; the rest fit in where there is room.
-    for (const { m, s } of [...shown].sort((a, b) => (a.m.rank ?? 2) - (b.m.rank ?? 2))) {
-      if (m.label) this.placeLabel(ctx, m.label, s[0], s[1], taken, !!m.color, m.color ? '#14603a' : LOOK.placeText, 12.5, measure);
+    const blocked = [...taken, ...line];
+    for (const { m, s } of [...clear].sort((a, b) => (a.m.rank ?? 2) - (b.m.rank ?? 2))) {
+      if (m.label && this.placeLabel(ctx, m.label, s[0], s[1], blocked, !!m.color, m.color ? '#14603a' : LOOK.placeText, 12.5, measure)) taken.push(blocked[blocked.length - 1]);
     }
     return taken;
   }
@@ -1388,6 +1422,7 @@ export class BibleMap {
     ctx.drawImage(base, 0, 0);
     this.renderRoute(ctx, t);
     this.screenSpace(ctx);
+    for (const n of this.overLine) this.writeLabel(ctx, n.text, n.box, LOOK.placeText, 12.5 * (store.settings.bigText ? 1.12 : 1));
     this.renderHighlight(ctx, t);
     this.renderPins(ctx);
     if (this.flash && this.flash.until > t) {
