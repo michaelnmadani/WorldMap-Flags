@@ -1,7 +1,8 @@
 // Poppy the narrator: plays pre-recorded clips (public/voice/*.mp3; the grown-up edition's deeper
 // voice is in public/voice-atlas) through Web Audio,
-// and falls back to the device's own female text-to-speech voice when a clip is missing
-// or the player picked "iPhone voice" in Settings.
+// and falls back to the device's own text-to-speech voice (a female one in the kids' edition, a
+// deeper one in Atlas) when a clip is missing or the player picked the phone's voice in Settings.
+// Lands of Milk and Honey has no recordings: it only ever reads aloud with the phone's voice.
 import { audio } from './engine';
 import { saidInGrownup, type Say } from './lines';
 import { store } from '../core/store';

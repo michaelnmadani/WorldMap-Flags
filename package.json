@@ -7,9 +7,11 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "build:test": "tsc --noEmit && VITE_TEST_HOOKS=1 vite build --outDir dist-test",
     "preview": "vite preview --host",
     "data": "tsx scripts/build-data.ts",
     "voice:lines": "tsx scripts/voice-lines.ts",
+    "licences": "node scripts/make-licences.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
     "typecheck": "tsc --noEmit",

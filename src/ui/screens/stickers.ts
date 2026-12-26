@@ -8,6 +8,7 @@ import { app, type Screen } from '../app';
 import { habitRow, iconButton, toast } from '../components';
 import { h, onTap } from '../dom';
 import { awardIcon } from '../art';
+import { ed } from '../../core/edition';
 
 export function stickersScreen(): Screen {
   const player = store.player;
@@ -32,7 +33,7 @@ export function stickersScreen(): Screen {
         tile.classList.remove('wiggle');
         void tile.offsetWidth;
         tile.classList.add('wiggle');
-        toast(`${awardIcon(s.emoji)} ${s.name}: earned ${new Date(when).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`);
+        toast(`${awardIcon(s.emoji)} ${s.name}: earned ${new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`);
       } else {
         sfx.tap();
         toast(`🔒 ${s.desc} to earn this sticker!`);
@@ -48,7 +49,7 @@ export function stickersScreen(): Screen {
       'div',
       { class: 'scroll stickers' },
       habitRow(player.stats),
-      h('div', { class: 'sticker-count' }, `${got} of ${STICKERS.length} stickers collected`),
+      h('div', { class: 'sticker-count' }, `${got} of ${STICKERS.length} ${ed('stickers collected', 'awards earned')}`),
       grid,
     ),
   );

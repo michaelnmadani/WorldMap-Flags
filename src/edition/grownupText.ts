@@ -77,10 +77,17 @@ export const GROWNUP_TEXT: Record<string, string> = {
   "Let's learn these:": 'To review',
   '🏆 NEW HIGH SCORE!': 'New high score',
   '🎉 Your best score ever!': 'Personal best',
-  '🏆 High Scores': 'High scores',
+  '🏆 High Scores': '🏆 High scores',
 
   // Progress and awards
-  '⭐ Sticker Book': 'Awards',
+  '⭐ Sticker Book': '⭐ Awards',
+  // Awards whose kids' names or wording speak of stamps, the passport or Mix It Up
+  'First Stamp': 'First Answer',
+  'Stamp Collector': 'Collector',
+  'Passport Pro': 'Atlas Expert',
+  'Get 2 stars or more in Mix It Up': 'Get 2 stars or more in Mixed',
+  "Stamp 3 of the world's tiniest countries": "Answer 3 of the world's smallest countries correctly",
+  'Finish a game with countries from long ago': 'Finish a game with historical countries',
   'Get a country right in any game to earn its stamp. Tap a flag to learn about it!':
     'A country is marked once you answer it correctly in any game. Tap a flag for its details.',
 
@@ -111,7 +118,6 @@ export const GROWNUP_TEXT: Record<string, string> = {
   'ℹ️ About': 'About',
   '👨‍👩‍👧 Grown-up settings': 'Players and data',
   'Open grown-up settings': 'Manage players and data',
-  'Poppy': 'Recorded voice',
   'Best female voice (automatic)': 'Best deep voice (automatic)',
   'Who talks?': 'Voice',
   'Read fun facts out loud': 'Read facts aloud',
@@ -120,7 +126,7 @@ export const GROWNUP_TEXT: Record<string, string> = {
   'Starts when Poppy has finished the fun fact': 'Starts once the fact has been read',
   'Show fun facts': 'Show a fact after each answer',
   'Hints and 50:50': 'Hints and 50:50',
-  'Helpers you can use once or twice per game': 'Aids you can use once or twice per game',
+  'Helpers you can use a few times per game': 'Aids you can use a few times per game',
   'Calm motion': 'Reduce motion',
   'Less spinning, shaking and confetti': 'Fewer animations',
   'A little buzz on taps and answers': 'Haptic feedback on taps and answers',

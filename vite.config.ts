@@ -78,14 +78,18 @@ function serviceWorker(): Plugin {
  * cannot send headers, so it is a tag in the page.) The dev server works without it, and so do the
  * apps: every file they use is inside them, and Capacitor adds a script of its own to the page.
  */
+/** Set to true together with COMMUNITY_ON in src/community/config.ts. */
+const COMMUNITY_ON = false;
+
 function contentSecurity(): Plugin {
   let database = '';
   return {
     name: 'globe-hopper-content-security',
     apply: 'build',
     configResolved(config) {
-      // The community is switched off, but its (tested) code still knows one address.
-      const url = loadEnv(config.mode, process.cwd(), 'VITE_SUPABASE_').VITE_SUPABASE_URL;
+      // The community is switched off (see src/community/config.ts), so the pages may not reach its
+      // database. A build made for the browser tests may: they still try the community.
+      const url = COMMUNITY_ON || process.env.VITE_TEST_HOOKS === '1' ? loadEnv(config.mode, process.cwd(), 'VITE_SUPABASE_').VITE_SUPABASE_URL : '';
       database = url ? new URL(url).origin : '';
     },
     transformIndexHtml: {

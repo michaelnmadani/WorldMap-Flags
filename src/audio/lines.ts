@@ -74,7 +74,7 @@ export const PHRASES = {
   end: ['What a trip!', 'Great game!', 'Well done, explorer!'],
   stars3: ["Three stars! You're a geography superstar!"],
   stars2: ['Two stars! Really great flying!'],
-  stars1: ["One star! Keep practicing and you'll soar even higher!"],
+  stars1: ["One star! Keep practising and you'll soar even higher!"],
   stars0: ["Every great explorer starts somewhere. Let's try again!"],
   perfect: ['A perfect game! You got every single one!'],
   highScore: ['A new high score! Hooray!'],

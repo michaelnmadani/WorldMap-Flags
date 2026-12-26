@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { BRANDS, calm, ed, edition, grownUp, resetEdition, tx } from '../../src/core/edition';
+import { BRANDS, calm, ed, edition, grownUp, keepAsTyped, resetEdition, tx } from '../../src/core/edition';
 import { defaultGrownupSettings, defaultSettings, migrateGrownupSettings, migrateSettings, store } from '../../src/core/store';
 import { GROWNUP_RULES, GROWNUP_TEXT } from '../../src/edition/grownupText';
 import { LINE_ICONS } from '../../src/edition/grownupIcons';
@@ -54,6 +54,24 @@ describe('two editions of one game', () => {
     expect(tx('Côte d’Ivoire')).toBe('Côte d’Ivoire');
     expect(tx('3,400 km')).toBe('3,400 km');
     expect(tx('')).toBe('');
+  });
+
+  it('shows a player\'s own name as it was typed, whatever the rules would make of it', () => {
+    as('grownup');
+    keepAsTyped(['Poppy', 'Max!', 'Al', 'Ada']);
+    // alone on a line, in a sentence, and next to punctuation
+    expect(tx('Poppy')).toBe('Poppy');
+    expect(tx('Welcome, Poppy')).toBe('Welcome, Poppy');
+    expect(tx('Reset Poppy?')).toBe('Reset Poppy?');
+    expect(tx('Welcome, Max!')).toBe('Welcome, Max!');
+    // the rules still do their work on the rest of the line
+    expect(tx('Poppy earned a new sticker!')).toBe('Poppy earned a new award.');
+    // a short name never shields the inside of another word
+    expect(tx('Albania has 3 stamps')).toBe('Albania has 3 countries');
+    // with no such player, the narrator is still never called Poppy
+    keepAsTyped(['Ada']);
+    expect(tx('Poppy reads the fun facts out loud!')).toBe('the narrator reads the facts out loud.');
+    keepAsTyped([]);
   });
 
   it('every line the grown-up edition rewrites is still written that way in the kids\' edition', () => {

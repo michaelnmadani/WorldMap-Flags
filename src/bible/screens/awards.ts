@@ -24,7 +24,7 @@ export function awardsScreen(): Screen {
     );
     onTap(tile, () => {
       sfx.tap();
-      toast(when ? `${a.name}: earned ${new Date(when).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}` : `${a.desc} to earn this award.`);
+      toast(when ? `${a.name}: earned ${new Date(when).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : `${a.desc} to earn this award.`);
     });
     grid.appendChild(tile);
   }

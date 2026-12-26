@@ -70,7 +70,7 @@ export function resultsScreen(params: { summary: BibleSummary; records: BRecord[
       'div',
       { class: 'scroll results' },
       h('h1', { class: 'title' }, title),
-      h('div', { class: 'big-stars' }, ...starEls),
+      h('div', { class: 'big-stars', role: 'img', 'aria-label': `${summary.stars} of 3 stars` }, ...starEls),
       scoreEl,
       h('div', { class: 'result-label' }, 'points'),
       banners,

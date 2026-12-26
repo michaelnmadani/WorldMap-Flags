@@ -11,7 +11,7 @@ import type { EntityStat } from '../core/store';
 import { kmBetween, spanToHold } from './geo';
 import { journeysFor, stopsOf } from './journeys';
 import { JOURNEY_VERSES, PLACE_VERSES } from './data/verse-choice';
-import { KIND_NAME, PLACES, factsFor, inTestament, onMap, placesFor, spanFor, whereLine } from './places';
+import { KIND_NAME, PLACES, factsFor, inTestament, onMap, placesFor, spanFor } from './places';
 import type { BiblePrefs, BLevel, BMode, BRegion, Journey, Place, PlaceFact, PlaceKind, Tier } from './types';
 
 export type BKind = Exclude<BMode, 'mix'>;
@@ -652,7 +652,8 @@ export function hintFor(q: BQuestion): string {
     const stops = stopsOf(q.journey!);
     if (q.form === 'next') {
       const km = kmBetween(stops[q.stop! - 1].ll, stops[q.stop!].ll);
-      return `It is about ${roundKm(km)} km from ${stops[q.stop! - 1].name}.`;
+      // Both measures, as on the map's scale bar.
+      return `It is about ${roundKm(km)} km (${roundKm(km * 0.621371)} miles) from ${stops[q.stop! - 1].name}.`;
     }
     return `It begins at ${stops[0].name}.`;
   }
@@ -663,9 +664,12 @@ export function hintFor(q: BQuestion): string {
     const clue = p.facts.find((f) => !names.some((n) => f.text.toLowerCase().includes(n.replace(/^(the|mount|river) /, ''))));
     if (clue) return clue.text;
   }
-  return `${KIND_NAME[p.kind]} · ${whereLine(p)}`;
+  // What kind of place it is and where it lay, said as the other clues are: in sentences.
+  const kind = KIND_NAME[p.kind].toLowerCase();
+  return `It is ${/^[aeiou]/.test(kind) ? 'an' : 'a'} ${kind}. Where: ${p.area}${p.today ? `, today ${p.today}` : ''}.`;
 }
 
+/** A round number for a distance (km or miles): to the nearest 5, 10 or 50. */
 function roundKm(km: number): number {
   const step = km < 100 ? 5 : km < 400 ? 10 : 50;
   return Math.max(step, Math.round(km / step) * step);

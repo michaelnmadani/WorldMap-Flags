@@ -91,11 +91,24 @@ function boot(): void {
   });
   store.subscribe(applySettings);
   store.onSaveFailed = () => toast('This browser is not saving your progress. Its storage may be full or switched off.', 6000);
+  // The player in this tab was deleted in another one: there is nobody here to play as now.
+  store.onPlayerGone = () => {
+    toast('This player was deleted in another tab.', 5000);
+    app.clearHistory();
+    app.go('players', undefined, { replace: true });
+  };
   // Back from another tab that has saved something: show it straight away.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && (app.screenName === 'home' || app.screenName === 'players') && store.refresh()) app.go(store.player ? app.screenName : 'players', undefined, { replace: true });
   });
-  applySettings();
+  // The phone's own "Reduce Motion" switch is followed whenever it is on, not only on the first day.
+  const calm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  const followCalm = () => {
+    if (calm?.matches && !store.settings.reduceMotion) store.updateSettings({ reduceMotion: true });
+    applySettings();
+  };
+  calm?.addEventListener?.('change', followCalm);
+  followCalm();
   void narrator.init();
   // Lands of Milk and Honey has no countries, flags or Explorer Pass.
   if (!bible()) {
@@ -116,7 +129,11 @@ function boot(): void {
   const sideways = () => {
     const type = screen.orientation?.type ?? (Math.abs(Number((window as unknown as { orientation?: number }).orientation ?? 0)) === 90 ? 'landscape' : 'portrait');
     const phone = navigator.maxTouchPoints > 0 && window.matchMedia('(pointer: coarse)').matches;
-    document.documentElement.classList.toggle('sideways', phone && type.startsWith('landscape') && window.innerHeight < 520);
+    const on = phone && type.startsWith('landscape') && window.innerHeight < 520;
+    document.documentElement.classList.toggle('sideways', on);
+    // The card covers the game, so nothing under it may be reached by keyboard or screen reader.
+    if (on) root.setAttribute('inert', '');
+    else if (!document.querySelector('.update-gate.show')) root.removeAttribute('inert');
   };
   window.addEventListener('resize', sideways);
   window.addEventListener('orientationchange', sideways);

@@ -24,3 +24,16 @@ describe('pictures', () => {
     expect(count('bronze') + count('silver')).toBeGreaterThan(count('gold'));
   });
 });
+
+describe('the licences shown in Settings', () => {
+  it('lists every open-source package inside the apps, at the version installed (npm run licences)', async () => {
+    const { readFileSync } = await import('node:fs');
+    // @ts-expect-error a plain script, with no types of its own
+    const { shipped } = (await import('../../scripts/make-licences.mjs')) as { shipped: () => { pkg: { name: string; version: string } }[] };
+    const text = readFileSync('public/licences.txt', 'utf8');
+    const packages = shipped();
+    expect(packages.length).toBeGreaterThan(20);
+    for (const { pkg } of packages) expect(text, `${pkg.name} ${pkg.version} is missing: run "npm run licences"`).toContain(`${pkg.name} ${pkg.version} (`);
+    for (const needed of ['flag-icons', '@fontsource/fredoka', '@fontsource/inter', 'd3-geo', '@capacitor/core']) expect(text).toContain(needed);
+  });
+});

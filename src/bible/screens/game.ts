@@ -15,6 +15,7 @@ import { finishBibleGame, recordBibleAnswer } from '../progress';
 import { scriptureFor, verseText } from '../scripture';
 import { BibleQuiz, lessonFor, type BChoice, type BQuestion, type Lesson } from '../quiz';
 import type { BiblePrefs, Place } from '../types';
+import { TEST_HOOKS, testSwitch } from '../../core/hooks';
 import { needPlayer } from './common';
 import { routeFrame, routeStops } from './route';
 
@@ -58,7 +59,7 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
   const livesEl = h('div', { class: 'lives' });
   const timerFill = h('div', { class: 'timer-fill' });
   const timerBar = h('div', { class: `timer-bar ${timeLimit ? '' : 'hidden'}` }, timerFill);
-  const timerNum = h('div', { class: `timer-num ${timeLimit ? '' : 'hidden'}` });
+  const timerNum = h('div', { class: `timer-num ${timeLimit ? '' : 'hidden'}`, role: 'timer', title: 'Time left' });
   const mapSlot = h('div', { class: 'bmap-slot' });
   const loadingEl = h('div', { class: 'loading' }, h('div', { class: 'spinner' }), 'Unrolling the map…');
   const stage = h('div', { class: 'game-stage bible-stage' }, mapSlot, loadingEl);
@@ -292,7 +293,7 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
       ) as HTMLButtonElement;
       if (lettered) b.style.setProperty('--pin', PIN_COLORS[i]);
       b.dataset.id = c.id;
-      if ((globalThis as { __GH_PEEK__?: boolean }).__GH_PEEK__ === true && c.id === q.answer) b.dataset.right = '1';
+      if (TEST_HOOKS && testSwitch('__GH_PEEK__') === true && c.id === q.answer) b.dataset.right = '1';
       b.disabled = true;
       b.style.animationDelay = `${i * 70}ms`;
       onTap(b, () => void choose(c, b));
@@ -421,7 +422,8 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
           { class: 'fb-names' },
           h('div', { class: 'fb-name' }, factText(right.full ?? right.label), isNew ? h('span', { class: 'fb-stamp' }, '📍 New place') : null),
           place ? h('div', { class: 'fb-sub' }, factText(`${whereLine(place)}${place.aka ? ` · also ${place.aka}` : ''}`)) : right.sub ? h('div', { class: 'fb-sub' }, factText(right.sub)) : null,
-          !correct && picked ? h('div', { class: 'fb-picked' }, 'You picked ', factText(picked.full ?? picked.label), '.') : null,
+          // In the words that were on the button: a journey's full title can differ from them.
+          !correct && picked ? h('div', { class: 'fb-picked' }, 'You picked ', factText(picked.label), '.') : null,
         ),
       ),
       teach ? h('div', { class: 'fb-fact' }, factText(teach.text), h('span', { class: 'fb-ref' }, factText(teach.ref))) : null,
@@ -527,7 +529,8 @@ export function gameScreen(params: { prefs: BiblePrefs }): Screen {
 
   const onKey = (e: KeyboardEvent) => {
     if (document.querySelector('.sheet-backdrop')) return;
-    const n = Number(e.key);
+    // A number on its own, pressed once: not Ctrl+2 for the browser's second tab, not a held key.
+    const n = e.ctrlKey || e.metaKey || e.altKey || e.repeat || !store.settings.numberKeys ? NaN : Number(e.key);
     if (n >= 1 && n <= 4 && !blocked()) {
       const b = choices.querySelectorAll<HTMLButtonElement>('.choice')[n - 1];
       if (b && !b.disabled) void choose(current?.choices.find((c) => c.id === b.dataset.id) ?? null, b);

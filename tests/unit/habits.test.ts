@@ -85,6 +85,13 @@ describe('the awards', () => {
     expect(p.stickers.dayrow7).toBeGreaterThan(0);
   });
 
+  it('give Lightning for a star won against the 7 second timer, not for sitting the game out', () => {
+    const game = { mode: 'map', level: 'easy', era: 'today', timer: 7, survival: false, correct: 0, total: 10, score: 0, stars: 0, fastestCorrectMs: 0 };
+    expect(newStickers(player(), game)).not.toContain('lightning');
+    expect(newStickers(player(), { ...game, correct: 6, score: 600, stars: 1 })).toContain('lightning');
+    expect(newStickers(player(), { ...game, timer: 0, correct: 10, score: 1000, stars: 3 })).not.toContain('lightning');
+  });
+
   it('are earned the same way in Lands of Milk and Honey', () => {
     const p = player();
     p.stats.daysPlayed = days('2026-03-01', 30);
@@ -110,7 +117,7 @@ describe('a save from before perfect quizzes were counted', () => {
   };
 
   it('starts from the perfect quizzes still on the scoreboards', async () => {
-    const game = { playerId: 'a', length: 10, correct: 10, total: 10 };
+    const game = { playerId: 'a', name: 'Ada', avatar: '🦊', color: '#fff', length: 10, score: 100, correct: 10, total: 10, stars: 3, date: 1 };
     expect(await load({}, [game, game, { ...game, correct: 9 }, { ...game, length: 'survival' }, { ...game, playerId: 'b' }])).toBe(2);
   });
 

@@ -1,13 +1,14 @@
 // The Explorer Pass: what it opens, and (in the app) Apple's purchase sheet behind the grown-ups gate.
 import { ICONS } from '../icons';
 import { sfx } from '../../audio/sfx';
-import { buyPass, canBuyPass, hasPass, onPassChange, passPrice, passStore, PASS_PERKS, PASS_PRICE_FALLBACK, restorePass, testBuild } from '../../core/pass';
+import { buyPass, canBuyPass, hasPass, onPassChange, passPrice, passStore, PASS_PERKS, restorePass, testBuild } from '../../core/pass';
 import { isAndroidApp } from '../../core/platform';
 import { app, type Screen } from '../app';
 import { button, iconButton, parentGate, toast } from '../components';
 import { balloons } from '../effects';
 import { h } from '../dom';
 import { Mascot } from '../mascot';
+import { brand } from '../../core/edition';
 
 export function passScreen(): Screen {
   const mascot = new Mascot('md', 'point');
@@ -51,11 +52,12 @@ export function passScreen(): Screen {
         'section',
         { class: 'card pass-web' },
         h('span', { class: 'advanced-tip-icon', 'aria-hidden': 'true' }, '📱'),
-        h('p', null, 'The Explorer Pass comes with the Globe Hopper app for iPhone. Every everyday game here on the website stays free.'),
+        h('p', null, `The Explorer Pass is part of the ${brand().name} app. Every everyday game here on the website stays free.`),
       );
     } else {
-      const label = h('span', null, `Get it for ${PASS_PRICE_FALLBACK}`);
-      void passPrice().then((p) => (label.textContent = `Get it for ${p}`));
+      // The price is the shop's to give, in the player's own money: none is shown until it has.
+      const label = h('span', null, 'Get the Explorer Pass');
+      void passPrice().then((p) => p && (label.textContent = `Get it for ${p}`));
       const buy = button(label, () => {
         if (busy) return;
         parentGate(async () => {
@@ -73,8 +75,11 @@ export function passScreen(): Screen {
         if (busy) return;
         parentGate(async () => {
           busy = true;
+          restore.disabled = true;
+          toast('Looking for your Explorer Pass…', 2500);
           const ok = await restorePass();
           busy = false;
+          restore.disabled = false;
           if (ok) celebrate();
           else toast(`No Explorer Pass found for this ${passStore().account}.`, 3500);
         });

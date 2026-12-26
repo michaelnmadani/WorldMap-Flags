@@ -196,6 +196,8 @@ export interface BibleMapOptions {
   /** False leaves out the scale bar (pictures made from the map). */
   scale?: boolean;
   onTap?: (lonLat: LonLat, screen: [number, number]) => void;
+  /** The map can be moved, zoomed and tapped from the keyboard (Explore). */
+  keys?: boolean;
 }
 
 // ---------------------------------------------------------------- the look
@@ -326,7 +328,7 @@ export class BibleMap {
   private canvas: HTMLCanvasElement;
   private ctx: CanvasRenderingContext2D;
   private data: BibleMapData;
-  private opts: Required<Omit<BibleMapOptions, 'onTap'>> & Pick<BibleMapOptions, 'onTap'>;
+  private opts: Required<Omit<BibleMapOptions, 'onTap' | 'keys'>> & Pick<BibleMapOptions, 'onTap'>;
   private w = 300;
   private h = 300;
   private dpr = 1;
@@ -388,6 +390,7 @@ export class BibleMap {
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(this.el);
     if (this.opts.interactive) this.bindPointers();
+    if (opts.keys) this.bindKeys();
     this.start();
     // Names written before their typeface arrived are written again in it.
     const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
@@ -684,6 +687,32 @@ export class BibleMap {
   }
 
   // -------------------------------------------------------------- touch
+
+  /** For people without a mouse or a finger on the screen: arrows move, + and - zoom, Enter taps the middle. */
+  private bindKeys(): void {
+    const c = this.canvas;
+    c.tabIndex = 0;
+    c.setAttribute('role', 'application');
+    c.setAttribute('aria-label', 'Map of the lands of the Bible. Arrow keys move it, plus and minus zoom, and Enter picks the place in the middle.');
+    c.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const step = 70 / this.k;
+      const move: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      if (move[e.key]) {
+        this.velocity = [0, 0];
+        this.cx += move[e.key][0];
+        this.cy += move[e.key][1];
+        this.limit();
+        this.dirty = true;
+      } else if (e.key === '+' || e.key === '=') this.zoomBy(1.6);
+      else if (e.key === '-' || e.key === '_') this.zoomBy(1 / 1.6);
+      else if (e.key === 'Enter' || e.key === ' ') {
+        const r = c.getBoundingClientRect();
+        this.opts.onTap?.(this.invert(r.width / 2, r.height / 2), [r.width / 2, r.height / 2]);
+      } else return;
+      e.preventDefault();
+    });
+  }
 
   private bindPointers(): void {
     const c = this.canvas;

@@ -1,10 +1,11 @@
 // Reusable UI pieces: buttons, segmented pickers, toggles, sheets, toasts, flags.
 import { sfx } from '../audio/sfx';
-import { grownUp } from '../core/edition';
+import { grownUp, tx } from '../core/edition';
 import { habitCounts } from '../core/habits';
 import type { PlayerStats } from '../core/store';
 import { LINE_ICONS } from '../edition/grownupIcons';
 import { h, onTap, replay } from './dom';
+import { ICONS } from './icons';
 
 export function button(
   label: string | Node | (string | Node)[],
@@ -132,8 +133,45 @@ export function slider(label: string, value: number, onChange: (v: number) => vo
   return h('div', { class: 'row' }, h('span', { class: 'row-label' }, label), input);
 }
 
+/** A title as a screen reader should say it: in this edition's words, and without the picture in front of it. */
+const spoken = (title: string): string => tx(title).replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu, '').trim() || title;
+
+let flagToast = -1e9;
+
 export function flagImg(src: string, alt: string, cls = ''): HTMLImageElement {
   const img = h('img', { class: `flag ${cls}`, src, alt, draggable: 'false', decoding: 'async' }) as HTMLImageElement;
+  // A flag that did not arrive (a tunnel, a train) is asked for again: once straight away, and
+  // again each time the connection comes back. (A game shows every question's flag in the one
+  // picture, so what failed is read from the picture itself, and only that flag is asked for again.)
+  let failed = '';
+  let tries = 0;
+  const showing = () => (img.getAttribute('src') ?? '').replace(/[?&]again=\d+$/, '');
+  const again = () => {
+    if (!img.isConnected) return window.removeEventListener('online', again);
+    if (!failed || showing() !== failed) return;
+    img.src = `${failed}${failed.includes('?') ? '&' : '?'}again=${++tries}`;
+  };
+  img.addEventListener('error', () => {
+    const now = showing();
+    if (!now) return;
+    if (now !== failed) {
+      failed = now;
+      tries = 0;
+    }
+    img.classList.add('flag-missing');
+    if (tries === 0) return void setTimeout(again, 1200);
+    window.addEventListener('online', again);
+    // Said once, however many flags are on the screen.
+    if (performance.now() - flagToast > 8000) {
+      flagToast = performance.now();
+      toast('A flag could not be loaded. Check your internet connection.', 4000);
+    }
+  });
+  img.addEventListener('load', () => {
+    img.classList.remove('flag-missing');
+    failed = '';
+    window.removeEventListener('online', again);
+  });
   return img;
 }
 
@@ -153,13 +191,17 @@ export function loadError(again: () => void): HTMLElement {
  */
 export function sheet(
   content: HTMLElement,
-  opts: { title?: string; onClose?: () => void; dismissable?: boolean; class?: string } = {},
+  opts: { title?: string; label?: string; onClose?: () => void; dismissable?: boolean; class?: string } = {},
 ): () => void {
   const backdrop = h('div', { class: 'sheet-backdrop' });
+  let close = () => {};
+  // A way out that can be seen: not everybody knows to tap the dimmed part of the screen.
+  const closeBtn =
+    opts.dismissable !== false ? button('', () => close(), { class: 'icon-btn sheet-close', icon: ICONS.close, aria: 'Close', sound: 'back' }) : null;
   const panel = h(
     'div',
-    { class: `sheet ${opts.class ?? ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': opts.title ?? 'Dialog', tabindex: '-1' },
-    opts.title ? h('h2', { class: 'sheet-title' }, opts.title) : null,
+    { class: `sheet ${opts.class ?? ''}`, role: 'dialog', 'aria-modal': 'true', 'aria-label': spoken(opts.title ?? opts.label ?? 'Dialog'), tabindex: '-1' },
+    h('div', { class: `sheet-head${opts.title ? '' : ' bare'}` }, opts.title ? h('h2', { class: 'sheet-title' }, opts.title) : null, closeBtn),
     content,
   );
   backdrop.appendChild(panel);
@@ -171,7 +213,7 @@ export function sheet(
   panel.focus({ preventScroll: true });
   requestAnimationFrame(() => backdrop.classList.add('open'));
   let closed = false;
-  const close = () => {
+  close = () => {
     if (closed) return;
     closed = true;
     // Let taps go straight through while the sheet fades away.
@@ -276,6 +318,7 @@ export function parentGate(onPass: () => void): void {
     replay(input, 'shake');
     if (tries >= 3) {
       close();
+      toast('That was not it. Ask a grown-up to help.', 3200);
       return;
     }
     note.textContent = 'Not quite. Try this one.';
@@ -284,7 +327,11 @@ export function parentGate(onPass: () => void): void {
     input.focus();
   };
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') check();
+    if (e.key !== 'Enter') return;
+    // Closing hands the focus back to the button that opened the gate: without this the same
+    // press of Enter would go on to press that button, and open a new gate.
+    e.preventDefault();
+    check();
   });
   const content = h(
     'div',

@@ -30,7 +30,7 @@ export function journeyScreen(params: { id: string }): Screen {
   let labelled = false;
   const slot = h('div', { class: 'journey-map' });
   const card = h('div', { class: 'journey-card', role: 'group', 'aria-label': 'This stop', tabindex: '0', 'aria-live': 'polite' });
-  const prev = button('Back', () => go(at - 1), { class: 'btn-secondary', icon: '‹', sound: 'tap' });
+  const prev = button('Previous', () => go(at - 1), { class: 'btn-secondary', icon: '‹', sound: 'tap' });
   const next = button('Begin', () => go(at + 1), { class: 'btn-primary', icon: '›', sound: 'tap' });
 
   const say = (text: string) => {

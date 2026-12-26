@@ -7,7 +7,7 @@
 import { app } from './app';
 import { toast } from './components';
 import { h, wait } from './dom';
-import { brand } from '../core/edition';
+import { brand, tx } from '../core/edition';
 
 const UPDATED_KEY = 'gh-updated';
 /** How long the check may take before the game opens anyway. */
@@ -57,7 +57,7 @@ class Gate {
     const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((done / total) * 100))) : 0;
     this.el.classList.add('show', 'busy');
     this.title.textContent = 'Getting the newest version…';
-    this.note.textContent = pct >= 100 ? 'Almost ready!' : `${pct}%`;
+    this.note.textContent = pct >= 100 ? tx('Almost ready!') : `${pct}%`;
     this.fill.style.width = `${pct}%`;
     this.bar.setAttribute('aria-valuenow', String(pct));
   }
@@ -68,7 +68,7 @@ class Gate {
     this.downloading = false;
     window.clearTimeout(this.timer);
     this.el.remove();
-    document.getElementById('app')?.removeAttribute('inert');
+    if (!document.documentElement.classList.contains('sideways')) document.getElementById('app')?.removeAttribute('inert');
   }
 }
 

@@ -15,6 +15,7 @@ import { Globe } from '../globe';
 import { oceanAt } from '../../core/oceans';
 import { loadWorld, shapeOf, type Shape, type WorldData } from '../world';
 import { awardIcon } from '../art';
+import { tx } from '../../core/edition';
 
 export function exploreScreen(): Screen {
   const player = store.player;
@@ -172,7 +173,7 @@ export function exploreScreen(): Screen {
     h(
       'div',
       { class: 'explore-tools' },
-      iconButton('🎲', 'Surprise me', () => {
+      iconButton('🎲', tx('Surprise me'), () => {
         void narrator.say(phrase('random'));
         surprise();
       }, 'tool-btn'),
@@ -193,7 +194,7 @@ export function exploreScreen(): Screen {
         if (!el.isConnected) return;
         world = w;
         globeSlot.replaceChildren();
-        globe = new Globe(w, { palette: 'explore', interactive: true, autoRotate: true, onTap: onTapGlobe });
+        globe = new Globe(w, { palette: 'explore', interactive: true, autoRotate: true, onTap: onTapGlobe, keys: true });
         globe.jumpTo([10, 25], 1);
         globeSlot.appendChild(globe.el);
       }).catch(() => globeSlot.replaceChildren(loadError(load)));

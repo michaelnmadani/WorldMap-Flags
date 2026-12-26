@@ -7,7 +7,7 @@ import { CHALLENGE_MODE, store, type Challenge, type Era, type GamePrefs, type L
 import { app, type Screen } from '../app';
 import { button, iconButton, segmented, toggle } from '../components';
 import { h } from '../dom';
-import { grownUp } from '../../core/edition';
+import { ed, grownUp } from '../../core/edition';
 import { MODES } from './home';
 import { showPass } from './pass';
 
@@ -135,7 +135,10 @@ export function setupScreen(params: { mode: Mode; challenge?: Challenge }): Scre
     if (pin) {
       // The same countries as an everyday game at this level.
       const n = questionPool({ era: prefs.era, level: prefs.level, region: 'world', kinds: ['map'] }).length;
-      const what = { today: 'countries', history: 'places from long ago', both: 'countries, old and new' }[prefs.era];
+      const what = ed(
+        { today: 'countries', history: 'places from long ago', both: 'countries, old and new,' },
+        { today: 'countries', history: 'historical countries', both: 'countries, current and historical,' },
+      )[prefs.era];
       count.textContent = `${n} ${what} in this game. Distances go to the middle of the country.`;
     }
   };

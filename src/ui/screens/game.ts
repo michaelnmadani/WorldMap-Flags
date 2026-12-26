@@ -23,7 +23,8 @@ import { Globe } from '../globe';
 import { Mascot } from '../mascot';
 import { withArt } from '../art';
 import { loadWorld, pointOf, shapeOf, worldIfLoaded, type WorldData } from '../world';
-import { grownUp, tx } from '../../core/edition';
+import { ed, grownUp, tx } from '../../core/edition';
+import { TEST_HOOKS, testSwitch } from '../../core/hooks';
 
 const CHOICE_COLORS = ['c0', 'c1', 'c2', 'c3'];
 /** Poppy's "Balloon-tastic!" praise line. */
@@ -105,11 +106,11 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const livesEl = h('div', { class: 'lives' });
   const timerFill = h('div', { class: 'timer-fill' });
   const timerBar = h('div', { class: `timer-bar ${timeLimit || clock ? '' : 'hidden'}` }, timerFill);
-  const timerNum = h('div', { class: `timer-num ${timeLimit || clock ? '' : 'hidden'} ${clock ? 'clock' : ''}` }, clock ? clockText(runMs) : '');
+  const timerNum = h('div', { class: `timer-num ${timeLimit || clock ? '' : 'hidden'} ${clock ? 'clock' : ''}`, role: 'timer', title: 'Time left' }, clock ? clockText(runMs) : '');
   const micEl = h('div', { class: `mic ${voiceOn ? '' : 'hidden'}`, 'aria-live': 'polite' }, h('span', { class: 'mic-dot', 'aria-hidden': 'true' }, '🎤'), h('span', { class: 'mic-text' }, 'Say a colour'));
 
   const globeSlot = h('div', { class: 'globe-slot' });
-  const flagImgEl = flagImg('', 'Mystery flag', 'flag-big');
+  const flagImgEl = flagImg('', tx('Mystery flag'), 'flag-big');
   const flagCard = h('div', { class: 'flag-card' }, flagImgEl, h('div', { class: 'flag-shine' }));
   const flagStage = h('div', { class: 'flag-stage hidden' }, h('div', { class: 'flag-hoist' }, flagCard));
   const finderName = h('div', { class: 'finder-name' });
@@ -125,7 +126,9 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const pinChip = h('div', { class: 'pin-chip hidden' }, h('span', { 'aria-hidden': 'true' }, '📍'), pinKm, pinMiles);
   // Beat the Clock: "3, 2, 1, Go!" before the run and "Time's up!" at the end.
   const clockBanner = h('div', { class: 'clock-banner hidden', 'aria-live': 'assertive' });
-  const stage = h('div', { class: 'game-stage' }, globeSlot, flagStage, finderStage, coloursStage, loadingEl, miniSlot, pinChip, clockBanner);
+  // The little locator sits in the globe's own box, so that its size can follow that box's.
+  globeSlot.appendChild(miniSlot);
+  const stage = h('div', { class: 'game-stage' }, globeSlot, flagStage, finderStage, coloursStage, loadingEl, pinChip, clockBanner);
 
   const promptText = h('span', { class: 'prompt-text', 'aria-live': 'polite' });
   const hintText = h('div', { class: 'hint-text hidden', role: 'status' });
@@ -370,7 +373,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
   const promptLabel = (q: Question): string => {
     if (q.kind === 'finder') return `Tap the flag of ${withThe(q.answer.name)}!`;
     if (q.kind === 'map') return q.answer.historical ? 'Which old country is glowing?' : 'Which country is glowing?';
-    if (q.kind === 'pin' && q.pin) return `Which ${q.answer.historical ? 'old ' : ''}country is ${km(q.pin.km)} from the pin?`;
+    if (q.kind === 'pin' && q.pin) return `Which ${q.answer.historical ? ed('old ', 'historical ') : ''}country is ${km(q.pin.km)} from the pin?`;
     if (q.kind === 'colours') return 'Whose flag has these colours?';
     if (q.kind === 'neighbour' && q.about) return `Which country is a neighbour of ${withThe(q.about.name)}?`;
     return q.answer.historical ? 'Whose old flag is this?' : 'Whose flag is this?';
@@ -421,7 +424,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
       }
       b.dataset.code = c.code;
       // Browser tests may ask which answer is right (`__GH_PEEK__`), so a game they play is sure to score.
-      if ((globalThis as { __GH_PEEK__?: boolean }).__GH_PEEK__ === true && c.code === q.answer.code) b.dataset.right = '1';
+      if (TEST_HOOKS && testSwitch('__GH_PEEK__') === true && c.code === q.answer.code) b.dataset.right = '1';
       b.disabled = true;
       b.style.animationDelay = `${i * 70}ms`;
       onTap(b, () => void choose(c, b));
@@ -765,7 +768,7 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
         'div',
         { class: 'fb-head' },
         h('div', { class: 'fb-poppy' }, face.el),
-        h('span', { class: 'fb-title' }, correct ? headline : timedOut ? "Time's up!" : headline),
+        h('span', { class: 'fb-title' }, headline),
         correct
           ? h('span', { class: 'fb-points' }, `+${points}`)
           : h('span', { class: 'fb-mark', 'aria-hidden': 'true' }, timedOut ? '⏰' : '✗'),
@@ -967,7 +970,8 @@ export function gameScreen(params: { prefs: GamePrefs }): Screen {
 
   const onKey = (e: KeyboardEvent) => {
     if (document.querySelector('.sheet-backdrop')) return;
-    const n = Number(e.key);
+    // A number on its own, pressed once: not Ctrl+2 for the browser's second tab, not a held key.
+    const n = e.ctrlKey || e.metaKey || e.altKey || e.repeat || !store.settings.numberKeys ? NaN : Number(e.key);
     if (n >= 1 && n <= 4 && !blocked()) {
       const b = choices.querySelectorAll<HTMLButtonElement>('.choice')[n - 1];
       if (b && !b.disabled) {

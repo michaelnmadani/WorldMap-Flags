@@ -100,7 +100,14 @@ class App {
       this.history.push({ name: this.currentName, params: kept });
       if (this.history.length > 20) this.history.shift();
     }
-    const screen = factory(params ?? {});
+    // A screen that cannot open must not leave an empty page with no way on.
+    let screen: Screen;
+    try {
+      screen = factory(params ?? {});
+    } catch (e) {
+      console.error(e);
+      screen = stuck();
+    }
     this.current = screen;
     this.currentName = name;
     this.lastParams = params;
@@ -137,6 +144,24 @@ class App {
   clearHistory(): void {
     this.history = [];
   }
+}
+
+/** Shown in place of a screen that failed to open: says so, and starts the app again. */
+function stuck(): Screen {
+  return {
+    el: h(
+      'section',
+      { class: 'stuck' },
+      h(
+        'div',
+        { class: 'empty' },
+        h('h1', {}, 'Something went wrong'),
+        h('p', {}, 'This screen could not open. Starting again usually puts it right.'),
+        h('button', { class: 'btn btn-primary', type: 'button', onclick: () => location.reload() }, h('span', { class: 'btn-label' }, 'Start again')),
+      ),
+    ),
+    captions: 'none',
+  };
 }
 
 export const app = new App();

@@ -9,7 +9,7 @@ import { arrowKeys, avatarBadge, button, iconButton, sheet } from '../components
 import { h, onTap, replay } from '../dom';
 import { Mascot } from '../mascot';
 import { AVATARS } from '../../community/names';
-import { bible, ed, grownUp } from '../../core/edition';
+import { bible, ed, grownUp, tx } from '../../core/edition';
 import { editionInfo } from '../../core/bridge';
 
 export { AVATARS };
@@ -33,15 +33,20 @@ export function playerSheet(existing: Player | null, onDone: (p: Player) => void
     class: 'name-input',
     type: 'text',
     maxlength: '14',
-    placeholder: 'Your name',
+    placeholder: tx('Your name'),
     autocomplete: 'off',
     autocapitalize: 'words',
     enterkeyhint: 'done',
-    'aria-label': 'Your name',
+    'aria-label': tx('Your name'),
   }) as HTMLInputElement;
   input.value = existing?.name ?? '';
   // The grown-up edition's picture is the first letter of the name, so it follows the typing.
   if (grownUp()) input.addEventListener('input', () => renderPreview());
+  // The box stops taking letters at 14: say so, where a longer name would otherwise just stop.
+  const limit = h('p', { class: 'note name-limit', role: 'status' });
+  input.addEventListener('input', () => {
+    limit.textContent = input.value.length >= 14 ? tx('A name can be up to 14 letters long.') : '';
+  });
   const renderPreview = () => {
     preview.replaceChildren(avatarBadge(avatar, color, 'lg', input.value));
   };
@@ -73,7 +78,7 @@ export function playerSheet(existing: Player | null, onDone: (p: Player) => void
   renderPreview();
   let close = () => {};
   const save = () => {
-    const name = input.value.trim() || 'Explorer';
+    const name = input.value.trim() || ed('Explorer', 'Player');
     let p: Player;
     if (existing) {
       store.updatePlayer(existing.id, { name, avatar, color });
@@ -91,6 +96,7 @@ export function playerSheet(existing: Player | null, onDone: (p: Player) => void
     'div',
     { class: 'player-form' },
     h('div', { class: 'player-form-top' }, preview, input),
+    limit,
     h('h3', null, 'Pick a buddy'),
     avatarGrid,
     h('h3', null, 'Pick a colour'),

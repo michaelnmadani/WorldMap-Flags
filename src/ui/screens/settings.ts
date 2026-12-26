@@ -15,7 +15,7 @@ import { avatarBadge, button, confirmSheet, iconButton, parentGate, segmented, s
 import { withArt } from '../art';
 import { h } from '../dom';
 import { playerSheet } from './players';
-import { atlas, bible, brand, ed, grownUp } from '../../core/edition';
+import { atlas, bible, brand, ed, edition, grownUp } from '../../core/edition';
 
 /** What the voice test says: Poppy introduces herself; the grown-up edition reads out a country. */
 function testLine(): Say {
@@ -31,6 +31,16 @@ export function settingsScreen(): Screen {
   const native = Capacitor.isNativePlatform();
   const s = store.settings;
   const set = (patch: Partial<typeof s>) => store.updateSettings(patch);
+  const hasKeyboard = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // The device's own "Reduce Motion" switch wins: while it is on, so is this, and it says why.
+  const deviceCalm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calmRow = toggle(
+    'Calm motion',
+    s.reduceMotion || deviceCalm,
+    (v) => set({ reduceMotion: v }),
+    deviceCalm ? 'On, because your device is set to reduce motion' : 'Less spinning, shaking and confetti',
+  );
+  if (deviceCalm) calmRow.querySelector('input')!.disabled = true;
 
   // ---- narrator
   const voiceSelect = h('select', { class: 'select', 'aria-label': 'Phone voice' }) as HTMLSelectElement;
@@ -51,7 +61,7 @@ export function settingsScreen(): Screen {
   const narratorSeg = segmented<NarratorMode>(
     [
       // Lands of Milk and Honey has no recorded voice: it reads aloud with the phone's own.
-      ...(bible() ? [] : [{ value: 'poppy' as NarratorMode, label: 'Poppy', icon: '🎈' }]),
+      ...(bible() ? [] : [{ value: 'poppy' as NarratorMode, label: ed('Poppy', 'Recorded voice'), icon: '🎈' }]),
       { value: 'device', label: 'Phone voice', icon: '📱' },
       { value: 'off', label: 'Off', icon: '🤫' },
     ],
@@ -91,8 +101,19 @@ export function settingsScreen(): Screen {
   );
 
   // ---- voice answers (touch-free play)
-  const voiceRow = voiceInput.supported
-    ? toggle('Answer with your voice', s.voiceAnswers, (v) => set({ voiceAnswers: v }), 'Say the button\'s colour: Red, Yellow, Green or Blue. Uses the microphone.')
+  // What is said goes to the phone's or the browser's speech service (see the privacy policy), so in
+  // the kids' edition a grown-up switches it on. Anyone may switch it off.
+  const voiceOn = (v: boolean) => {
+    if (!v) return set({ voiceAnswers: false });
+    const box = voiceRow.querySelector<HTMLInputElement>('input');
+    if (box) box.checked = false;
+    parentGate(() => {
+      if (box) box.checked = true;
+      set({ voiceAnswers: true });
+    });
+  };
+  const voiceRow: HTMLElement = voiceInput.supported
+    ? toggle('Answer with your voice', s.voiceAnswers, voiceOn, 'Say the button\'s colour: Red, Yellow, Green or Blue. Uses the microphone.')
     : h('div', { class: 'row' }, h('span', { class: 'row-text' }, h('span', { class: 'row-label' }, 'Answer with your voice'), h('span', { class: 'row-sub' }, 'Not available in this browser. It works in the iPhone app and in Safari or Chrome.')));
 
   const section = (title: string, ...rows: (HTMLElement | null)[]) =>
@@ -139,7 +160,8 @@ export function settingsScreen(): Screen {
         deviceRow,
         h('div', { class: 'row column' }, h('span', { class: 'row-label' }, 'Speaking speed'), rateSeg),
         toggle('Read fun facts out loud', s.readFacts, (v) => set({ readFacts: v })),
-        toggle('Show what Poppy says', s.captions, (v) => set({ captions: v }), 'Speech bubbles for reading along'),
+        // Milk and Honey speaks its lines without speech bubbles, so it has no such switch.
+        bible() ? null : toggle('Show what Poppy says', s.captions, (v) => set({ captions: v }), 'Speech bubbles for reading along'),
         button('Test the voice', () => void narrator.say(testLine()), { class: 'btn-small btn-ghost', icon: '▶️' }),
       ),
       section(
@@ -153,12 +175,15 @@ export function settingsScreen(): Screen {
         bible() ? null : voiceRow,
         toggle(bible() ? 'Show what happened there' : 'Show fun facts', s.showFacts, (v) => set({ showFacts: v })),
         bible() ? toggle('Show the scripture', s.showRefs, (v) => set({ showRefs: v }), 'A verse below the choices, while you answer') : null,
-        toggle('Hints and 50:50', s.lifelines, (v) => set({ lifelines: v }), 'Helpers you can use once or twice per game'),
+        toggle('Hints and 50:50', s.lifelines, (v) => set({ lifelines: v }), 'Helpers you can use a few times per game'),
+        // Only where there is a keyboard to press. (Someone who talks to their computer can switch
+        // it off, so that a spoken number is not taken for an answer.)
+        hasKeyboard ? toggle('Number keys', s.numberKeys, (v) => set({ numberKeys: v }), 'Press 1 to 4 to pick an answer') : null,
       ),
       section(
         '✨ Display',
         grownUp() ? toggle('Mountains and valleys', s.showGround, (v) => set({ showGround: v }), bible() ? 'The lie of the land on every map' : 'Shading on the globe') : null,
-        toggle('Calm motion', s.reduceMotion, (v) => set({ reduceMotion: v }), 'Less spinning, shaking and confetti'),
+        calmRow,
         toggle('Bigger text', s.bigText, (v) => set({ bigText: v })),
         canBuzz() ? toggle('Vibration', s.haptics, (v) => set({ haptics: v }), 'A little buzz on taps and answers') : null,
       ),
@@ -183,21 +208,21 @@ export function settingsScreen(): Screen {
           { class: 'card' },
           bible()
             ? h('p', null, h('b', null, brand().name), ' maps the places and journeys of the Old and New Testaments. Each place says, in our own words, what the Bible tells of it, with the chapter and verse to read it for yourself. The name comes from the promise of a good land in Exodus 3:8.')
-            : h('p', null, h('b', null, brand().name), ed(' is a maps and flags quiz for curious kids.', ' is a maps and flags quiz. It shares its players and scoreboards with Globe Hopper, the kids’ edition.')),
+            : h('p', null, h('b', null, brand().name), ed(' is a maps and flags quiz for curious kids.', ' is a maps and flags quiz. It shares its players and high scores with Globe Hopper, the kids’ edition.')),
           native ? null : h('p', null, 'To install on iPhone: open this page in Safari, tap the Share button, then “Add to Home Screen”.'),
-          button('Privacy policy', () => privacySheet(), { class: 'btn-small btn-ghost', icon: '🔏' }),
+          h('div', { class: 'about-buttons' }, button('Privacy policy', () => privacySheet(), { class: 'btn-small btn-ghost', icon: '🔏' }), button('Licences', () => licencesSheet(), { class: 'btn-small btn-ghost', icon: '📜' })),
           // On the website the two editions sit side by side and share one save, so each links to the other.
           native || bible()
             ? null
-            : h('p', null, h('a', { class: 'edition-link', href: ed('./atlas.html', './') }, ed('Open the grown-up edition', 'Open the kids’ edition')), ed(' (same players and scores)', ' (same players and scores)')),
+            : h('p', { class: 'edition-line' }, h('a', { class: 'edition-link', href: ed('./atlas.html', './'), onclick: toOtherEdition }, ed('Open the grown-up edition', 'Open the kids’ edition')), h('span', { class: 'note' }, 'It has the same players and scores.')),
           h(
             'p',
             { class: 'credits' },
             bible()
               ? 'Scripture: The Holy Bible, Berean Standard Bible, BSB (public domain). Mountains and valleys: Terrain Tiles, from SRTM and GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA) and EU-DEM (produced using Copernicus data and information funded by the European Union). Place positions: OpenBible.info Bible Geocoding Data (CC BY 4.0). Map data: Natural Earth (public domain). References checked against the King James Version (public domain). Fonts: Inter, Source Serif 4 and Young Serif (OFL).'
               : ed(
-              'Map data: Natural Earth (public domain) via world-atlas. Flags: flag-icons (MIT). Poppy’s voice: Kokoro text-to-speech (Apache 2.0). Fonts: Fredoka and Nunito (OFL).',
-              'Map data: Natural Earth (public domain) via world-atlas. Earth and city lights: NASA Visible Earth (public domain). Mountains and valleys: Terrain Tiles, from GMTED2010 and SRTM (U.S. Geological Survey) and ETOPO1 (NOAA). Flags: flag-icons (MIT). Narration: Kokoro text-to-speech (Apache 2.0). Fonts: Inter and Source Serif 4 (OFL).',
+              'Map data: Natural Earth (public domain) via world-atlas. Flags: flag-icons (MIT). Historical flags: Wikimedia Commons (public domain). Poppy’s voice: Kokoro text-to-speech (Apache 2.0). Fonts: Fredoka and Nunito (OFL).',
+              'Map data: Natural Earth (public domain) via world-atlas. Earth and city lights: NASA Visible Earth (public domain). Mountains and valleys: Terrain Tiles, from GMTED2010 and SRTM (U.S. Geological Survey) and ETOPO1 (NOAA). Flags: flag-icons (MIT). Historical flags: Wikimedia Commons (public domain). Narration: Kokoro text-to-speech (Apache 2.0). Fonts: Inter and Source Serif 4 (OFL).',
             ),
           ),
         ),
@@ -209,10 +234,45 @@ export function settingsScreen(): Screen {
 
 const native = () => Capacitor.isNativePlatform();
 
+/**
+ * The grown-up edition asks no grown-ups question before its settings, and it shares the kids'
+ * players: so the way to it from the kids' edition is behind the question. (Coming back is not.)
+ */
+function toOtherEdition(e: Event): void {
+  if (grownUp()) return;
+  e.preventDefault();
+  const href = (e.currentTarget as HTMLAnchorElement).href;
+  parentGate(() => location.assign(href));
+}
+
 /** The privacy policy, shown inside the app (children's apps must not send them off to a website). */
 function privacySheet(): void {
   const frame = h('iframe', { class: 'privacy-frame', src: `${import.meta.env.BASE_URL}privacy.html`, title: 'Privacy policy' });
+  // The page is told which app it is in, and takes its colours. In the phone apps its text then
+  // cannot be selected either: the menu a long press brings up has "Search Web" and "Share",
+  // which lead out of the app. (The page runs no code of its own, so it is marked from here.)
+  frame.style.visibility = 'hidden';
+  frame.addEventListener('load', () => {
+    const page = frame.contentDocument?.documentElement;
+    if (page) {
+      if (grownUp()) page.dataset.edition = edition();
+      if (native()) page.dataset.app = '';
+    }
+    frame.style.visibility = '';
+  });
   sheet(h('div', { class: 'privacy' }, frame), { title: '🔏 Privacy policy' });
+}
+
+/** The licences of the open-source parts (public/licences.txt, written by scripts/make-licences.mjs). */
+function licencesSheet(): void {
+  const text = h('pre', { class: 'licences', tabindex: '0' }, 'Loading…');
+  sheet(h('div', { class: 'privacy' }, text), { title: '📜 Licences' });
+  void fetch(`${import.meta.env.BASE_URL}licences.txt`)
+    .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+    .then(
+      (all) => (text.textContent = all),
+      () => text.replaceChildren(...withArt('The licences could not be loaded.')),
+    );
 }
 
 function serviceWorkerMessage(msg: object, onMessage: (data: { type: string; done: number; total: number; failed?: number }) => void): boolean {

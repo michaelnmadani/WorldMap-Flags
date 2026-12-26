@@ -428,8 +428,9 @@ html.edition-grownup .mode-best {
   background: var(--accent-soft);
   color: #cfe3ff;
 }
+/* Dimmed, but not so far that its small caption stops being readable. */
 html.edition-grownup .mode-tile.locked {
-  opacity: 0.6;
+  opacity: 0.78;
 }
 html.edition-grownup .mini-tile .mini-icon,
 html.edition-grownup .home-link .mini-icon {
@@ -524,7 +525,7 @@ html.edition-grownup .finder-name {
   font-family: var(--font-serif);
   color: #fff;
 }
-html.edition-grownup .game-stage .globe-slot .globe,
+html.edition-grownup .game-stage .globe-slot > .globe,
 html.edition-grownup .mini-globe {
   background: none;
 }

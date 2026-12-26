@@ -10,6 +10,7 @@
 //   - a browser test asks for it (window.__GH_EDITION__).
 import { GROWNUP_CALM, GROWNUP_RULES, GROWNUP_TEXT } from '../edition/grownupText';
 import { BIBLE_TEXT } from '../edition/bibleText';
+import { testSwitch } from './hooks';
 
 export type Edition = 'kids' | 'grownup' | 'bible';
 
@@ -22,7 +23,7 @@ export const BRANDS: Record<Edition, { name: string; short: string; tagline: str
 const isEdition = (v: unknown): v is Edition => v === 'kids' || v === 'grownup' || v === 'bible';
 
 function read(): Edition {
-  const forced = (globalThis as { __GH_EDITION__?: string }).__GH_EDITION__;
+  const forced = testSwitch('__GH_EDITION__');
   if (isEdition(forced)) return forced;
   const page = typeof document !== 'undefined' ? document.documentElement.dataset.edition : undefined;
   if (page === 'grownup' || page === 'bible') return page;
@@ -72,12 +73,64 @@ export function tx(text: string): string {
   const trail = text.match(/\s*$/)![0];
   const core = text.slice(lead.length, text.length - trail.length || undefined);
   if (!core) return text;
+  // A player's own name, alone on a line, is shown as it was typed.
+  if (typed.includes(core)) return text;
+  const out = reword(hide(core));
+  return out === undefined ? '' : lead + show(out) + trail;
+}
+
+/** A line in this edition's words: a whole line it knows, or else the rules. `undefined` means "show nothing". */
+function reword(core: string): string | undefined {
   // The Bible edition's own wording comes first, then the plain wording it shares with Atlas.
   const known = (bible() ? BIBLE_TEXT[core] : undefined) ?? GROWNUP_TEXT[core];
-  if (known !== undefined) return known ? lead + known + trail : '';
+  if (known !== undefined) return known || undefined;
   let out = core;
   for (const [from, to] of GROWNUP_RULES) out = out.replace(from, to);
-  return lead + out + trail;
+  return out;
+}
+
+/**
+ * What the players typed themselves (their names). A child called Poppy, or Max!, keeps that name
+ * in the grown-up editions, where the rules would otherwise turn it into "the narrator" or "Max.".
+ */
+let typed: string[] = [];
+
+export function keepAsTyped(words: Iterable<string>): void {
+  typed = [];
+  if (!grownUp()) return;
+  // Only the names the rules would change need looking after; the longest first, so "Poppy Ann" wins over "Poppy".
+  typed = [...new Set(words)].filter((w) => w && reword(w) !== w).sort((a, b) => b.length - a.length);
+}
+
+const WORD = /[\p{L}\p{N}]/u;
+// Private-use characters stand in for a name while the rules run, so no rule can touch it.
+const OPEN = '\uE000';
+const CLOSE = '\uE001';
+
+function hide(core: string): string {
+  let out = core;
+  typed.forEach((name, n) => {
+    let from = 0;
+    for (;;) {
+      const i = out.indexOf(name, from);
+      if (i < 0) break;
+      const end = i + name.length;
+      // Whole words only: a player called "Al" must not shield the middle of "Albania".
+      const inside = (i > 0 && WORD.test(out[i - 1]) && WORD.test(name[0])) || (end < out.length && WORD.test(out[end]) && WORD.test(name[name.length - 1]));
+      if (inside) {
+        from = end;
+        continue;
+      }
+      const token = OPEN + n + CLOSE;
+      out = out.slice(0, i) + token + out.slice(end);
+      from = i + token.length;
+    }
+  });
+  return out;
+}
+
+function show(text: string): string {
+  return typed.length ? text.replace(/\uE000(\d+)\uE001/g, (_, n: string) => typed[Number(n)] ?? '') : text;
 }
 
 /**

@@ -1,6 +1,6 @@
 // Persistent game state: players, settings and high scores (saved in localStorage).
 import { isPerfect } from './habits';
-import { bible, grownUp } from './edition';
+import { bible, ed, grownUp, keepAsTyped } from './edition';
 import { bibleBoardKey, type BiblePrefs, type BibleScore } from '../bible/types';
 
 export type Mode = 'map' | 'flag' | 'finder' | 'mix';
@@ -148,6 +148,8 @@ export interface Settings {
   /** Atlas, and Lands of Milk and Honey: mountains and valleys on the maps. */
   showGround: boolean;
   lifelines: boolean;
+  /** the keys 1 to 4 pick an answer (for people at a keyboard; it can be switched off) */
+  numberKeys: boolean;
   reduceMotion: boolean;
   bigText: boolean;
   /** a little vibration on taps and answers (phones that can) */
@@ -195,6 +197,20 @@ export interface SaveData {
   passOwned?: boolean;
   /** The Bible edition's scoreboards. */
   bibleScores?: BibleScore[];
+  /** What a grown-up has deleted, and when (see `Cleared`). */
+  cleared?: Cleared;
+}
+
+/**
+ * The website can be open in two tabs. A tab that saves later must not bring back what a grown-up
+ * deleted in the other one, so each delete leaves a note of when it happened: everything, every
+ * score, one player, or one player's progress.
+ */
+export interface Cleared {
+  all?: number;
+  scores?: number;
+  players?: Record<string, number>;
+  progress?: Record<string, number>;
 }
 
 /**
@@ -238,6 +254,7 @@ export function defaultSettings(): Settings {
     showRefs: false,
     showGround: true,
     lifelines: true,
+    numberKeys: true,
     reduceMotion: prefersReducedMotion(),
     bigText: false,
     haptics: true,
@@ -326,6 +343,115 @@ function withPerfectGames(stats: PlayerStats, p: Partial<Player>, save: Partial<
   return { ...stats, perfectGames: Math.max(known.length, p.stickers?.perfect ? 1 : 0) };
 }
 
+// ---------------------------------------------------------------- reading a save that may be damaged
+//
+// A save can come back wrong: edited by hand, written by a faulty version, or changed by another
+// page at the same address. One value of the wrong kind must not stop the app from opening, so
+// everything read is checked, and whatever does not fit takes its default or is left out.
+
+type Json = Record<string, unknown>;
+const isRecord = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const oneOf = <T>(allowed: readonly T[], v: unknown, otherwise: T): T => (allowed.includes(v as T) ? (v as T) : otherwise);
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+const numbers = (v: unknown): Record<string, number> => Object.fromEntries(Object.entries(isRecord(v) ? v : {}).filter((e): e is [string, number] => isNumber(e[1])));
+
+/** Each value keeps its place only if it is the same kind of thing as the default beside it. */
+function sameKinds<T extends object>(defaults: T, saved: unknown): T {
+  const out: Json = { ...(isRecord(saved) ? saved : {}) };
+  for (const [k, d] of Object.entries(defaults)) {
+    const v = out[k];
+    const fits = Array.isArray(d) ? Array.isArray(v) : isRecord(d) ? isRecord(v) : typeof d === 'number' ? isNumber(v) : typeof v === typeof d;
+    if (!fits) out[k] = d;
+  }
+  return out as T;
+}
+
+function soundSettings(saved: Settings, defaults: Settings): Settings {
+  const s = sameKinds(defaults, saved);
+  const within = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+  return {
+    ...s,
+    sfxVolume: within(s.sfxVolume, 0, 1),
+    musicVolume: within(s.musicVolume, 0, 1),
+    voiceRate: within(s.voiceRate, 0.5, 2),
+    narrator: oneOf<NarratorMode>(['poppy', 'device', 'off'], s.narrator, defaults.narrator),
+    autoNext: oneOf<Settings['autoNext']>([0, 3, 5, 10], s.autoNext, defaults.autoNext),
+  };
+}
+
+function soundPrefs(saved: unknown): GamePrefs {
+  const d = defaultPrefs();
+  const p = isRecord(saved) ? saved : {};
+  const advanced = oneOf<Advanced | undefined>(['continent', 'pin', 'clock', 'colours', 'neighbours'], p.advanced, undefined);
+  const minutes = oneOf<ClockMinutes | undefined>(CLOCK_MINUTES, p.minutes, undefined);
+  return {
+    mode: oneOf<Mode>(['map', 'flag', 'finder', 'mix'], p.mode, d.mode),
+    level: oneOf<Level>(['easy', 'medium', 'hard'], p.level, d.level),
+    era: oneOf<Era>(['today', 'history', 'both'], p.era, d.era),
+    length: oneOf<Length>([10, 20, 30, 'survival'], p.length, d.length),
+    timer: oneOf<TimerSetting>([0, 20, 12, 7], p.timer, d.timer),
+    region: oneOf<Region>(['world', 'Africa', 'Asia', 'Europe', 'Americas', 'Oceania'], p.region, d.region),
+    ...(advanced ? { advanced } : {}),
+    ...(minutes ? { minutes } : {}),
+    ...(typeof p.spin === 'boolean' ? { spin: p.spin } : {}),
+  };
+}
+
+function soundStats(saved: unknown): PlayerStats {
+  const s = sameKinds(emptyStats(), saved) as PlayerStats & Json;
+  const asked = (e: unknown): e is EntityStat => isRecord(e) && isNumber(e.s) && isNumber(e.c) && isNumber(e.r) && isNumber(e.t);
+  const { perfectGames, kinds, journeys, ...rest } = s;
+  return {
+    ...rest,
+    perEntity: Object.fromEntries(Object.entries(s.perEntity).filter((e) => asked(e[1]))),
+    stamps: numbers(s.stamps),
+    explored: strings(s.explored),
+    continentsCorrect: strings(s.continentsCorrect),
+    daysPlayed: strings(s.daysPlayed),
+    ...(isNumber(perfectGames) ? { perfectGames } : {}),
+    ...(isRecord(kinds) ? { kinds: numbers(kinds) } : {}),
+    ...(Array.isArray(journeys) ? { journeys: strings(journeys) } : {}),
+  };
+}
+
+/** A player that can be shown and played, or null for something that is not a player at all. */
+function soundPlayer(saved: unknown, save: Partial<SaveData>): Player | null {
+  if (!isRecord(saved) || typeof saved.id !== 'string' || !saved.id) return null;
+  const { cloud, clockFreeDay, bible: bibleChoices, ...p } = saved as Json & Partial<Player>;
+  const known = { id: saved.id, stickers: numbers(p.stickers) };
+  return {
+    ...p,
+    id: saved.id,
+    name: (typeof p.name === 'string' && p.name.trim()) || ed('Explorer', 'Player'),
+    avatar: typeof p.avatar === 'string' ? p.avatar : '🦊',
+    color: typeof p.color === 'string' ? p.color : '#ff5d8f',
+    created: isNumber(p.created) ? p.created : 0,
+    prefs: soundPrefs(p.prefs),
+    stats: withPerfectGames(soundStats(p.stats), known, save),
+    stickers: known.stickers,
+    ...(isRecord(cloud) && typeof cloud.explorerId === 'string' && isNumber(cloud.adj) && isNumber(cloud.animal) && isNumber(cloud.num) ? { cloud } : {}),
+    ...(typeof clockFreeDay === 'string' ? { clockFreeDay } : {}),
+    ...(isRecord(bibleChoices) ? { bible: bibleChoices } : {}),
+  };
+}
+
+/** A line of a scoreboard with everything a board shows. */
+const soundScore = (s: unknown): boolean =>
+  isRecord(s) && ['playerId', 'name', 'avatar', 'color'].every((k) => typeof s[k] === 'string') && ['score', 'correct', 'total', 'stars', 'date'].every((k) => isNumber(s[k]));
+
+function soundCleared(saved: unknown): Cleared | undefined {
+  if (!isRecord(saved)) return undefined;
+  const players = numbers(saved.players);
+  const progress = numbers(saved.progress);
+  return {
+    ...(isNumber(saved.all) ? { all: saved.all } : {}),
+    ...(isNumber(saved.scores) ? { scores: saved.scores } : {}),
+    ...(Object.keys(players).length ? { players } : {}),
+    ...(Object.keys(progress).length ? { progress } : {}),
+  };
+}
+
 class Store {
   data: SaveData;
   private storage = pickStorage();
@@ -333,6 +459,7 @@ class Store {
 
   constructor() {
     this.data = this.load();
+    this.names();
     // The website can be open in two tabs (Globe Hopper and Atlas share one save). When the other one
     // saves, this one must not write its older copy back over it.
     if (typeof window !== 'undefined')
@@ -347,59 +474,135 @@ class Store {
     if (!this.stale) return false;
     this.stale = false;
     this.data = this.load();
+    this.names();
     return true;
   }
 
-  /** Saving after another tab has: its players and scores are kept, and only who is playing here is ours. */
+  /** The names the players typed are shown as typed in every edition (see `keepAsTyped`). */
+  private names(): void {
+    keepAsTyped([...this.data.players.map((p) => p.name), ...this.data.scores.map((s) => s.name), ...(this.data.bibleScores ?? []).map((s) => s.name)]);
+  }
+
+  /** Called when the player in this tab was deleted in another one (see `merge`). */
+  onPlayerGone: (() => void) | null = null;
+
+  /**
+   * Saving after another tab has: its players and scores are kept, and only who is playing here is
+   * ours. What a grown-up deleted over there stays deleted (see `Cleared`).
+   */
   private merge(): void {
     if (!this.stale) return;
     this.stale = false;
     const theirs = this.load();
-    const mine = this.player;
-    const players = theirs.players.map((p) => (mine && p.id === mine.id ? mine : p));
-    if (mine && !players.includes(mine)) players.push(mine);
+    const gone = theirs.cleared ?? {};
+    const known = this.data.cleared ?? {};
+    // Everything was reset over there since this tab last looked: nothing here is newer than that.
+    if ((gone.all ?? 0) > (known.all ?? 0)) {
+      const playing = !!this.player;
+      this.data = theirs;
+      if (playing) this.playerGone();
+      return;
+    }
+    let mine = this.player;
+    if (mine && gone.players?.[mine.id]) {
+      mine = null;
+      this.playerGone();
+    }
+    // Their progress was reset over there: the reset copy is the one to keep.
+    const reset = mine && (gone.progress?.[mine.id] ?? 0) > (known.progress?.[mine.id] ?? 0) ? theirs.players.find((p) => p.id === mine!.id) : undefined;
+    if (mine && reset) {
+      Object.assign(mine, { stats: reset.stats, stickers: reset.stickers });
+    }
+    const me = mine;
+    const players = theirs.players.map((p) => (me && p.id === me.id ? me : p));
+    if (me && !players.includes(me)) players.push(me);
+    // A deleted player's scores are all gone; after a reset, the ones from before it.
+    const clearedAt = (s: { playerId: string }) => (gone.players?.[s.playerId] ? Infinity : Math.max(gone.scores ?? 0, gone.progress?.[s.playerId] ?? 0));
     const both = <T extends { playerId: string; date: number; score: number }>(a: T[], b: T[]): T[] => {
       const seen = new Set(a.map((s) => `${s.playerId}|${s.date}|${s.score}`));
-      return [...a, ...b.filter((s) => !seen.has(`${s.playerId}|${s.date}|${s.score}`))];
+      return [...a, ...b.filter((s) => s.date > clearedAt(s) && !seen.has(`${s.playerId}|${s.date}|${s.score}`))];
     };
     const scores = both(theirs.scores, this.data.scores);
     const bibleScores = both(theirs.bibleScores ?? [], this.data.bibleScores ?? []);
-    this.data = { ...theirs, ...this.data, players, scores, ...(bibleScores.length ? { bibleScores } : {}) };
+    const { bibleScores: _mine, ...here } = this.data;
+    this.data = { ...theirs, ...here, players, scores, ...(bibleScores.length ? { bibleScores } : {}), ...(theirs.cleared ? { cleared: theirs.cleared } : {}) };
+    if (!me) this.data.activePlayerId = null;
+  }
+
+  /** Tells the app once the save is written, so the screen that was open can finish what it was doing. */
+  private playerGone(): void {
+    setTimeout(() => this.onPlayerGone?.(), 0);
+  }
+
+  /** Notes a delete, for the other tabs (see `Cleared`). */
+  private note(what: 'all' | 'scores'): void;
+  private note(what: 'players' | 'progress', id: string): void;
+  private note(what: keyof Cleared, id?: string): void {
+    const now = Date.now();
+    const c = (this.data.cleared ??= {});
+    if (what === 'all' || what === 'scores') c[what] = now;
+    else if (id) (c[what] ??= {})[id] = now;
+  }
+
+  /** The copy kept of a save that could not be read may hold names: a delete removes it too. */
+  private dropCopy(): void {
+    try {
+      this.storage.removeItem(`${saveKey()}.broken`);
+    } catch {
+      /* nothing kept, then */
+    }
   }
 
   /** Called once if progress cannot be saved (storage full, or switched off in the browser). */
   onSaveFailed: (() => void) | null = null;
 
   private load(): SaveData {
-    try {
-      const raw = this.storage.getItem(saveKey());
-      if (!raw) return freshSave();
-      const parsed = JSON.parse(raw) as Partial<SaveData>;
-      const base = freshSave();
-      return {
-        version: 1,
-        players: (parsed.players ?? []).map((p) => ({
-          ...p,
-          prefs: { ...defaultPrefs(), ...(p.prefs ?? {}) },
-          stats: withPerfectGames({ ...emptyStats(), ...(p.stats ?? {}) }, p, parsed),
-          stickers: p.stickers ?? {},
-        })),
-        activePlayerId: parsed.activePlayerId ?? null,
-        settings: parsed.settings ? { ...migrateSettings(parsed.settings), ...(bible() && parsed.settings.narrator === 'poppy' ? { narrator: 'off' as const } : {}) } : base.settings,
-        ...(parsed.settingsGrownup ? { settingsGrownup: migrateGrownupSettings(parsed.settingsGrownup) } : {}),
-        scores: parsed.scores ?? [],
-        accountUnlock: parsed.accountUnlock ?? null,
-        ...(parsed.passOwned ? { passOwned: true } : {}),
-        ...(parsed.bibleScores ? { bibleScores: parsed.bibleScores } : {}),
-      };
-    } catch {
-      // Never silently throw away a save we couldn't read: keep a copy for recovery.
+    let raw: string | null = null;
+    // Never silently throw away what could not be read: a copy is kept for recovery.
+    const keepCopy = () => {
       try {
-        const raw = this.storage.getItem(saveKey());
         if (raw) this.storage.setItem(`${saveKey()}.broken`, raw);
       } catch {
         /* nothing more we can do */
       }
+    };
+    try {
+      raw = this.storage.getItem(saveKey());
+      if (!raw) return freshSave();
+      const parsed: unknown = JSON.parse(raw);
+      if (!isRecord(parsed)) throw new Error('not a save');
+      const base = freshSave();
+      let lost = false;
+      // Each list keeps what is sound. (A list that is not a list at all holds nothing to keep.)
+      const sound = <T>(list: unknown, check: (item: unknown) => T | null): T[] => {
+        if (list === undefined) return [];
+        const all = Array.isArray(list) ? list : [null];
+        const kept = all.map(check).filter((x): x is T => x !== null);
+        if (kept.length < all.length) lost = true;
+        return kept;
+      };
+      const score = <T>(s: unknown): T | null => (soundScore(s) ? (s as T) : null);
+      const scores = sound<ScoreEntry>(parsed.scores, score);
+      const bibleScores = sound<BibleScore>(parsed.bibleScores, score);
+      const players = sound<Player>(parsed.players, (p) => soundPlayer(p, { scores, bibleScores }));
+      const settings = isRecord(parsed.settings) ? (parsed.settings as Partial<Settings>) : null;
+      const cleared = soundCleared(parsed.cleared);
+      const data: SaveData = {
+        version: 1,
+        players,
+        activePlayerId: players.some((p) => p.id === parsed.activePlayerId) ? (parsed.activePlayerId as string) : null,
+        settings: settings ? { ...soundSettings(migrateSettings(settings), base.settings), ...(bible() && settings.narrator === 'poppy' ? { narrator: 'off' as const } : {}) } : base.settings,
+        ...(isRecord(parsed.settingsGrownup) ? { settingsGrownup: soundSettings(migrateGrownupSettings(parsed.settingsGrownup as Partial<Settings>), defaultGrownupSettings()) } : {}),
+        scores,
+        accountUnlock: typeof parsed.accountUnlock === 'string' ? parsed.accountUnlock : null,
+        ...(parsed.passOwned === true ? { passOwned: true } : {}),
+        ...(bibleScores.length ? { bibleScores } : {}),
+        ...(cleared ? { cleared } : {}),
+      };
+      if (lost) keepCopy();
+      return data;
+    } catch {
+      keepCopy();
       return freshSave();
     }
   }
@@ -413,6 +616,7 @@ class Store {
       this.onSaveFailed?.();
       this.onSaveFailed = null;
     }
+    this.names();
     this.listeners.forEach((l) => l());
   }
 
@@ -447,7 +651,7 @@ class Store {
     this.refresh();
     const p: Player = {
       id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36),
-      name: name.trim().slice(0, 14) || 'Explorer',
+      name: name.trim().slice(0, 14) || ed('Explorer', 'Player'),
       avatar,
       color,
       created: Date.now(),
@@ -482,6 +686,8 @@ class Store {
     this.data.scores = this.data.scores.filter((s) => s.playerId !== id);
     if (this.data.bibleScores) this.data.bibleScores = this.data.bibleScores.filter((s) => s.playerId !== id);
     if (this.data.activePlayerId === id) this.data.activePlayerId = null;
+    this.note('players', id);
+    this.dropCopy();
     this.save();
   }
 
@@ -493,6 +699,7 @@ class Store {
     p.stickers = {};
     this.data.scores = this.data.scores.filter((s) => s.playerId !== id);
     if (this.data.bibleScores) this.data.bibleScores = this.data.bibleScores.filter((s) => s.playerId !== id);
+    this.note('progress', id);
     this.save();
   }
 
@@ -500,6 +707,7 @@ class Store {
     this.refresh();
     this.data.scores = [];
     delete this.data.bibleScores;
+    this.note('scores');
     this.save();
   }
 
@@ -520,11 +728,8 @@ class Store {
     this.stale = false;
     const { passOwned, accountUnlock } = this.data;
     this.data = { ...freshSave(), ...(passOwned ? { passOwned } : {}), ...(accountUnlock ? { accountUnlock } : {}) };
-    try {
-      this.storage.removeItem(`${saveKey()}.broken`);
-    } catch {
-      /* nothing kept, then */
-    }
+    this.note('all');
+    this.dropCopy();
     this.save();
   }
 

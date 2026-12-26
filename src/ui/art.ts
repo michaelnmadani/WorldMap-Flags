@@ -540,6 +540,12 @@ const ICON_ART: Record<string, string> = {
     `<path d="M24 4l16 6v11c0 11-7 19-16 23C15 40 8 32 8 21V10z" fill="${BLUE_D}" transform="translate(0 1.5)"/><path d="M24 4l16 6v11c0 11-7 19-16 23C15 40 8 32 8 21V10z" fill="${BLUE}"/>` +
       `<path d="M19 22v-3a5 5 0 0110 0v3" fill="none" stroke="#fff" stroke-width="2.8"/><rect x="16" y="21" width="16" height="12" rx="3.4" fill="#fff"/><circle cx="24" cy="27" r="2" fill="${BLUE}"/>`,
   ),
+  // A page with a seal: the licences.
+  '📜': S(
+    `<rect x="10" y="5.5" width="28" height="38" rx="5" fill="${GREY_D}"/><rect x="10" y="4" width="28" height="38" rx="5" fill="#fff"/>` +
+      `<path d="M16 13h16M16 19h16M16 25h9" stroke="${BLUE}" stroke-width="2.8" stroke-linecap="round"/>` +
+      `<path d="M27 33l-2 9 5-3 5 3-2-9z" fill="${PINK_D}"/><circle cx="30" cy="31" r="6" fill="${YEL_D}"/><circle cx="30" cy="30.2" r="6" fill="${YEL}"/>`,
+  ),
   '📱': S(
     `<rect x="12" y="4" width="24" height="41" rx="6" fill="${INK}"/><rect x="15" y="9" width="18" height="29" rx="2" fill="${SKY}"/><circle cx="24" cy="41.5" r="1.6" fill="#fff" opacity=".7"/>` +
       `<circle cx="22" cy="22" r="6" fill="${GREEN}" opacity=".85"/>` + shine(19, 15, 3, 1.4),

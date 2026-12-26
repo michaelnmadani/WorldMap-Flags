@@ -88,7 +88,7 @@ version: it gives one free Beat the Clock round a day; the rest comes with the E
 - Several players on one device, each with an animal buddy and a colour. Progress is kept per player.
 - **High scores** for every game type, level and length.
 - 🛂 **Passport**: you collect a stamp for each country you get right.
-- ⭐ **Sticker book**: 34 achievements, such as Hot Streak, Perfect Trip, Globe Trotter, Time Traveler and Tiny Places.
+- ⭐ **Sticker book**: 34 achievements, such as Hot Streak, Perfect Trip, Globe Trotter, Time Traveller and Tiny Places.
   At the top are your days played, your day streak and your perfect quizzes, and each has awards of its own
   (in all three editions, see `src/core/habits.ts`): 3, 10, 30 and 100 days played; 3, 7, 14 and 30 days in a row;
   1, 5, 10, 25 and 50 perfect quizzes. A day counts once a game is finished, and a streak lasts until a whole day
@@ -97,7 +97,7 @@ version: it gives one free Beat the Clock round a day; the rest comes with the E
 
 **Sound and voice**
 
-- Poppy's female voice was recorded ahead of time (about 5,800 lines), so it sounds the same on every device and works offline.
+- Poppy's female voice was recorded ahead of time (about 6,700 lines), so it sounds the same on every device and works offline.
 - In Settings you can switch to the phone's own voice, or turn the narrator off.
 - Speech bubbles show what Poppy says, so kids can read along.
 - Cartoon sound effects and cheerful background music are generated in code (no audio files), with confetti, fireworks, shakes and a stamp animation.
@@ -113,7 +113,9 @@ version: it gives one free Beat the Clock round a day; the rest comes with the E
 
 **Settings**: sound/music volumes, narrator voice and speed, read facts aloud, captions, voice
 answers, the countdown, calm motion, bigger text, offline voice download, and a **grown-ups area**
-(press and hold) to edit, reset or delete players and clear scores.
+(behind a grown-ups question in the kids' edition) to edit, reset or delete players and clear scores.
+In the kids' edition the same question comes before voice answers are switched on, and before the
+website's link to the grown-up edition, which has no such question of its own.
 
 ## Put it on an iPhone
 
@@ -155,7 +157,8 @@ npm install
 npm run dev        # http://localhost:5173 (also on your Wi-Fi network, for testing on a phone)
 npm test           # quiz-logic and data checks (Vitest)
 npm run build      # production build in dist/ (includes the offline service worker)
-npm run test:e2e   # plays through the game in an emulated iPhone (Playwright); needs `npm run build` first
+npm run build:test # the same build with the tests' switches, in dist-test/ (see below)
+npm run test:e2e   # plays through the game in an emulated iPhone (Playwright); needs both builds first
 ```
 
 ### Project layout
@@ -203,6 +206,20 @@ give it back. When adding to the screens:
 - use `button()`, `sheet()`, `segmented()` and the rest of `src/ui/components.ts`: names, focus, Escape and the
   arrow keys come with them. Never put a button inside another one.
 - anything to tap is at least 44 px each way (40 for the small chips in long lists), and words have a contrast of at least 4.5 to 1.
+  axe cannot judge words that sit on a picture or a gradient (the sky, a coloured tile), so measure those by
+  hand: a faded tile or `opacity` on small words is how they slip under.
+- every `sheet()` has a Close button of its own (top right), as well as Escape and a tap outside it.
+- the phone's own Reduce Motion setting is followed whenever it is on (`followCalm` in `src/main.ts`); the
+  Calm motion switch in Settings is for everyone else.
+- the Explore globe and the Milk and Honey map take the keyboard (`keys: true`): arrows move, + and - zoom,
+  Enter picks what is in the ring in the middle. In a game the keys 1 to 4 answer, alone and pressed once;
+  Settings has a switch for them where there is a keyboard (people who dictate to their computer need it off).
+- Windows High Contrast drops backgrounds and shadows: the `forced-colors` block at the end of
+  `src/styles/main.css` gives buttons an edge and the chosen option the system's highlight. A new control
+  that shows its state by a fill alone needs a line there.
+- a phone held sideways shows a card asking for it to be turned upright, and the game under it is `inert`.
+  The screens are laid out for an upright phone (a sideways phone layout does not exist yet); tablets and
+  computers are not affected.
 
 For security:
 
@@ -288,11 +305,12 @@ or creates an account. The game already keeps sign-in, clubs, account deletion a
 the grown-ups gate (a multiplication question written in words, such as "fourteen times seven"),
 collects nothing by default, and offers in-app account deletion.
 
-**Privacy policy**: `public/privacy.html`, published at
-<https://mike-madani-ai.vercel.app/privacy.html> once the Vercel project below is set up (use this
-link in App Store Connect and Google Play; the GitHub Pages copy at
-<https://michaelnmadani.github.io/WorldMap-Flags/privacy.html> keeps working). The app shows the same page inside *Settings → About*, so nobody is sent out of
-the app. Update it whenever what is stored changes (for example when the paywall is added).
+**Privacy policy**: `public/privacy.html`, one page for all three apps, published at
+<https://michaelnmadani.github.io/WorldMap-Flags/privacy.html>. Use this link in App Store Connect and
+Google Play (`store/APP_STORE.md` does). If the site moves to a domain of its own (see "Website
+hosting"), change the link in both stores at the same time. Each app shows the same page inside
+*Settings → About*, in its own colours, so nobody is sent out of the app. Update it whenever what is
+stored or sent changes (for example if the community is switched on).
 
 ## Android apps
 
@@ -363,9 +381,17 @@ later under the project's *Settings → Domains*. GitHub Pages keeps deploying t
 The browser tests try the app's screens by setting `window.__GH_APP__` (see `asApp` in
 `tests/e2e/game.spec.ts`), and the Explorer Pass with `window.__GH_PASS__` (`withPass`).
 
+**These switches are not in the real thing.** They exist only in a build made for the tests
+(`npm run build:test`, which sets `VITE_TEST_HOOKS=1` and writes to `dist-test/`) and while developing
+(`npm run dev`); see `src/core/hooks.ts`. The website and the apps are built without them, and without the
+community database's address, so nothing typed into a browser's console can open the paid games, stand in
+for a purchase or bring the community back. `tests/e2e/release.spec.ts` runs against the real build in
+`dist/` and checks exactly that.
+
 ## Two editions: kids and grown-up
 
-There are two editions of the game, built from the same code:
+There are two editions of the maps-and-flags game, built from the same code (a third app from the same
+code, Lands of Milk and Honey, has a section of its own below):
 
 | | Kids' edition | Grown-up edition |
 | --- | --- | --- |
@@ -386,7 +412,7 @@ the same save, so a game played in one shows on the high scores in the other. On
 of one site, and Settings → About in each links to the other. Only the settings (sound, narration, display) are
 kept per edition.
 
-How an edition is chosen, in order: a browser test asks (`window.__GH_EDITION__`), the page says so
+How an edition is chosen, in order: a browser test asks (`window.__GH_EDITION__`, test builds only), the page says so
 (`atlas.html` carries `data-edition="grownup"`), or the app was built as one (`VITE_EDITION=grownup`).
 
 Where the grown-up edition lives:
@@ -490,16 +516,33 @@ no payment server and no third-party service, which keeps the app within the Kid
 - To give the pass away, use Apple's promo codes for in-app purchases (App Store Connect → the
   Explorer Pass → Promo Codes). Never sell the pass on the website: Apple does not
   allow unlocking with something bought outside the App Store.
-- To change what the pass opens, edit `eraLocked`, `challengeLocked`, `freeClockLeft` and `PASS_PERKS`.
+- To change what the pass opens, edit `challengeLocked`, `freeClockLeft` and `PASS_PERKS` in `src/core/pass.ts`.
+- On Android a purchase can be reported before it is paid for (cash at a shop, or waiting for a parent's
+  approval). `paidFor()` in `src/core/pass.ts` opens the pass only once Google Play says it is paid.
 
 ## Community (switched off)
 
 **Switched off for version 1**, on the website and in the apps, so the app collects no data and its
-App Store privacy label can say "Data Not Collected". The code is kept: `communityShown()` in
-`src/community/config.ts` switches it back on. Before doing that, add the community back to
+App Store privacy label can say "Data Not Collected". The code is kept: `COMMUNITY_ON` in
+`src/community/config.ts` (and its twin in `vite.config.ts`) switches it back on. Until then the
+database's address and key are left out of everything that is built, and the pages are not allowed
+to reach it. Before switching it on, add the community back to
 `public/privacy.html`, `ios/App/App/PrivacyInfo.xcprivacy` and the App Store privacy answers. While it is
 on, a grown-up's account can also unlock the Explorer Pass for free (`accountUnlocked()`, the
 `gh_unlocks` table).
+
+**To settle before switching it on** (from the December 2026 security review; none of it matters while it is off):
+
+- `gh_join_club` has no limit on wrong club codes: add one, so codes cannot be guessed by trying them all.
+- `gh_leaderboard` gives any club's board to whoever knows the club's id, without checking membership. It is
+  revoked from everyone for now (`20261223000000_tighten.sql`); add the check before granting it again.
+- Scores are whatever the app reports, up to a cap. Fine for a family board; not proof against cheating.
+- The online backup holds the whole player, including the name a child typed. The privacy policy says a
+  child's typed name never leaves the device: either leave the name out of the backup or change the policy,
+  and ask for a parent's consent.
+- The sign-in creates an account for any email address that asks for a code. Check the project's email
+  rate limits (and consider a CAPTCHA) under *Authentication* in Supabase.
+- The Supabase project is shared with other apps, so its sign-in settings affect them too.
 
 A world scoreboard, private clubs (joined with a 6-letter code) and cloud backup, stored in
 [Supabase](https://supabase.com/). The connection is set in `.env.production`; without that file
@@ -566,6 +609,9 @@ The browser tests never call the real database: they answer the community's requ
   Their maps use [Natural Earth](https://www.naturalearthdata.com/) admin-1 provinces (public domain), extracted by
   `scripts/extract-admin1.ts`.
 - Poppy's voice and the grown-up edition's voice: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) text-to-speech (Apache 2.0).
-- Fonts: Fredoka and Nunito (SIL Open Font License), via Fontsource.
+- Fonts (all SIL Open Font License, via Fontsource): Fredoka and Nunito in Globe Hopper; Inter and Source Serif 4
+  in Atlas; Inter, Source Serif 4 and Young Serif in Lands of Milk and Honey.
+- The licence texts that have to travel with the apps are in `public/licences.txt`, linked from
+  *Settings → About* in each app.
 - Lands of Milk and Honey: place positions from the [OpenBible.info Bible Geocoding Data](https://github.com/openbibleinfo/Bible-Geocoding-Data) (CC BY 4.0); scripture from the [Berean Standard Bible](https://berean.bible) (public domain); references checked against the King James Version (public domain); heights from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/): SRTM and GMTED2010 (U.S. Geological Survey), ETOPO1 (NOAA) and EU-DEM (produced using Copernicus data and information funded by the European Union); Source Serif 4 and Inter fonts (SIL Open Font License).
 - Globe rendering: [d3-geo](https://github.com/d3/d3-geo) and [topojson-client](https://github.com/topojson/topojson-client).

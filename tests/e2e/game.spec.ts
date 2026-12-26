@@ -14,6 +14,15 @@ const asApp = (page: Page) => page.addInitScript(() => ((window as unknown as { 
 const withCommunity = (page: Page) => page.addInitScript(() => ((window as unknown as { __GH_COMMUNITY__: boolean }).__GH_COMMUNITY__ = true));
 const withPass = (page: Page) => page.addInitScript(() => ((window as unknown as { __GH_PASS__: boolean }).__GH_PASS__ = true));
 
+/** Answers the grown-ups question: a multiplication written in words. */
+async function passGate(page: Page) {
+  const words: Record<string, number> = { three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+  const q = (await page.locator('.gate-q b').textContent())!;
+  const [a, , b] = q.split(' ');
+  await page.locator('.gate-input').fill(String(words[a] * words[b]));
+  await tap(page, '.gate .btn:has-text("OK")');
+}
+
 async function newPlayer(page: Page, name: string) {
   await page.goto('/');
   await page.waitForTimeout(300);
@@ -47,7 +56,7 @@ test('create a player and finish a 10-question map quiz', async ({ page }) => {
   await newPlayer(page, 'Emma');
   await tap(page, 'text=Map Quiz');
   await tap(page, "text=Let's fly!");
-  await expect(page.locator('.globe-slot canvas')).toBeVisible();
+  await expect(page.locator('.globe-slot > .globe canvas')).toBeVisible();
   await playQuestions(page, 10);
   await expect(page.locator('.screen-results')).toBeVisible();
   await expect(page.locator('.result-chips')).toContainText('of 10 right');
@@ -172,7 +181,13 @@ test('answers by voice: say a colour, then "next"', async ({ page }) => {
   await newPlayer(page, 'Noa');
   await tap(page, '[aria-label="Settings"]');
   await tap(page, '.seg-btn:has-text("Tap Next")');
-  await page.locator('.toggle:has-text("Answer with your voice") .toggle-track').click();
+  // The microphone is a grown-up's to switch on: the switch stays off until the question is answered.
+  const voice = page.locator('.toggle:has-text("Answer with your voice")');
+  await voice.locator('.toggle-track').click();
+  await expect(page.locator('.gate')).toBeVisible();
+  await expect(voice.locator('input')).not.toBeChecked();
+  await passGate(page);
+  await expect(voice.locator('input')).toBeChecked();
   await tap(page, '.topbar [aria-label="Back"]');
   await tap(page, 'text=Map Quiz');
   await tap(page, "text=Let's fly!");
@@ -237,7 +252,7 @@ test('the website: one free Beat the Clock round a day; the Explorer Pass is des
   // Pin Drop is in the pass; on the website the pass screen only describes it.
   await tap(page, '.pin-tile');
   await expect(page.locator('.screen-pass')).toBeVisible();
-  await expect(page.locator('.pass-web')).toContainText('Globe Hopper app for iPhone');
+  await expect(page.locator('.pass-web')).toContainText('part of the Globe Hopper app');
   await expect(page.locator('.pass-actions .btn-primary')).toHaveCount(0);
 });
 
@@ -484,7 +499,7 @@ test('advanced modes: Pin Drop says how far the mystery country is from a pin', 
   await tap(page, '.seg-btn:has-text("Easy")');
   await tap(page, "text=Let's fly!");
   await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
-  await expect(page.locator('.globe-slot canvas')).toBeVisible();
+  await expect(page.locator('.globe-slot > .globe canvas')).toBeVisible();
   await expect(page.locator('.choice')).toHaveCount(3);
   const shown = (await page.locator('.pin-km').textContent()) ?? '';
   expect(shown).toMatch(/^[\d,]+ km$/);
@@ -596,7 +611,7 @@ test('Neighbours: a country lights up, and one answer shares a border with it', 
   await tap(page, "text=Let's fly!");
   await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
 
-  await expect(page.locator('.globe-slot canvas')).toBeVisible();
+  await expect(page.locator('.globe-slot > .globe canvas')).toBeVisible();
   await expect(page.locator('.choice')).toHaveCount(4);
   const prompt = (await page.locator('.prompt-text').textContent()) ?? '';
   expect(prompt).toMatch(/^Which country is a neighbour of .+\?$/);
@@ -628,7 +643,7 @@ test('the website describes the new challenges but does not open them', async ({
   for (const c of ['colours', 'neighbours']) {
     await expect(page.locator(`.${c}-tile.locked`)).toHaveCount(1);
     await tap(page, `.${c}-tile`);
-    await expect(page.locator('.pass-web')).toContainText('Globe Hopper app for iPhone');
+    await expect(page.locator('.pass-web')).toContainText('part of the Globe Hopper app');
     await tap(page, '[aria-label=Back]');
   }
   // On the website too, the Hard level is free.
@@ -965,7 +980,11 @@ test('each edition links to the other from Settings on the website', async ({ pa
   await newPlayer(page, 'Noor');
   await tap(page, '[aria-label="Settings"]');
   await expect(page.locator('.edition-link')).toHaveAttribute('href', './atlas.html');
-  await page.goto('/atlas.html');
+  // The grown-up edition has no grown-ups question of its own, so the way there asks it.
+  await tap(page, '.edition-link');
+  await expect(page).toHaveURL(/\/$/);
+  await passGate(page);
+  await expect(page).toHaveURL(/atlas\.html$/);
   await page.waitForTimeout(300);
   await tap(page, '.btn-play');
   await tap(page, '.player-card:not(.add)');
@@ -1104,4 +1123,81 @@ test('Atlas: mountains and valleys on the globe, unless they are switched off; n
   await explore();
   await page.waitForTimeout(1500);
   await expect(page.locator('.explore-globe .globe')).not.toHaveAttribute('data-relief');
+});
+
+test('every window has a Close button, and three wrong answers shut the grown-ups gate', async ({ page }) => {
+  await newPlayer(page, 'Ivy');
+  await tap(page, '[aria-label="Settings"]');
+  const open = page.locator('text=Open grown-up settings');
+  await open.scrollIntoViewIfNeeded();
+  await open.click();
+  await expect(page.locator('.gate')).toBeVisible();
+  // A way out that can be seen, not only a tap on the dimmed part of the screen.
+  await tap(page, '.sheet .sheet-close');
+  await expect(page.locator('.gate')).toHaveCount(0);
+
+  await open.click();
+  await expect(page.locator('.gate')).toBeVisible();
+  for (let i = 0; i < 3; i++) {
+    await page.locator('.gate-input').fill('1');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(300);
+  }
+  // The third Enter used to go on to press the button underneath, which opened a fresh gate.
+  await page.waitForTimeout(500);
+  await expect(page.locator('.gate')).toHaveCount(0);
+  await expect(page.locator('.toast')).toContainText('Ask a grown-up');
+});
+
+test('a star that was not won is not gold, and Ctrl+1 is not an answer', async ({ page }) => {
+  await newPlayer(page, 'Noor');
+  await tap(page, 'text=Map Quiz');
+  await tap(page, "text=Let's fly!");
+  await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
+  // Ctrl+1 is the browser's (its first tab). Only a number pressed on its own answers.
+  await page.keyboard.press('Control+1');
+  await page.waitForTimeout(300);
+  await expect(page.locator('.feedback.show')).toHaveCount(0);
+
+  for (let i = 0; i < 10; i++) {
+    await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
+    await page.locator('.choice:not([data-right]):not([disabled])').first().click({ force: true });
+    await expect(page.locator('.feedback.show')).toBeVisible();
+    await page.locator('.feedback.show .btn-next').click({ force: true });
+  }
+  await expect(page.locator('.screen-results')).toBeVisible();
+  await expect(page.locator('.big-stars')).toHaveAttribute('aria-label', '0 of 3 stars');
+  // The kids' star is a drawn gold one: one that was not won has to be greyed.
+  const filters = await page.locator('.big-star svg').evaluateAll((els) => els.map((e) => getComputedStyle(e).filter));
+  expect(filters).toHaveLength(3);
+  for (const f of filters) expect(f).toContain('grayscale');
+});
+
+test.describe('on a short phone', () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+
+  test('the little locator globe stays in a corner of the globe it helps with', async ({ page }) => {
+    await newPlayer(page, 'Kit');
+    await tap(page, 'text=Map Quiz');
+    await tap(page, "text=Let's fly!");
+    let seen = false;
+    for (let i = 0; i < 10 && !seen; i++) {
+      await page.waitForSelector('.choice:not([disabled])', { timeout: 20_000 });
+      await page.waitForTimeout(1200);
+      if (await page.locator('.mini-globe:not(.hidden)').count()) {
+        const size = await page.evaluate(() => {
+          const width = (s: string) => document.querySelector(s)!.getBoundingClientRect().width;
+          return { mini: width('.mini-globe'), inner: width('.mini-globe canvas'), globe: width('.globe-slot > .globe') };
+        });
+        // It used to be at least 124 px across, on a globe of 190 or less.
+        expect(size.mini / size.globe).toBeLessThan(0.45);
+        expect(Math.abs(size.inner - size.mini)).toBeLessThan(2);
+        seen = true;
+      }
+      await page.locator('.choice[data-right]:not([disabled])').click({ force: true });
+      await expect(page.locator('.feedback.show')).toBeVisible();
+      await page.locator('.feedback.show .btn-next').click({ force: true });
+    }
+    expect(seen).toBe(true);
+  });
 });

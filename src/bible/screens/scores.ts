@@ -33,7 +33,7 @@ export function scoresScreen(params: { prefs?: BiblePrefs }): Screen {
           { class: `score-row ${p && s.playerId === p.id ? 'mine' : ''}`, style: { '--i': String(i) } as Partial<CSSStyleDeclaration> },
           h('span', { class: 'score-rank' }, ['🥇', '🥈', '🥉'][i] ?? `${i + 1}`),
           avatarBadge(s.avatar, s.color, 'sm', s.name),
-          h('div', { class: 'score-who' }, h('div', { class: 'score-name' }, s.name), h('div', { class: 'score-extra' }, `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}${extra ? ` · ${extra}` : ''}`)),
+          h('div', { class: 'score-who' }, h('div', { class: 'score-name' }, s.name), h('div', { class: 'score-extra' }, `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}${extra ? ` · ${extra}` : ''}`)),
           h('div', { class: 'score-right' }, h('div', { class: 'score-points' }, formatNumber(s.score)), stars(s.stars)),
         ),
       );

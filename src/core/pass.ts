@@ -9,6 +9,8 @@
 // ones from long ago, every region, Explore, Passport and Stickers, plus one Beat the Clock
 // round a day.
 import { Capacitor } from '@capacitor/core';
+import type { Transaction } from '@capgo/native-purchases';
+import { testSwitch } from './hooks';
 import { isApp, isAndroidApp, accountUnlocked } from './platform';
 import { today } from './progress';
 import { store, type Advanced, type Player } from './store';
@@ -17,7 +19,7 @@ import { ed } from './edition';
 /** The product ID set up in App Store Connect (a non-consumable, Family Sharing on). */
 /** Each app sells its own Explorer Pass: App Store product IDs cannot be shared between two apps. */
 export const PASS_PRODUCT = ed('explorer_pass', 'atlas_explorer_pass');
-/** Shown until the App Store gives the local price. */
+/** The price in the test apps, which have no shop to ask. A real app shows only what its shop says. */
 export const PASS_PRICE_FALLBACK = '$2.99';
 
 /** What the pass opens, for the paywall and the store listing. */
@@ -29,7 +31,7 @@ export const PASS_PERKS: { icon: string; title: string; sub: string }[] = [
 ];
 
 /** An app handed out for testing: the pass opens without a payment. (Browser tests set `__GH_TEST_BUILD__`.) */
-export const testBuild = (): boolean => import.meta.env.VITE_TEST_BUILD === '1' || (globalThis as { __GH_TEST_BUILD__?: boolean }).__GH_TEST_BUILD__ === true;
+export const testBuild = (): boolean => import.meta.env.VITE_TEST_BUILD === '1' || testSwitch('__GH_TEST_BUILD__') === true;
 
 /** The store the pass is bought from on this phone, and what a purchase there belongs to. */
 export const passStore = (): { name: string; account: string } =>
@@ -51,7 +53,7 @@ function setOwned(owned: boolean): void {
 
 /** Whether this player has everything open. (Browser tests set `__GH_PASS__`.) */
 export function hasPass(): boolean {
-  if ((globalThis as { __GH_PASS__?: boolean }).__GH_PASS__ === true) return true;
+  if (testSwitch('__GH_PASS__') === true) return true;
   return isApp() && (!!store.data.passOwned || accountUnlocked());
 }
 
@@ -86,18 +88,31 @@ const native = (): Promise<Purchases> | null => {
   return plugin;
 };
 
+/**
+ * True for a purchase of the pass that is paid for and has not been taken back. Google Play also
+ * reports purchases that are not paid yet (cash at a shop, or waiting for a parent to approve):
+ * those must not open anything. Its state is "1" once paid. Apple reports finished purchases only,
+ * and gives no state.
+ */
+export const paidFor = (t: Pick<Transaction, 'productIdentifier' | 'revocationDate' | 'purchaseState'>): boolean =>
+  t.productIdentifier === PASS_PRODUCT && !t.revocationDate && (t.purchaseState === undefined || t.purchaseState === '1');
+
 let price: string | null = null;
-/** The pass's price in the player's own currency, from the App Store. */
-export async function passPrice(): Promise<string> {
+/**
+ * The pass's price in the player's own currency, from the shop. Nothing when the shop does not
+ * answer: a guessed "$2.99" would be the wrong money in most countries. (The shop's own payment
+ * sheet always shows the real price before anything is paid.)
+ */
+export async function passPrice(): Promise<string | null> {
   if (price) return price;
   const mod = native();
   if (!mod) return PASS_PRICE_FALLBACK;
   try {
     const { NativePurchases, PURCHASE_TYPE } = await mod;
     const { product } = await NativePurchases.getProduct({ productIdentifier: PASS_PRODUCT, productType: PURCHASE_TYPE.INAPP });
-    price = product.priceString || PASS_PRICE_FALLBACK;
+    price = product.priceString || null;
   } catch {
-    return PASS_PRICE_FALLBACK;
+    return null;
   }
   return price;
 }
@@ -109,7 +124,7 @@ export async function checkPass(): Promise<boolean> {
   try {
     const { NativePurchases, PURCHASE_TYPE } = await mod;
     const { purchases } = await NativePurchases.getPurchases({ productType: PURCHASE_TYPE.INAPP, onlyCurrentEntitlements: true });
-    setOwned(purchases.some((t) => t.productIdentifier === PASS_PRODUCT && !t.revocationDate));
+    setOwned(purchases.some(paidFor));
   } catch {
     // No answer (for example no network on first launch): keep what we knew.
   }
@@ -123,7 +138,7 @@ export async function startPass(): Promise<void> {
   try {
     const { NativePurchases } = await mod;
     await NativePurchases.addListener('transactionUpdated', (t) => {
-      if (t.productIdentifier === PASS_PRODUCT) setOwned(!t.revocationDate);
+      if (t.productIdentifier === PASS_PRODUCT) setOwned(paidFor(t));
     });
   } catch {
     // The listener is a nicety; checkPass() at launch covers the rest.
@@ -144,10 +159,12 @@ export async function buyPass(): Promise<BuyResult> {
   try {
     const { NativePurchases, PURCHASE_TYPE } = await mod;
     const t = await NativePurchases.purchaseProduct({ productIdentifier: PASS_PRODUCT, productType: PURCHASE_TYPE.INAPP, quantity: 1 });
-    if (t && t.productIdentifier === PASS_PRODUCT) {
+    if (t && paidFor(t)) {
       setOwned(true);
       return 'bought';
     }
+    // Not paid yet: the listener opens the pass once it is.
+    if (t && t.productIdentifier === PASS_PRODUCT && t.purchaseState !== undefined) return 'pending';
     return 'failed';
   } catch (e) {
     const msg = String((e as Error)?.message ?? e).toLowerCase();

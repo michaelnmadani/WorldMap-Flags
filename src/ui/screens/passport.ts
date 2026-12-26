@@ -26,7 +26,7 @@ export function passportScreen(): Screen {
   const open = (e: Entity) => {
     sfx.tap();
     const info = entityInfo(e, { stamped: !!player.stats.stamps[e.code], globe: true });
-    sheet(info.el, { onClose: () => info.destroy() });
+    sheet(info.el, { label: e.name, onClose: () => info.destroy() });
     void narrator.say([entityLines(e).intro]);
   };
 
@@ -48,7 +48,7 @@ export function passportScreen(): Screen {
         const stamped = !!player.stats.stamps[e.code];
         const tile = h(
           'button',
-          { class: `stamp-tile ${stamped ? 'stamped' : ''}`, type: 'button', 'aria-label': `${e.name}${stamped ? ', stamped' : ''}` },
+          { class: `stamp-tile ${stamped ? 'stamped' : ''}`, type: 'button', 'aria-label': `${e.name}${stamped ? ed(', stamped', ', answered correctly') : ''}` },
           e.flag ? flagImg(e.flag, '', 'stamp-flag') : h('span', { class: 'stamp-flag fb-noflag' }, '🏰'),
           h('span', { class: 'stamp-name' }, e.name),
           stamped ? h('span', { class: 'stamp-mark', 'aria-hidden': 'true' }, '✓') : null,

@@ -249,7 +249,6 @@ img {
   margin: 4px 0 0;
   font-weight: 800;
   color: var(--ink);
-  opacity: 0.8;
 }
 
 /* ---------------------------------------------------------------- buttons */
@@ -1072,7 +1071,7 @@ img {
   font-family: var(--font-body);
   font-weight: 800;
   font-size: var(--fs-xs);
-  opacity: 0.75;
+  /* Small words at full strength: faded, they fell under what can be read comfortably. */
 }
 .seg-cards .seg-btn {
   min-height: 88px;
@@ -2019,6 +2018,11 @@ img {
 .stars .star.on {
   color: #ffb703;
 }
+/* The kids' star is a drawn gold one, so a star not won has to be greyed: the colour above cannot reach it. */
+html:not(.edition-grownup) :is(.big-star, .stars .star):not(.on) svg {
+  filter: grayscale(1) brightness(1.25);
+  opacity: 0.5;
+}
 .empty {
   text-align: center;
   font-weight: 800;
@@ -2028,6 +2032,20 @@ img {
 }
 .empty-icon {
   font-size: 3rem;
+}
+/* In place of a screen that failed to open (see app.ts). */
+.stuck {
+  display: grid;
+  place-content: center;
+  padding: 24px;
+}
+.stuck h1 {
+  font-size: var(--fs-lg);
+  margin: 0 0 6px;
+}
+.stuck p {
+  margin: 0 0 16px;
+  font-weight: 600;
 }
 
 /* ---------------------------------------------------------------- passport */
@@ -2549,11 +2567,45 @@ img {
 .sheet-backdrop.open .sheet {
   transform: none;
 }
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+/* No heading of its own (a country's card has its name inside): only the way out, to the right. */
+.sheet-head.bare {
+  justify-content: flex-end;
+  margin-bottom: 4px;
+}
 .sheet-title {
   font-family: var(--font-fun);
   font-weight: 700;
   font-size: var(--fs-xl);
-  margin: 0 0 12px;
+  margin: 0;
+  min-width: 0;
+}
+.sheet-close {
+  width: 44px;
+  min-height: 44px;
+  height: 44px;
+  margin: -4px -4px -4px 0;
+  box-shadow: none !important;
+  background: rgba(27, 42, 107, 0.08);
+  color: var(--ink);
+}
+.sheet-close svg {
+  width: 20px;
+  height: 20px;
+}
+/* A flag that has not arrived yet: its name in a plain box, not a broken-picture mark. */
+img.flag-missing {
+  background: #eef2fb;
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  text-align: center;
 }
 @media (min-width: 700px) {
   .sheet-backdrop {
@@ -2870,7 +2922,7 @@ html.reduce-motion *::after {
   place-items: center;
   container-type: size;
 }
-.game-stage .globe-slot .globe {
+.game-stage .globe-slot > .globe {
   width: min(100cqw, 100cqh);
   height: min(100cqw, 100cqh);
   border-radius: 50%;
@@ -3111,10 +3163,11 @@ html.reduce-motion *::after {
 .feedback:not(.show) {
   transform: translateY(calc(100% + 80px));
 }
-/* Bigger "whole Earth" locator globe. */
+/* Bigger "whole Earth" locator globe: but never more than two fifths of the globe it helps with
+   (on a short phone it used to cover most of it). */
 .mini-globe {
-  width: clamp(124px, 26vmin, 240px);
-  height: clamp(124px, 26vmin, 240px);
+  width: min(clamp(124px, 26vmin, 240px), 42cqmin);
+  height: min(clamp(124px, 26vmin, 240px), 42cqmin);
   box-shadow: 0 0 0 4px #fff, 0 6px 18px rgba(27, 42, 107, 0.4);
 }
 /* Much bigger pictures on the four game tiles. */
@@ -3349,6 +3402,14 @@ html.reduce-motion *::after {
   display: block;
   font-size: var(--fs-xs);
 }
+/* Small white words on a bright tile: a darker patch behind them keeps them readable. */
+html:not(.edition-grownup) .clock-tile .mode-sub {
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.3);
+  opacity: 1;
+}
 .clock-card .seg {
   margin-top: 10px;
 }
@@ -3540,8 +3601,13 @@ html.reduce-motion *::after {
 }
 
 /* ---------------------------------------------------------------- free website: app-only parts */
-.mode-tile.locked {
-  filter: saturate(0.35);
+/* Locked, but still a button with words to read: the colour goes, the words stay at full strength
+   (fading the whole tile left its white words too pale to read). */
+html:not(.edition-grownup) .mode-tile.locked {
+  --tile: #4d5985 !important;
+}
+html:not(.edition-grownup) .mode-tile.locked .mode-icon {
+  filter: grayscale(0.8);
   opacity: 0.75;
 }
 .app-only {
@@ -3591,6 +3657,20 @@ html.reduce-motion *::after {
   gap: 6px;
 }
 
+.about-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.licences {
+  margin: 0;
+  max-height: min(70vh, 640px);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 0.72rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  text-align: left;
+}
 .privacy-frame {
   display: block;
   width: 100%;
@@ -4343,6 +4423,19 @@ html:not(.edition-grownup) #app[data-screen='home']:has(.caption.show) .home-hel
 .mode-grid {
   max-height: 560px;
 }
+/* On a small phone with the browser's text made bigger there is not room for everything: the game
+   tiles keep enough height for their names, and the screen scrolls (they used to slide under the
+   row below). */
+.screen-home {
+  overflow-y: auto;
+}
+.screen-home .mode-grid {
+  flex-shrink: 0;
+  min-height: 11.5rem;
+}
+.screen-home :is(.mini-grid, .home-link, .home-row) {
+  flex: none;
+}
 /* The Next button hides what scrolls under it, without fading the last line of a fact above it. */
 .feedback .btn-next {
   box-shadow: 0 5px 0 #c2245a, 0 14px 0 8px #fff;
@@ -4420,8 +4513,12 @@ html.edition-grownup {
   height: 44px;
 }
 .edition-link {
-  display: inline-block;
-  padding: 11px 0;
+  display: block;
+  width: fit-content;
+  padding: 11px 0 2px;
+}
+.edition-line {
+  margin: 0 0 10px;
 }
 .row-sub,
 .fact-count,
@@ -4452,5 +4549,73 @@ html.edition-grownup {
   .mini-label {
     font-size: 13px;
     letter-spacing: -0.01em;
+  }
+}
+
+/* ================================================================ maps from the keyboard */
+/* While the globe or the map has the keyboard, a ring marks the middle: that is what Enter picks. */
+:is(.globe, .bmap):has(canvas:focus-visible)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  translate: -50% -50%;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #1b2a6b, inset 0 0 0 2px #1b2a6b;
+  pointer-events: none;
+}
+:is(.globe, .bmap) canvas:focus-visible {
+  outline-offset: -4px;
+}
+
+/* ================================================================ Windows High Contrast */
+/* There the system paints with its own few colours and drops backgrounds and shadows, so whatever was
+   told apart by a fill alone (a switch, the chosen option, the edge of a button) gets a line instead. */
+@media (forced-colors: active) {
+  :is(.btn, .icon-btn, .seg-btn, .mode-tile, .mini-tile, .home-link, .choice, .card, .player-card, .player-chip, .lifeline, .stamp-tile, .sticker, .sheet, .toast, .score-row, .chip, .select, .name-input) {
+    border: 1px solid ButtonText;
+  }
+  :is(.seg-btn.on, .avatar-pick.on, .color-pick.on) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  .seg-btn.on :is(.seg-label, .seg-sub) {
+    color: HighlightText;
+  }
+  .toggle-track {
+    forced-color-adjust: none;
+    background: Canvas;
+    border: 2px solid ButtonText;
+  }
+  .toggle-thumb {
+    background: ButtonText;
+  }
+  .toggle-input:checked + .toggle-track {
+    background: Highlight;
+    border-color: Highlight;
+  }
+  .toggle-input:checked + .toggle-track .toggle-thumb {
+    background: HighlightText;
+  }
+  .slider {
+    border: 1px solid ButtonText;
+  }
+  .choice.correct {
+    outline: 4px solid Highlight;
+  }
+  .choice.wrong {
+    outline: 4px dashed ButtonText;
+  }
+  .progress-track {
+    border: 1px solid ButtonText;
+  }
+  .progress-fill {
+    forced-color-adjust: none;
+    background: Highlight;
   }
 }

@@ -128,7 +128,7 @@ export function communityScreen(): Screen {
           { class: `score-row ${r.explorer_id === player.cloud?.explorerId ? 'mine' : ''}`, style: { '--i': String(Math.min(i, 12)) } as Partial<CSSStyleDeclaration> },
           h('span', { class: 'score-rank' }, ['🥇', '🥈', '🥉'][r.place - 1] ?? String(r.place)),
           avatarBadge(r.avatar, r.color, 'sm', r.nickname),
-          h('div', { class: 'score-who' }, h('div', { class: 'score-name' }, r.nickname), h('div', { class: 'score-extra' }, new Date(r.played_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))),
+          h('div', { class: 'score-who' }, h('div', { class: 'score-name' }, r.nickname), h('div', { class: 'score-extra' }, new Date(r.played_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))),
           h('div', { class: 'score-right' }, h('div', { class: 'score-points' }, formatNumber(r.score)), stars(r.stars)),
         ),
       ),

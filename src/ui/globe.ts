@@ -72,6 +72,8 @@ export interface GlobeOptions {
   mini?: boolean;
   /** Called when the player taps the globe (not after a drag). */
   onTap?: (lonLat: [number, number] | null, screen: [number, number]) => void;
+  /** The globe can be turned, zoomed and tapped from the keyboard (Explore). */
+  keys?: boolean;
 }
 
 interface Highlight {
@@ -129,7 +131,7 @@ export class Globe {
   private ctx: CanvasRenderingContext2D;
   private world: WorldData;
   private projection: GeoProjection;
-  private opts: Required<Omit<GlobeOptions, 'onTap'>> & Pick<GlobeOptions, 'onTap'>;
+  private opts: Required<Omit<GlobeOptions, 'onTap' | 'keys'>> & Pick<GlobeOptions, 'onTap'>;
   private w = 300;
   private h = 300;
   private dpr = 1;
@@ -179,6 +181,7 @@ export class Globe {
       void loadRelief();
     }
     if (this.opts.interactive) this.bindPointers();
+    if (opts.keys) this.bindKeys();
     this.start();
   }
 
@@ -379,6 +382,33 @@ export class Globe {
       }
     }
     return found;
+  }
+
+  /** For people without a mouse or a finger on the screen: arrows turn, + and - zoom, Enter taps the middle. */
+  private bindKeys(): void {
+    const c = this.canvas;
+    c.tabIndex = 0;
+    c.setAttribute('role', 'application');
+    c.setAttribute('aria-label', 'Globe. Arrow keys turn it, plus and minus zoom, and Enter picks the country in the middle.');
+    c.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const step = 14 / this.zoom;
+      const turn: Record<string, [number, number]> = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      if (turn[e.key]) {
+        this.opts.autoRotate = false;
+        this.flight?.resolve();
+        this.velocity = [0, 0];
+        this.rotation[0] += turn[e.key][0];
+        this.rotation[1] = Math.max(-85, Math.min(85, this.rotation[1] + turn[e.key][1]));
+        this.dirty = true;
+      } else if (e.key === '+' || e.key === '=') this.zoomBy(1.5);
+      else if (e.key === '-' || e.key === '_') this.zoomBy(1 / 1.5);
+      else if (e.key === 'Enter' || e.key === ' ') {
+        const r = c.getBoundingClientRect();
+        this.opts.onTap?.(this.invert(r.width / 2, r.height / 2), [r.width / 2, r.height / 2]);
+      } else return;
+      e.preventDefault();
+    });
   }
 
   private bindPointers(): void {

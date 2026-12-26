@@ -5,6 +5,7 @@ import { boardFor, boardScores, clockLength, isChallenge, isClockLength, store, 
 import { app, type Screen } from '../app';
 import { avatarBadge, iconButton, segmented, stars } from '../components';
 import { formatNumber, h } from '../dom';
+import { ed } from '../../core/edition';
 
 const ERA_ICON = { today: '🌍', history: '🏰', both: '✨' } as const;
 
@@ -29,7 +30,7 @@ export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
     }
     const rows = boardScores(store.data.scores, boardFor(mode, level, length)).slice(0, 10);
     if (!rows.length) {
-      list.appendChild(h('div', { class: 'empty' }, h('div', { class: 'empty-icon' }, '🎈'), 'No scores here yet. Be the first!'));
+      list.appendChild(h('div', { class: 'empty' }, h('div', { class: 'empty-icon' }, ed('🎈', '🏆')), 'No scores here yet. Be the first!'));
       return;
     }
     rows.forEach((s, i) => {
@@ -49,7 +50,7 @@ export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
             'div',
             { class: 'score-who' },
             h('div', { class: 'score-name' }, s.name),
-            h('div', { class: 'score-extra' }, `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${extra}`),
+            h('div', { class: 'score-extra' }, `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${extra}`),
           ),
           h('div', { class: 'score-right' }, h('div', { class: 'score-points' }, formatNumber(s.score)), stars(s.stars)),
         ),
@@ -62,7 +63,7 @@ export function scoresScreen(params: { prefs?: GamePrefs }): Screen {
       { value: 'map', label: 'Maps', icon: '🌍' },
       { value: 'flag', label: 'Flags', icon: '🚩' },
       { value: 'finder', label: 'Finder', icon: '🔍' },
-      { value: 'mix', label: 'Mix', icon: '🎲' },
+      { value: 'mix', label: ed('Mix', 'Mixed'), icon: '🎲' },
       { value: 'pin', label: 'Pin', icon: '📍' },
       { value: 'colours', label: 'Colours', icon: '🎨' },
       { value: 'neighbours', label: 'Neighbours', icon: '🏘️' },

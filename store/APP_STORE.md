@@ -74,7 +74,8 @@ page, under "In-App Purchases and Subscriptions", select Explorer Pass before yo
 - Subtitle (≤30): `Maps & flags quiz for kids`
 - Category: **Education**, secondary **Games → Educational** (optional)
 - Kids category: **Yes, ages 6–8** (the questions suit 6–11; 6–8 is where the parents look)
-- Content rights: no third-party content needing rights (the flags and map data are public domain)
+- Content rights: no third-party content needing rights (the map data is public domain; the flag pictures are
+  flag-icons, MIT licence, and public-domain artwork from Wikimedia Commons; the credits are in Settings → About)
 - Age rating questionnaire: answer "None" to everything; unrestricted web access **No**; the result is **4+**
 - Support URL: https://michaelnmadani.github.io/WorldMap-Flags/privacy.html
 - Marketing URL: https://michaelnmadani.github.io/WorldMap-Flags/
@@ -90,7 +91,7 @@ page, under "In-App Purchases and Subscriptions", select Explorer Pass before yo
 
 > Globe Hopper is a friendly maps-and-flags game for curious kids.
 >
-> Poppy the explorer takes your child around a real 3D globe. Spot the glowing country, name the
+> Poppy the hot-air balloon takes your child around a real 3D globe. Spot the glowing country, name the
 > flag, find the right flag and mix it all up. Every answer comes with a short fun fact, read
 > aloud, so kids learn something new each round.
 >
@@ -143,7 +144,9 @@ because version 1 is iPhone-only.
 >
 > One Beat the Clock round is free each day; after that it shows "Free again tomorrow".
 >
-> Voice answers are optional and use Apple's on-device speech recognition; nothing is recorded or kept.
+> Voice answers are optional and off until a grown-up switches them on (behind the same grown-ups
+> question). They use Apple's speech recognition, which may send the audio to Apple to be recognised, as
+> the permission texts and the privacy policy say. The app itself records and keeps nothing.
 
 ## 7. App Privacy (the "nutrition label")
 
@@ -170,7 +173,7 @@ Connect.
 
 ## The grown-up edition ("Atlas") as a second app
 
-The grown-up edition (README, "Two editions") can be shipped as its own app from the same code. It needs its own
+The grown-up edition (README, "Two editions: kids and grown-up") can be shipped as its own app from the same code. It needs its own
 copy of steps 2 to 8:
 
 - **App**: a new app record with bundle ID `com.mikemadaniai.globehopper.atlas`, named for example
@@ -187,3 +190,21 @@ copy of steps 2 to 8:
 - **Scoreboards**: the two apps keep separate saves on a phone until the save is moved to an App Group
   (see the README). On the website the two editions already share everything.
 
+## Lands of Milk and Honey as a third app
+
+The Bible edition (README, "Third edition: Lands of Milk and Honey") is on the website (`bible.html`) and is an
+Android test app. It is **not an iPhone app yet**. To make it one:
+
+- **Project**: `scripts/ios-edition.mjs` only knows Atlas. Teach it a third edition (name "Milk & Honey", a
+  bundle ID such as `com.mikemadaniai.milkandhoney`, its icon and launch picture), add
+  `ios:sync:milkhoney` to `package.json` and a third entry to the matrix in `.github/workflows/ios.yml`
+  and the choice in `testflight.yml`.
+- **App record**: a new app in App Store Connect with that bundle ID. Category: Education or Reference.
+  Not "Made for Kids" (it is for all ages, and has no grown-ups gate).
+- **Nothing to sell**: it has no Explorer Pass, so skip steps 3 and 4 (no in-app purchase, no paid-apps agreement
+  needed for it).
+- **Privacy**: the same policy page and the same answer, "Data Not Collected".
+- **Listing text, screenshots and the 1024 px icon**: not made yet. Credit the Berean Standard Bible and
+  OpenBible.info in the description, as Settings → About does.
+- **On Android** its application ID ends in `.footprints` (the app's first working title). An ID cannot be
+  changed once an app is on Google Play, so decide before the first upload whether to keep it.

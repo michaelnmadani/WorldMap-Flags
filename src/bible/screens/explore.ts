@@ -27,7 +27,9 @@ export function exploreScreen(): Screen {
   let map: BibleMap | null = null;
   let gone = false;
   const slot = h('div', { class: 'explore-map' });
-  const hint = h('p', { class: 'explore-hint' }, 'Tap a place to read what happened there. Pinch to zoom in for more places.');
+  // In the words of what is in the hand: a mouse clicks and has no fingers to pinch with.
+  const mouse = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const hint = h('p', { class: 'explore-hint' }, mouse ? 'Click a place to read what happened there. Zoom in for more places.' : 'Tap a place to read what happened there. Pinch to zoom in for more places.');
 
   let journey: Journey | undefined = JOURNEY_BY_ID.get(shownId);
   if (journey && testament !== 'both' && journey.t !== testament) journey = undefined;
@@ -159,6 +161,7 @@ export function exploreScreen(): Screen {
         slot.replaceChildren();
         map = new BibleMap(data, {
           interactive: true,
+          keys: true,
           onTap: (_ll, screen) => {
             const id = map?.hit(screen, 30);
             if (id) open(id);

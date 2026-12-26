@@ -12,6 +12,7 @@ import { formatNumber, h, wait } from '../dom';
 import { confetti } from '../effects';
 import { Mascot } from '../mascot';
 import { awardIcon } from '../art';
+import { ed } from '../../core/edition';
 
 export function resultsScreen(params: {
   summary: GameSummary & { newStamps: number };
@@ -82,7 +83,7 @@ export function resultsScreen(params: {
       { class: 'scroll results' },
       h('div', { class: 'results-hero' }, mascot.el),
       h('h1', { class: 'title' }, title),
-      h('div', { class: 'big-stars' }, ...starEls),
+      h('div', { class: 'big-stars', role: 'img', 'aria-label': `${summary.stars} of 3 stars` }, ...starEls),
       scoreEl,
       h('div', { class: 'result-label' }, 'points'),
       banners,
@@ -173,7 +174,7 @@ export function resultsScreen(params: {
             setTimeout(() => !left && confetti.firework(r.left + Math.random() * r.width, r.top - 40 + Math.random() * 120), i * 280);
           }
         } else if (summary.hadScores && summary.rank > 0 && summary.rank <= 3) {
-          banners.appendChild(h('div', { class: 'banner' }, `${['🥇', '🥈', '🥉'][summary.rank - 1]} #${summary.rank} on the high scores!`));
+          banners.appendChild(h('div', { class: 'banner' }, `${['🥇', '🥈', '🥉'][summary.rank - 1]} #${summary.rank} on the high scores${ed('!', '')}`));
         }
         for (const id of summary.newStickers) {
           const st = sticker(id);

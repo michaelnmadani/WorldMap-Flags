@@ -22,6 +22,13 @@ function replaceOnce(file, pattern, replacement, what) {
 }
 
 replaceOnce(plist, /(<key>CFBundleDisplayName<\/key>\s*<string>)[^<]*(<\/string>)/, `$1${ATLAS.name}$2`, 'the display name');
+// The reasons iOS shows when the app asks for the microphone name the app: this one, not the kids' one.
+replaceOnce(
+  plist,
+  /(UsageDescription<\/key>\s*<string>)([^<]*Globe Hopper[^<]*)(<\/string>)/g,
+  (_, before, reason, after) => `${before}${reason.replaceAll('Globe Hopper', ATLAS.name)}${after}`,
+  'the reasons for asking for the microphone',
+);
 replaceOnce(project, /PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/g, `PRODUCT_BUNDLE_IDENTIFIER = ${ATLAS.bundleId};`, 'the bundle ID');
 
 copyFileSync('store/atlas/AppIcon-1024.png', `${app}/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png`);

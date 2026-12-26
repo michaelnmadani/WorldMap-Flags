@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { allLines, neighbourLine } from '../../src/audio/lines';
 import { COLOUR_GAP, colourGap, colourName, flagColours } from '../../src/core/colours';
 import { ALL, BY_CODE, MODERN, conflicts } from '../../src/core/entities';
-import { challengeLocked, PASS_PERKS } from '../../src/core/pass';
+import { challengeLocked, PASS_PERKS, paidFor, PASS_PRODUCT } from '../../src/core/pass';
 import { CHOICES, QuizEngine, seededRng } from '../../src/core/quiz';
 import { CHALLENGES, boardFor, boardKey, spins, type GamePrefs, type Level } from '../../src/core/store';
 import { FLAG_COLOURS } from '../../src/data/flagColours';
@@ -272,6 +272,31 @@ describe('the Explorer Pass', () => {
   it('opens everything once it is owned', () => {
     g.__GH_PASS__ = true;
     for (const c of CHALLENGES) expect(challengeLocked(c)).toBe(false);
+  });
+
+  it('a purchase that is not paid yet opens nothing', () => {
+    const pass = { productIdentifier: PASS_PRODUCT };
+    // Apple reports finished purchases only, and gives no state.
+    expect(paidFor(pass)).toBe(true);
+    // Google Play: "1" is paid; anything else (cash not handed over, a parent still to approve) is not.
+    expect(paidFor({ ...pass, purchaseState: '1' })).toBe(true);
+    expect(paidFor({ ...pass, purchaseState: '2' })).toBe(false);
+    expect(paidFor({ ...pass, purchaseState: '0' })).toBe(false);
+    expect(paidFor({ ...pass, revocationDate: '2026-01-01T00:00:00Z' })).toBe(false);
+    expect(paidFor({ productIdentifier: 'something_else', purchaseState: '1' })).toBe(false);
+  });
+
+  it('a free pass written into a save opens nothing while the community is off', async () => {
+    const saved = new Map<string, string>([['globe-hopper.save.v1', JSON.stringify({ version: 1, players: [], scores: [], accountUnlock: 'family' })]]);
+    vi.stubGlobal('window', { localStorage: { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v), removeItem: (k: string) => void saved.delete(k) } });
+    g.__GH_APP__ = true;
+    vi.resetModules();
+    const pass = await import('../../src/core/pass');
+    expect((await import('../../src/core/store')).store.data.accountUnlock).toBe('family');
+    expect(pass.hasPass()).toBe(false);
+    (globalThis as { __GH_COMMUNITY__?: boolean }).__GH_COMMUNITY__ = true;
+    expect(pass.hasPass()).toBe(true);
+    delete (globalThis as { __GH_COMMUNITY__?: boolean }).__GH_COMMUNITY__;
   });
 
   it('is still owned after the app is closed and opened again', async () => {

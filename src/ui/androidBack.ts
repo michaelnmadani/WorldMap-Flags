@@ -2,6 +2,7 @@
 // screen would do: closes a window that is open, leaves a card, asks before leaving a game, goes
 // back a screen. On the first screens it puts the app away, as Android apps do, without ending it.
 import { Capacitor } from '@capacitor/core';
+import { testSwitch } from '../core/hooks';
 import { app } from './app';
 
 const press = (el: HTMLElement) => el.click();
@@ -46,7 +47,7 @@ export function stepBack(): boolean {
 
 export function installAndroidBack(): void {
   // Lets the browser tests press it.
-  if ((globalThis as { __GH_ANDROID__?: boolean }).__GH_ANDROID__) Object.assign(window, { __ghBack: stepBack });
+  if (testSwitch('__GH_ANDROID__')) Object.assign(window, { __ghBack: stepBack });
   if (Capacitor.getPlatform() !== 'android') return;
   void import('@capacitor/app').then(({ App }) =>
     App.addListener('backButton', () => {
